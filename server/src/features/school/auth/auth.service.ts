@@ -4,6 +4,7 @@ import { env } from "../../../config"
 import { getDb } from "../../../db"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { enqueueEmail } from "../../../queue/email-queue"
+import { assetUrl } from "../../../storage/asset-url"
 import { ApiError } from "../../platform/errors"
 import { assertPasswordPolicy, hashPassword, verifyPassword } from "../../platform/auth/password"
 import { insertSchoolAudit } from "../audit"
@@ -36,6 +37,7 @@ export type PublicSchoolAdmin = {
   schoolId: string
   schoolCode: string
   schoolName: string
+  schoolLogoUrl: string | null
 }
 
 export type IssuedSession = {
@@ -51,7 +53,7 @@ type RequestMeta = {
   correlationId: string | null
 }
 
-function publicUser(user: repo.SchoolAdmin, school: ResolvedSchool): PublicSchoolAdmin {
+async function publicUser(user: repo.SchoolAdmin, school: ResolvedSchool): Promise<PublicSchoolAdmin> {
   return {
     id: user.id,
     email: user.email,
@@ -61,6 +63,7 @@ function publicUser(user: repo.SchoolAdmin, school: ResolvedSchool): PublicSchoo
     schoolId: school.id,
     schoolCode: school.schoolCode,
     schoolName: school.name,
+    schoolLogoUrl: await assetUrl(school.logoStorageKey),
   }
 }
 
@@ -87,7 +90,7 @@ async function issueSession(
     expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
   })
   return {
-    user: publicUser(user, school),
+    user: await publicUser(user, school),
     refreshToken,
     csrfToken: createCsrfToken(),
     accessToken: signSchoolAccessToken(
@@ -208,7 +211,7 @@ export async function currentUser(school: ResolvedSchool, userId: string): Promi
   if (!user || user.schoolId !== school.id || user.status !== "active") {
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
-  return publicUser(user, school)
+  return await publicUser(user, school)
 }
 
 export async function requireActiveSession(school: ResolvedSchool, sessionId: string, userId: string) {
@@ -235,7 +238,7 @@ async function applyNewPassword(
   try {
     assertPasswordPolicy(newPassword)
   } catch {
-    throw new ApiError(400, "PASSWORD_POLICY", "Use at least 12 characters with a letter and a number.")
+    throw new ApiError(400, "PASSWORD_POLICY", "Use at least 8 characters with a letter and a number.")
   }
   const db = getDb()
   const history = user.passwordHash ? [user.passwordHash, ...(await repo.recentPasswordHashes(db, user.id))] : []
@@ -270,13 +273,22 @@ async function applyNewPassword(
 export async function changePassword(
   school: ResolvedSchool,
   userId: string,
-  input: { currentPassword: string; newPassword: string },
+  input: { currentPassword: string; newPassword: string; confirmPassword?: string },
   meta: RequestMeta,
 ): Promise<IssuedSession> {
+  if (input.confirmPassword !== undefined && input.newPassword !== input.confirmPassword) {
+    throw new ApiError(400, "VALIDATION_ERROR", "The passwords do not match.")
+  }
   const db = getDb()
   const user = await repo.findAdminById(db, userId)
   if (!user || user.schoolId !== school.id || user.status !== "active" || !user.passwordHash) {
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
+  }
+  if (user.mustChangePassword) {
+    return applyNewPassword(user, school, input.newPassword, meta, "school_admin.password_changed")
+  }
+  if (!input.currentPassword) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Enter the current password.")
   }
   const currentMatches = await verifyPassword(input.currentPassword, user.passwordHash)
   if (!currentMatches) {
@@ -404,8 +416,9 @@ export async function resetPassword(
   if (!user || user.schoolId !== school.id || user.status === "disabled") {
     throw new ApiError(400, "INVALID_RESET", "The password reset session is no longer valid.")
   }
+  const issued = await applyNewPassword(user, school, newPassword, meta, "school_admin.password_reset")
   await repo.consumeReset(db, reset.id)
-  return applyNewPassword(user, school, newPassword, meta, "school_admin.password_reset")
+  return issued
 }
 
 export function neutralResetMessage(): string {

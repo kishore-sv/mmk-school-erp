@@ -29,4 +29,8 @@ Commercial status is `scheduled`, `active`, or `ended`, based on the subscriptio
 
 `PLATFORM_ACCESS_TOKEN_SECRET` is required at API startup and must be at least 32 characters. Seed variables are read only by `src/db/seed.ts`.
 
+Integration tests connect to `POSTGRES_TEST_URL` when set, otherwise to `<POSTGRES_DB>_test` (for example `schoolerp_test`). They truncate data between cases and never touch the development database. Run `bun run db:test:prepare` once if the test database does not exist yet.
+
+`db:seed` is idempotent for both the platform administrator and an optional dev school (`DEV_SCHOOL_*` in `.env.example`). Re-seeding updates passwords when env values differ; it does not remove schools, branding, or profile fields.
+
 The test suite truncates these tables in the configured `POSTGRES_URL`. It does not create a separate test database. Run it only against the local development database.

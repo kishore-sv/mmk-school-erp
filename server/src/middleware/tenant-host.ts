@@ -42,14 +42,7 @@ export function hostFromRequest(req: { header(name: string): string | undefined 
 }
 
 export async function resolveSchoolFromHost(rawHost: string, app: TenantApp): Promise<ResolvedSchool | null> {
-  const parsed = parseTenantHost(rawHost, {
-    schoolAdminLocalBaseDomain: env.SCHOOL_ADMIN_LOCAL_BASE_DOMAIN,
-    schoolPortalLocalBaseDomain: env.SCHOOL_PORTAL_LOCAL_BASE_DOMAIN,
-    schoolAdminProductionBaseDomain: env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN,
-    schoolPortalProductionBaseDomain: env.SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN,
-    schoolAdminLocalPort: env.SCHOOL_ADMIN_LOCAL_PORT,
-    portalLocalPort: env.SCHOOL_PORTAL_LOCAL_PORT,
-  })
+  const parsed = parseTenantHost(rawHost, tenantHostConfig())
   if (!parsed.ok || parsed.app !== app) {
     return null
   }
@@ -93,17 +86,21 @@ export async function resolveSchoolFromHost(rawHost: string, app: TenantApp): Pr
   }
 }
 
+function tenantHostConfig() {
+  return {
+    schoolAdminLocalBaseDomain: env.SCHOOL_ADMIN_LOCAL_BASE_DOMAIN,
+    schoolPortalLocalBaseDomain: env.SCHOOL_PORTAL_LOCAL_BASE_DOMAIN,
+    schoolAdminProductionBaseDomain: env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN,
+    schoolPortalProductionBaseDomain: env.SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN,
+    schoolAdminLocalPort: env.SCHOOL_ADMIN_LOCAL_PORT,
+    portalLocalPort: env.SCHOOL_PORTAL_LOCAL_PORT,
+  }
+}
+
 export function requireSchoolHost(app: TenantApp = "school-admin"): RequestHandler {
   return async (req, _res, next) => {
     try {
-      const parsed = parseTenantHost(hostFromRequest(req), {
-        schoolAdminLocalBaseDomain: env.SCHOOL_ADMIN_LOCAL_BASE_DOMAIN,
-        schoolPortalLocalBaseDomain: env.SCHOOL_PORTAL_LOCAL_BASE_DOMAIN,
-        schoolAdminProductionBaseDomain: env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN,
-        schoolPortalProductionBaseDomain: env.SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN,
-        schoolAdminLocalPort: env.SCHOOL_ADMIN_LOCAL_PORT,
-        portalLocalPort: env.SCHOOL_PORTAL_LOCAL_PORT,
-      })
+      const parsed = parseTenantHost(hostFromRequest(req), tenantHostConfig())
       if (!parsed.ok || parsed.app !== app) {
         throw new ApiError(404, "NOT_FOUND", "Not found.")
       }
@@ -112,6 +109,27 @@ export function requireSchoolHost(app: TenantApp = "school-admin"): RequestHandl
         throw new ApiError(404, "NOT_FOUND", "Not found.")
       }
       req.tenantApp = app
+      req.school = school
+      next()
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+export function requireTenantHost(): RequestHandler {
+  return async (req, _res, next) => {
+    try {
+      const host = hostFromRequest(req)
+      const parsed = parseTenantHost(host, tenantHostConfig())
+      if (!parsed.ok) {
+        throw new ApiError(404, "NOT_FOUND", "Not found.")
+      }
+      const school = await resolveSchoolFromHost(host, parsed.app)
+      if (!school) {
+        throw new ApiError(404, "NOT_FOUND", "Not found.")
+      }
+      req.tenantApp = parsed.app
       req.school = school
       next()
     } catch (error) {

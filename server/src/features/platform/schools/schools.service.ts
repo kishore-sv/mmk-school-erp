@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import { and, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm"
 
 import { getDb } from "../../../db"
+import { assetUrl } from "../../../storage/asset-url"
 import {
   platformAdminAuditLogs,
   platformIdempotencyKeys,
@@ -115,6 +116,8 @@ async function loadSchool(id: string) {
     description: row.school.description,
     logoStorageKey: row.school.logoStorageKey,
     bannerStorageKey: row.school.bannerStorageKey,
+    logoUrl: await assetUrl(row.school.logoStorageKey),
+    bannerUrl: await assetUrl(row.school.bannerStorageKey),
     timezone: row.school.timezone,
     defaultLanguage: row.school.defaultLanguage,
     status: row.school.status,

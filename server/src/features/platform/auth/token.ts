@@ -92,3 +92,21 @@ export function hashRefreshToken(token: string, secret: string): string {
 export function createCsrfToken(): string {
   return randomBytes(32).toString("base64url")
 }
+
+export function hashOtp(otp: string, secret: string, adminId: string): string {
+  return createHmac("sha256", secret).update(`platform-otp:${adminId}:${otp}`).digest("hex")
+}
+
+export function otpMatches(otp: string, hash: string, secret: string, adminId: string): boolean {
+  const actual = Buffer.from(hashOtp(otp, secret, adminId))
+  const expected = Buffer.from(hash)
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
+
+export function createResetToken(): string {
+  return randomBytes(32).toString("base64url")
+}
+
+export function hashResetToken(token: string, secret: string): string {
+  return createHmac("sha256", secret).update(`platform-reset:${token}`).digest("hex")
+}

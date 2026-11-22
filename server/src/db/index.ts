@@ -2,12 +2,12 @@ import { SQL } from "bun"
 import { sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/bun-sql"
 
-import { env } from "../config"
+import { loadEnv } from "../config/env"
 import * as schema from "./schema"
 import { log } from "../utils/logger"
 
 function openDatabase() {
-  return drizzle(new SQL(env.POSTGRES_URL), { schema })
+  return drizzle(new SQL(loadEnv().POSTGRES_URL), { schema })
 }
 
 export type Database = ReturnType<typeof openDatabase>

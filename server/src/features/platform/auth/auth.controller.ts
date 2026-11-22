@@ -1,8 +1,22 @@
 import type { RequestHandler } from "express"
 
-import { clearSessionCookies, readCookies, REFRESH_COOKIE, setSessionCookies } from "../cookies"
+import {
+  clearResetCookie,
+  clearSessionCookies,
+  readCookies,
+  REFRESH_COOKIE,
+  RESET_COOKIE,
+  setResetCookie,
+  setSessionCookies,
+} from "../cookies"
 import { ApiError } from "../errors"
-import { changePasswordSchema, loginSchema } from "./auth.schemas"
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  resetPasswordSchema,
+  verifyOtpSchema,
+} from "./auth.schemas"
 import * as auth from "./auth.service"
 import { verifyAccessToken } from "./token"
 import { env } from "../../../config"
@@ -64,6 +78,59 @@ export const logout: RequestHandler = async (req, res, next) => {
 
 export const me: RequestHandler = (req, res) => {
   res.status(200).json({ user: req.platformAdmin })
+}
+
+export const forgotPassword: RequestHandler = async (req, res, next) => {
+  try {
+    const body = forgotPasswordSchema.parse(req.body)
+    await auth.forgotPassword(body.email, meta(req))
+    res.status(200).json({ message: auth.neutralResetMessage() })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const verifyResetOtp: RequestHandler = async (req, res, next) => {
+  try {
+    const body = verifyOtpSchema.parse(req.body)
+    const token = await auth.verifyResetOtp(body.email, body.otp)
+    setResetCookie(res, token)
+    res.status(200).json({ verified: true })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const resendResetOtp: RequestHandler = async (req, res, next) => {
+  try {
+    const body = forgotPasswordSchema.parse(req.body)
+    await auth.forgotPassword(body.email, meta(req))
+    res.status(200).json({ message: auth.neutralResetMessage() })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const resetPassword: RequestHandler = async (req, res, next) => {
+  try {
+    const cookies = readCookies(req.header("cookie"))
+    const token = cookies[RESET_COOKIE]
+    if (!token) {
+      throw new ApiError(400, "INVALID_RESET", "The password reset session is no longer valid.")
+    }
+    const body = resetPasswordSchema.parse(req.body)
+    const issued = await auth.resetPassword(
+      token,
+      body.newPassword,
+      body.confirmPassword,
+      meta(req),
+    )
+    clearResetCookie(res)
+    setSessionCookies(res, issued)
+    res.status(200).json({ user: issued.user })
+  } catch (error) {
+    next(error)
+  }
 }
 
 export const changePassword: RequestHandler = async (req, res, next) => {

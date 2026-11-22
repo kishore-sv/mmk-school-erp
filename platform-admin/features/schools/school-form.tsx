@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { DateField } from "@/components/date-field"
+import { PasswordInput } from "@/components/password-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -119,6 +120,28 @@ export function SchoolForm({
   const [values, setValues] = useState(initial)
   const [logo, setLogo] = useState<File | null>(null)
   const [banner, setBanner] = useState<File | null>(null)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!logo) {
+      setLogoPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(logo)
+    setLogoPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [logo])
+
+  useEffect(() => {
+    if (!banner) {
+      setBannerPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(banner)
+    setBannerPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [banner])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
 
@@ -223,23 +246,39 @@ export function SchoolForm({
           <Field label="Full name" value={values.adminName} onChange={(value) => set("adminName", value)} required />
           <Field label="Email" type="email" value={values.adminEmail} onChange={(value) => set("adminEmail", value)} required />
           <Field label="Phone number" value={values.adminPhone} onChange={(value) => set("adminPhone", value)} required />
-          <Field label="Initial password" type="password" value={values.adminPassword} onChange={(value) => set("adminPassword", value)} />
-          <Field label="Confirm password" type="password" value={values.adminPasswordConfirm} onChange={(value) => set("adminPasswordConfirm", value)} />
+          <PasswordField
+            id="initial-password"
+            label="Initial password"
+            value={values.adminPassword}
+            onChange={(value) => set("adminPassword", value)}
+          />
+          <PasswordField
+            id="confirm-password"
+            label="Confirm password"
+            value={values.adminPasswordConfirm}
+            onChange={(value) => set("adminPasswordConfirm", value)}
+          />
         </div>
-        <p className="text-muted-foreground text-sm">Use at least 12 characters with a letter and a number.</p>
+        <p className="text-muted-foreground text-sm">Use at least 8 characters with a letter and a number.</p>
       </section>
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-medium">School branding</h2>
         <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Logo up to 2 MB. Banner up to 8 MB. SVG files are not accepted.</p>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="school-logo">School logo</Label>
-            <Input id="school-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setLogo(event.target.files?.[0] ?? null)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="school-banner">School banner</Label>
-            <Input id="school-banner" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setBanner(event.target.files?.[0] ?? null)} />
-          </div>
+          <BrandingPickField
+            id="school-logo"
+            label="School logo"
+            previewUrl={logoPreview}
+            imageClassName="h-24 w-full rounded-md border object-contain"
+            onFile={(file) => setLogo(file ?? null)}
+          />
+          <BrandingPickField
+            id="school-banner"
+            label="School banner"
+            previewUrl={bannerPreview}
+            imageClassName="h-32 w-full rounded-md border object-cover"
+            onFile={(file) => setBanner(file ?? null)}
+          />
         </div>
       </section>
       <section className="flex flex-col gap-4">
@@ -272,6 +311,57 @@ function Field({
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} type={type} required={required} value={value} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  )
+}
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <PasswordInput id={id} autoComplete="new-password" value={value} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  )
+}
+
+function BrandingPickField({
+  id,
+  label,
+  previewUrl,
+  imageClassName,
+  onFile,
+}: {
+  id: string
+  label: string
+  previewUrl: string | null
+  imageClassName: string
+  onFile: (file: File | undefined) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      {previewUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={previewUrl} alt="" className={imageClassName} />
+      ) : (
+        <p className="text-muted-foreground text-sm">No image chosen.</p>
+      )}
+      <Input
+        id={id}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(event) => onFile(event.target.files?.[0])}
+      />
     </div>
   )
 }

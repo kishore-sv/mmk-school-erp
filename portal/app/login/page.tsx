@@ -1,29 +1,42 @@
-"use client"
+import { headers } from "next/headers"
+import Link from "next/link"
 
 import { AppCrumbs } from "@/components/app-crumbs"
+import { AuthBannerPanel } from "@/components/auth-banner-panel"
+import { AuthBranding } from "@/components/auth-branding"
 import { LoginForm } from "@/components/login-form"
-import { IconLayoutRows } from "@tabler/icons-react"
+import { activeSchoolFromHost } from "@/lib/tenant-context"
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const host = (await headers()).get("host") ?? ""
+  const school = await activeSchoolFromHost(host)
+  const name = school?.name ?? "your school"
+
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <AppCrumbs />
         <div className="flex justify-center gap-2 md:justify-start">
-          <a href="/" className="flex items-center gap-2 font-medium">
-            <div className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <IconLayoutRows className="size-4" />
-            </div>
-            Portal
-          </a>
+          <Link href="/" className="flex items-center gap-2 font-medium">
+            {school?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={school.logoUrl} alt="" className="size-8 rounded-md border object-contain" />
+            ) : null}
+            {name}
+          </Link>
         </div>
         <div className="flex flex-1 items-center justify-center">
-          <div className="w-full max-w-xs">
+          <div className="flex w-full max-w-xs flex-col gap-6">
+            <AuthBranding
+              logoUrl={school?.logoUrl ?? null}
+              welcome={`Welcome to ${name}`}
+              description="Sign in to the teacher, student, or parent portal for this school."
+            />
             <LoginForm />
           </div>
         </div>
       </div>
-      <div className="relative hidden bg-muted lg:block" />
+      <AuthBannerPanel bannerUrl={school?.bannerUrl ?? null} schoolName={name} />
     </div>
   )
 }

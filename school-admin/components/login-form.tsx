@@ -3,6 +3,7 @@
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { PasswordInput } from "@/components/password-input"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
@@ -32,7 +33,7 @@ export function LoginForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="password">Password</FieldLabel>
-          <Input id="password" type="password" required />
+          <PasswordInput id="password" required />
         </Field>
         <Field>
           <Button type="submit">Login</Button>

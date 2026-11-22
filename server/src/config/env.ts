@@ -30,6 +30,16 @@ const envSchema = z.object({
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(60),
+  PLATFORM_LOGIN_ATTEMPT_LIMIT: z.coerce.number().int().positive().default(10),
+  PLATFORM_LOGIN_ATTEMPT_WINDOW_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(120),
+  PLATFORM_LOGIN_RATE_LIMIT_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   EMAIL_PROVIDER: z.enum(["console", "ses"]).default("console"),
   EMAIL_FROM: z.string().min(3).default("MMK School ERP <noreply@mmkerp.tech>"),
   EMAIL_REPLY_TO: z.string().default(""),

@@ -19,6 +19,7 @@ import {
   resetPasswordSchema,
   verifyOtpSchema,
 } from "./auth.schemas"
+import { assetUrl } from "../../../storage/asset-url"
 import * as auth from "./auth.service"
 import { verifySchoolAccessToken } from "./token"
 
@@ -37,7 +38,7 @@ function schoolOf(req: Parameters<RequestHandler>[0]) {
   return req.school
 }
 
-export const tenantContext: RequestHandler = (req, res, next) => {
+export const tenantContext: RequestHandler = async (req, res, next) => {
   try {
     const school = schoolOf(req)
     if (school.status !== "active" || school.tenantStatus !== "active") {
@@ -49,6 +50,8 @@ export const tenantContext: RequestHandler = (req, res, next) => {
         status: "active",
         schoolCode: school.schoolCode,
         name: school.name,
+        logoUrl: await assetUrl(school.logoStorageKey),
+        bannerUrl: await assetUrl(school.bannerStorageKey),
       },
     })
   } catch (error) {

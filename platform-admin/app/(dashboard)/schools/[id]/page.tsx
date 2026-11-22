@@ -46,7 +46,7 @@ export default async function SchoolDetailPage({
         ]}
       />
       <SchoolActions school={school} />
-      <BrandingPanel schoolId={school.id} />
+      <BrandingPanel schoolId={school.id} logoUrl={school.logoUrl} bannerUrl={school.bannerUrl} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Overview</CardTitle></CardHeader>

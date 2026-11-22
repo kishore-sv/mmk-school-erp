@@ -5,9 +5,11 @@ import { env } from "../../config"
 export const ACCESS_COOKIE = "mmk_platform_access"
 export const REFRESH_COOKIE = "mmk_platform_refresh"
 export const CSRF_COOKIE = "mmk_platform_csrf"
+export const RESET_COOKIE = "mmk_platform_reset"
 
 const ACCESS_MAX_AGE = 15 * 60
 const REFRESH_MAX_AGE = 7 * 24 * 60 * 60
+const RESET_MAX_AGE = 10 * 60
 
 function serialize(
   name: string,
@@ -54,6 +56,17 @@ export function setSessionCookies(
       httpOnly: false,
     }),
   )
+}
+
+export function setResetCookie(res: Response, token: string): void {
+  res.append(
+    "Set-Cookie",
+    serialize(RESET_COOKIE, token, { maxAge: RESET_MAX_AGE, httpOnly: true }),
+  )
+}
+
+export function clearResetCookie(res: Response): void {
+  res.append("Set-Cookie", serialize(RESET_COOKIE, "", { maxAge: 0, httpOnly: true }))
 }
 
 export function clearSessionCookies(res: Response): void {

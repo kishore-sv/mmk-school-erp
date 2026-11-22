@@ -15,8 +15,10 @@ export async function verifyPassword(
   return Bun.password.verify(password, passwordHash)
 }
 
+export const PASSWORD_MIN_LENGTH = 8
+
 export function assertPasswordPolicy(password: string): void {
-  if (password.length < 12 || password.length > 128) {
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > 128) {
     throw new Error("PASSWORD_POLICY")
   }
   if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {

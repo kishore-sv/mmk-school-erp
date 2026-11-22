@@ -37,6 +37,8 @@ export type SchoolDetail = {
   description?: string | null
   logoStorageKey?: string | null
   bannerStorageKey?: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
   status: "active" | "suspended" | "archived"
   provisioningStatus: string
   archiveReason: string | null

@@ -19,7 +19,7 @@ export default async function PasswordPage() {
           { label: "Change password" },
         ]}
       />
-      <PasswordForm />
+      <PasswordForm initialChange={user.mustChangePassword} />
     </div>
   )
 }

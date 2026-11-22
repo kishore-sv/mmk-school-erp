@@ -19,6 +19,7 @@ declare global {
         schoolId: string
         schoolCode: string
         schoolName: string
+        schoolLogoUrl: string | null
       }
       schoolSessionId?: string
       tenantApp?: "school-admin" | "portal"

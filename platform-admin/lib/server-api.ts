@@ -1,4 +1,4 @@
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 export class ServerApiError extends Error {
@@ -18,14 +18,17 @@ export async function serverApi<T>(path: string): Promise<T> {
     cache: "no-store",
   })
   if (response.status === 401) {
-    redirect("/login")
+    redirect("/login?reauth=1")
   }
   if (response.status === 403) {
     const body = (await response.json().catch(() => null)) as {
       error?: { code?: string }
     } | null
     if (body?.error?.code === "PASSWORD_CHANGE_REQUIRED") {
-      redirect("/account/password")
+      const pathname = (await headers()).get("x-mmk-pathname") ?? ""
+      if (pathname !== "/account/password") {
+        redirect("/account/password")
+      }
     }
   }
   if (!response.ok) {

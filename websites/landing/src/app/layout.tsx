@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={websiteJsonLd()} />
         <JsonLd data={softwareJsonLd()} />
         <SiteHeader />
-        <RouteBreadcrumbs />
+        {/* <RouteBreadcrumbs /> */}
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <Toaster />

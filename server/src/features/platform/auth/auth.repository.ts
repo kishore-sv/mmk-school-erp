@@ -4,6 +4,7 @@ import type { Database } from "../../../db"
 import {
   platformAdminLoginAttempts,
   platformAdminPasswordHistory,
+  platformAdminPasswordResets,
   platformAdminSessions,
   platformAdminUsers,
 } from "../../../db/schema"
@@ -204,6 +205,87 @@ export async function insertPasswordHistory(
     adminUserId: userId,
     passwordHash,
   })
+}
+
+export async function latestPasswordReset(db: Database, adminUserId: string) {
+  const [row] = await db
+    .select()
+    .from(platformAdminPasswordResets)
+    .where(eq(platformAdminPasswordResets.adminUserId, adminUserId))
+    .orderBy(desc(platformAdminPasswordResets.createdAt))
+    .limit(1)
+  return row ?? null
+}
+
+export async function countPasswordResetsSince(db: Database, adminUserId: string, since: Date) {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(platformAdminPasswordResets)
+    .where(
+      and(
+        eq(platformAdminPasswordResets.adminUserId, adminUserId),
+        gt(platformAdminPasswordResets.createdAt, since),
+      ),
+    )
+  return row?.count ?? 0
+}
+
+export async function invalidateOpenPasswordResets(db: Database, adminUserId: string) {
+  await db
+    .update(platformAdminPasswordResets)
+    .set({ consumedAt: new Date() })
+    .where(
+      and(
+        eq(platformAdminPasswordResets.adminUserId, adminUserId),
+        isNull(platformAdminPasswordResets.consumedAt),
+      ),
+    )
+}
+
+export async function insertPasswordReset(
+  db: Database,
+  values: { adminUserId: string; otpHash: string; expiresAt: Date },
+) {
+  const [row] = await db.insert(platformAdminPasswordResets).values(values).returning()
+  if (!row) {
+    throw new Error("RESET_INSERT_FAILED")
+  }
+  return row
+}
+
+export async function incrementPasswordResetAttempts(db: Database, id: string) {
+  await db
+    .update(platformAdminPasswordResets)
+    .set({ attempts: sql`${platformAdminPasswordResets.attempts} + 1` })
+    .where(eq(platformAdminPasswordResets.id, id))
+}
+
+export async function markPasswordResetVerified(
+  db: Database,
+  id: string,
+  resetTokenHash: string,
+  resetTokenExpiresAt: Date,
+) {
+  await db
+    .update(platformAdminPasswordResets)
+    .set({ verifiedAt: new Date(), resetTokenHash, resetTokenExpiresAt })
+    .where(eq(platformAdminPasswordResets.id, id))
+}
+
+export async function findPasswordResetByTokenHash(db: Database, hash: string) {
+  const [row] = await db
+    .select()
+    .from(platformAdminPasswordResets)
+    .where(eq(platformAdminPasswordResets.resetTokenHash, hash))
+    .limit(1)
+  return row ?? null
+}
+
+export async function consumePasswordReset(db: Database, id: string) {
+  await db
+    .update(platformAdminPasswordResets)
+    .set({ consumedAt: new Date() })
+    .where(eq(platformAdminPasswordResets.id, id))
 }
 
 export async function insertUser(

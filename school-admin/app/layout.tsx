@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Inter } from "next/font/google"
+import { headers } from "next/headers"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { activeSchoolFromHost } from "@/lib/tenant-context"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -13,9 +15,20 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export const metadata: Metadata = {
-  title: "School Admin",
-  description: "MMK School Admin application shell.",
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host") ?? ""
+  const school = await activeSchoolFromHost(host)
+  if (!school) {
+    return {
+      title: "School Admin",
+      description: "MMK School Admin application shell.",
+    }
+  }
+  return {
+    title: `${school.name} Admin`,
+    description: `School administration for ${school.name}.`,
+    ...(school.logoUrl ? { icons: { icon: school.logoUrl } } : {}),
+  }
 }
 
 export default function RootLayout({

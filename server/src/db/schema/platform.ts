@@ -366,6 +366,27 @@ export const schoolAdminAccounts = pgTable(
   ],
 )
 
+export const platformAdminPasswordResets = pgTable(
+  "platform_admin_password_resets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: uuid("admin_user_id")
+      .notNull()
+      .references(() => platformAdminUsers.id),
+    otpHash: text("otp_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    resetTokenHash: text("reset_token_hash"),
+    resetTokenExpiresAt: timestamp("reset_token_expires_at", { withTimezone: true }),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("platform_admin_password_resets_user_idx").on(table.adminUserId, table.createdAt)],
+)
+
 export const platformIdempotencyKeys = pgTable(
   "platform_idempotency_keys",
   {
@@ -593,6 +614,7 @@ export const platformTables = {
   platformAdminPasswordHistory,
   platformAdminAuditLogs,
   platformAdminLoginAttempts,
+  platformAdminPasswordResets,
   platformAdminSchoolActionVerifications,
   tenants,
   schools,

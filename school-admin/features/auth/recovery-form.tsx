@@ -2,9 +2,8 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { IconEye, IconEyeOff } from "@tabler/icons-react"
-
 import { Button } from "@/components/ui/button"
+import { PasswordInput } from "@/components/password-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api, type ApiFailure } from "@/lib/api"
@@ -15,7 +14,6 @@ export function RecoveryForm() {
   const [otp, setOtp] = useState("")
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
-  const [show, setShow] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
@@ -128,18 +126,15 @@ export function RecoveryForm() {
         <form className="flex flex-col gap-4" onSubmit={(event) => void save(event)}>
           <div>
             <h1 className="text-2xl font-semibold">Choose a new password</h1>
-            <p className="text-sm text-muted-foreground">Use at least 12 characters with a letter and a number.</p>
+            <p className="text-sm text-muted-foreground">Use at least 8 characters with a letter and a number.</p>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">New password</Label>
-            <div className="flex gap-2">
-              <Input id="password" type={show ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} required />
-              <Button type="button" variant="outline" onClick={() => setShow((value) => !value)}>{show ? <IconEyeOff /> : <IconEye />}</Button>
-            </div>
+            <PasswordInput id="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="confirm">Confirm password</Label>
-            <Input id="confirm" type={show ? "text" : "password"} value={confirm} onChange={(event) => setConfirm(event.target.value)} required />
+            <PasswordInput id="confirm" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required />
           </div>
           <Button type="submit" disabled={pending}>Save password</Button>
         </form>

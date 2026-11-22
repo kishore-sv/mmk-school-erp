@@ -3,7 +3,8 @@ import type { Server } from "node:http"
 import { eq } from "drizzle-orm"
 
 import { createApp } from "../../app"
-import { getDb } from "../../db"
+import { getDb, resetDbForTests } from "../../db"
+import { ensurePostgresDatabase, resolveTestPostgresUrl } from "../../db/postgres-test"
 import { schoolAdminAccounts, schoolAdminPasswordResets } from "../../db/schema"
 import { createSchool } from "../platform/schools/schools.service"
 import { findUserByEmail } from "../platform/auth/auth.repository"
@@ -13,6 +14,13 @@ let baseUrl = ""
 const platformEmail = "mmkerp@gmail.com"
 
 beforeAll(async () => {
+  process.env.NODE_ENV = "test"
+  process.env.POSTGRES_URL = resolveTestPostgresUrl(process.env)
+  await ensurePostgresDatabase(process.env.POSTGRES_URL)
+  resetDbForTests()
+  const { migrate } = await import("drizzle-orm/bun-sql/migrator")
+  await migrate(getDb(), { migrationsFolder: "./src/db/migrations" })
+
   process.env.PLATFORM_ADMIN_SEED_EMAIL = platformEmail
   process.env.PLATFORM_ADMIN_SEED_PASSWORD = "Correct-horse-12"
   process.env.PLATFORM_ADMIN_SEED_NAME = "MMK Platform Administrator"

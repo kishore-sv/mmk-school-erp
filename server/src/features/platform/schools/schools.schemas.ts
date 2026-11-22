@@ -61,12 +61,12 @@ function passwordsMatch(value: { adminPassword?: string; adminPasswordConfirm?: 
   if (password !== confirm) {
     ctx.addIssue({ code: "custom", path: ["adminPasswordConfirm"], message: "The passwords do not match." })
   }
-  if (password.length < 12 || password.length > 128 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["adminPassword"],
-      message: "Use at least 12 characters with a letter and a number.",
-    })
+    if (password.length < 8 || password.length > 128 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["adminPassword"],
+        message: "Use at least 8 characters with a letter and a number.",
+      })
   }
 }
 

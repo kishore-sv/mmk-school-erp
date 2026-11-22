@@ -11,7 +11,13 @@ import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
 import { uploadSchoolBranding } from "@/lib/branding-upload"
 
-export function BrandingPanel({ schoolId }: { schoolId: string }) {
+type BrandingPanelProps = {
+  schoolId: string
+  logoUrl: string | null
+  bannerUrl: string | null
+}
+
+export function BrandingPanel({ schoolId, logoUrl, bannerUrl }: BrandingPanelProps) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -50,19 +56,74 @@ export function BrandingPanel({ schoolId }: { schoolId: string }) {
         <CardTitle>Branding</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="replace-logo">School logo</Label>
-          <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Up to 2 MB.</p>
-          <Input id="replace-logo" type="file" accept="image/png,image/jpeg,image/webp" disabled={pending} onChange={(event) => void replace("logo", event.target.files?.[0])} />
-          <Button type="button" variant="outline" disabled={pending} onClick={() => void remove("logo")}>Remove logo</Button>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="replace-banner">School banner</Label>
-          <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Up to 8 MB.</p>
-          <Input id="replace-banner" type="file" accept="image/png,image/jpeg,image/webp" disabled={pending} onChange={(event) => void replace("banner", event.target.files?.[0])} />
-          <Button type="button" variant="outline" disabled={pending} onClick={() => void remove("banner")}>Remove banner</Button>
-        </div>
+        <BrandingField
+          id="replace-logo"
+          label="School logo"
+          hint="PNG, JPEG, or WebP. Up to 2 MB."
+          preview={logoUrl}
+          pending={pending}
+          removeLabel="Remove logo"
+          onFile={(file) => void replace("logo", file)}
+          onRemove={() => void remove("logo")}
+          imageClassName="h-24 w-full rounded-md border object-contain"
+        />
+        <BrandingField
+          id="replace-banner"
+          label="School banner"
+          hint="PNG, JPEG, or WebP. Up to 8 MB."
+          preview={bannerUrl}
+          pending={pending}
+          removeLabel="Remove banner"
+          onFile={(file) => void replace("banner", file)}
+          onRemove={() => void remove("banner")}
+          imageClassName="h-32 w-full rounded-md border object-cover"
+        />
       </CardContent>
     </Card>
+  )
+}
+
+function BrandingField({
+  id,
+  label,
+  hint,
+  preview,
+  pending,
+  removeLabel,
+  onFile,
+  onRemove,
+  imageClassName,
+}: {
+  id: string
+  label: string
+  hint: string
+  preview: string | null
+  pending: boolean
+  removeLabel: string
+  onFile: (file: File | undefined) => void
+  onRemove: () => void
+  imageClassName: string
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <p className="text-muted-foreground text-sm">{hint}</p>
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt="" className={imageClassName} />
+      ) : (
+        <p className="text-muted-foreground text-sm">No image uploaded.</p>
+      )}
+      <Input
+        id={id}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        disabled={pending}
+        onChange={(event) => onFile(event.target.files?.[0])}
+      />
+      <Button type="button" variant="outline" disabled={pending} onClick={onRemove}>
+        {removeLabel}
+      </Button>
+    </div>
   )
 }

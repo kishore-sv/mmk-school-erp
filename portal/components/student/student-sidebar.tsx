@@ -1,6 +1,7 @@
 "use client"
 
 import { NavMain } from "@/components/nav-main"
+import { SidebarSearch } from "@/components/sidebar-search"
 import { NavUser } from "@/components/nav-user"
 import { TeamSwitcher } from "@/components/team-switcher"
 import {
@@ -29,7 +30,9 @@ export function StudentSidebar({
         />
       </SidebarHeader>
       <SidebarContent>
+        <SidebarSearch placeholder="Search student…" />
         <NavMain
+          groupLabel="Student"
           items={[
             {
               title: "Home",

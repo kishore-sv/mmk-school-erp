@@ -1,6 +1,6 @@
 import { Router } from "express"
 
-import { requireSchoolAvailable, requireSchoolHost } from "../../middleware/tenant-host"
+import { requireSchoolAvailable, requireSchoolHost, requireTenantHost } from "../../middleware/tenant-host"
 import { ApiError } from "../platform/errors"
 import { schoolAuthRouter } from "./auth/auth.routes"
 import { tenantContext } from "./auth/auth.controller"
@@ -10,7 +10,7 @@ import * as profile from "./profile/profile.controller"
 
 export const schoolRouter = Router()
 
-schoolRouter.get("/tenant/context", requireSchoolHost("school-admin"), tenantContext)
+schoolRouter.get("/tenant/context", requireTenantHost(), tenantContext)
 schoolRouter.use("/auth", schoolAuthRouter)
 
 const protectedRouter = Router()

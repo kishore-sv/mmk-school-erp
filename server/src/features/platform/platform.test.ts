@@ -3,7 +3,12 @@ import type { Server } from "node:http"
 import { eq, sql } from "drizzle-orm"
 
 import { createApp } from "../../app"
-import { getDb } from "../../db"
+import { getDb, resetDbForTests } from "../../db"
+import {
+  assertSafeToTruncate,
+  ensurePostgresDatabase,
+  resolveTestPostgresUrl,
+} from "../../db/postgres-test"
 import { platformAdminUsers, schools, tenants } from "../../db/schema"
 import { findUserByEmail } from "./auth/auth.repository"
 import { normalizeEmail } from "./auth/auth.schemas"
@@ -15,10 +20,18 @@ let server: Server
 let baseUrl = ""
 
 beforeAll(async () => {
+  process.env.NODE_ENV = "test"
+  process.env.POSTGRES_URL = resolveTestPostgresUrl(process.env)
+  await ensurePostgresDatabase(process.env.POSTGRES_URL)
+  resetDbForTests()
+
   process.env.PLATFORM_ADMIN_SEED_EMAIL = email
   process.env.PLATFORM_ADMIN_SEED_PASSWORD = password
   process.env.PLATFORM_ADMIN_SEED_NAME = "MMK Platform Administrator"
   process.env.PLATFORM_OTP_DEV_CODE = "123456"
+  process.env.PLATFORM_LOGIN_ATTEMPT_LIMIT = "5"
+  process.env.PLATFORM_LOGIN_ATTEMPT_WINDOW_SECONDS = "120"
+  process.env.DEV_SCHOOL_SEED_ENABLED = "false"
   const { migrate } = await import("drizzle-orm/bun-sql/migrator")
   await migrate(getDb(), { migrationsFolder: "./src/db/migrations" })
   const app = createApp()
@@ -36,6 +49,7 @@ afterAll(() => {
 })
 
 beforeEach(async () => {
+  assertSafeToTruncate(process.env.POSTGRES_URL ?? "")
   await getDb().execute(sql`
     truncate table
       platform_idempotency_keys,
@@ -55,6 +69,7 @@ beforeEach(async () => {
       platform_admin_password_history,
       platform_admin_sessions,
       platform_admin_login_attempts,
+      platform_admin_password_resets,
       platform_admin_school_action_verifications,
       platform_admin_users
     restart identity cascade
@@ -457,6 +472,23 @@ test("failed provisioning rolls back and seed is idempotent", async () => {
   expect(second.exitCode).toBe(0)
   expect(new TextDecoder().decode(second.stdout)).toContain("already present")
   expect(new TextDecoder().decode(second.stdout)).not.toContain(password)
+})
+
+test("seed replaces a password that no longer matches", async () => {
+  const replacement = "Updated-seed-99"
+  const result = Bun.spawnSync(["bun", "src/db/seed.ts"], {
+    cwd: process.cwd(),
+    env: { ...process.env, PLATFORM_ADMIN_SEED_PASSWORD: replacement },
+    stdout: "pipe",
+    stderr: "pipe",
+  })
+  expect(result.exitCode).toBe(0)
+  const output = new TextDecoder().decode(result.stdout)
+  expect(output).toContain("password updated")
+  expect(output).not.toContain(replacement)
+  const signedIn = await login(email, replacement)
+  expect(signedIn.response.status).toBe(200)
+  expect(signedIn.body.user.mustChangePassword).toBe(false)
 })
 
 test("duplicate platform admin email is rejected", async () => {

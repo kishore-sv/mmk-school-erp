@@ -9,11 +9,13 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
   if (!section) {
     notFound()
   }
-  return (
-    <ModuleScreen
-      title={section.title}
-      description={section.description}
-      crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: section.title }]}
-    />
-  )
+  const crumbs =
+    section.href === "/dashboard"
+      ? [{ label: "Dashboard" }]
+      : [
+          { label: "Dashboard", href: "/dashboard" },
+          { label: section.title },
+        ]
+
+  return <ModuleScreen title={section.title} description={section.description} crumbs={crumbs} />
 }

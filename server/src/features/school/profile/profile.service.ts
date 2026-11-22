@@ -1,10 +1,9 @@
 import { eq } from "drizzle-orm"
 
-import { env } from "../../../config"
 import { getDb } from "../../../db"
 import { schools } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
-import { createStorageProvider } from "../../../storage"
+import { assetUrl } from "../../../storage/asset-url"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
 import type { SchoolProfileUpdate } from "./profile.schemas"
@@ -12,15 +11,6 @@ import type { SchoolProfileUpdate } from "./profile.schemas"
 function blankToNull(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? ""
   return trimmed.length > 0 ? trimmed : null
-}
-
-async function assetUrl(key: string | null): Promise<string | null> {
-  if (!key) {
-    return null
-  }
-  const storage = createStorageProvider(env)
-  const signed = await storage.createPresignedDownloadUrl({ bucket: "", key })
-  return signed.url
 }
 
 export async function getSchoolProfile(school: ResolvedSchool) {

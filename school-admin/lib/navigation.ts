@@ -198,6 +198,43 @@ export const navigation: NavSection[] = [
   },
 ]
 
+/** Sidebar layout: each group renders as its own block with spacing between groups. */
+export type SidebarNavGroup = {
+  label?: string
+  sectionHrefs: string[]
+}
+
+export const sidebarNavGroups: SidebarNavGroup[] = [
+  { sectionHrefs: ["/dashboard"] },
+  { label: "School", sectionHrefs: ["/school-setup"] },
+  {
+    label: "Academics & students",
+    sectionHrefs: ["/academic-management", "/student-management", "/admission-management"],
+  },
+  { label: "People", sectionHrefs: ["/staff-management", "/parent-management"] },
+  {
+    label: "Operations",
+    sectionHrefs: [
+      "/timetable-management",
+      "/attendance-management",
+      "/examination-assessment",
+      "/learning-classroom",
+    ],
+  },
+  { label: "Fees & transport", sectionHrefs: ["/fee-management", "/transport-management"] },
+  {
+    label: "Communication",
+    sectionHrefs: ["/calendar-events", "/notifications-communication"],
+  },
+  { label: "Administration", sectionHrefs: ["/reports-analytics", "/settings-permissions"] },
+]
+
+const navigationByHref = new Map(navigation.map((section) => [section.href, section]))
+
+export function navigationSection(href: string): NavSection | undefined {
+  return navigationByHref.get(href)
+}
+
 export function findSection(pathname: string): { section: NavSection; item?: NavItem } | null {
   const match = navigation.find((section) => pathname === section.href || pathname.startsWith(`${section.href}/`))
   if (!match) {
