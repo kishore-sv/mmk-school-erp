@@ -268,7 +268,7 @@ export function AppSidebar({ user }: { user: PlatformUser }) {
           </SidebarGroup>
         ) : null}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>

@@ -215,7 +215,7 @@ export function AppSidebar() {
           )
         })}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
