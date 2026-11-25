@@ -36,6 +36,20 @@
       "when": 1795263000000,
       "tag": "0004_session_absolute_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795264000000,
+      "tag": "0005_academic_years",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795265000000,
+      "tag": "0006_school_shifts_working_days_calendar",
+      "breakpoints": true
     }
   ]
 }

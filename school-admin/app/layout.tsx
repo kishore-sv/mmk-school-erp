@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist_Mono, Inter } from "next/font/google"
 import { headers } from "next/headers"
 
+import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { activeSchoolFromHost } from "@/lib/tenant-context"
 import { cn } from "@/lib/utils"
@@ -48,7 +49,10 @@ export default function RootLayout({
       style={{ colorScheme: "light" }}
     >
       <body>
-        <TooltipProvider>{children}</TooltipProvider>
+        <TooltipProvider>
+          {children}
+          <Toaster />
+        </TooltipProvider>
       </body>
     </html>
   )

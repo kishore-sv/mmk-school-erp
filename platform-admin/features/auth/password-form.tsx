@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { PasswordInput } from "@/components/password-input"
 import { Label } from "@/components/ui/label"
-import { api, type ApiFailure } from "@/lib/api"
+import { api } from "@/lib/api"
+import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 
 export function PasswordForm({ initialChange = false }: { initialChange?: boolean }) {
   const router = useRouter()
@@ -14,12 +15,10 @@ export function PasswordForm({ initialChange = false }: { initialChange?: boolea
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState("")
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setPending(true)
-    setError("")
     try {
       await api("/auth/change-password", {
         method: "POST",
@@ -29,10 +28,11 @@ export function PasswordForm({ initialChange = false }: { initialChange?: boolea
           confirmPassword,
         }),
       })
+      notifySuccess("Password updated")
       router.replace("/dashboard")
       router.refresh()
     } catch (caught) {
-      setError((caught as ApiFailure).message)
+      notifyApiFailure(caught, "Password was not updated")
     } finally {
       setPending(false)
     }
@@ -77,7 +77,6 @@ export function PasswordForm({ initialChange = false }: { initialChange?: boolea
           onChange={(event) => setConfirmPassword(event.target.value)}
         />
       </div>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
       <Button type="submit" disabled={pending}>
         {pending ? "Updating..." : "Update password"}
       </Button>

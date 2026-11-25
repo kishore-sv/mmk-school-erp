@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { api, type ApiFailure } from "@/lib/api"
+import { notifyApiFailure } from "@/lib/notify"
 
 export type SchoolFormValues = {
   name: string
@@ -143,7 +143,6 @@ export function SchoolForm({
     return () => URL.revokeObjectURL(url)
   }, [banner])
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState("")
 
   function set<K extends keyof SchoolFormValues>(key: K, value: SchoolFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }))
@@ -152,13 +151,10 @@ export function SchoolForm({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setPending(true)
-    setError("")
     try {
       await onSubmit(payload(values, includeCode), { logo, banner })
     } catch (caught) {
-      const failure = caught as ApiFailure
-      const detail = failure.details?.[0]
-      setError(detail ? `${detail.path}: ${detail.message}` : failure.message)
+      notifyApiFailure(caught, "Form was not saved")
     } finally {
       setPending(false)
     }
@@ -285,7 +281,6 @@ export function SchoolForm({
         <h2 className="text-lg font-medium">School description</h2>
         <Textarea value={values.description} onChange={(event) => set("description", event.target.value)} />
       </section>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
       <Button type="submit" disabled={pending} className="w-fit">
         {pending ? "Saving..." : submitLabel}
       </Button>

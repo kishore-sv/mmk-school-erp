@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation"
 
 import { ModuleScreen } from "@/components/module-screen"
+import { AcademicYearsManager } from "@/features/school-setup/academic-years-manager"
+import { CalendarManager } from "@/features/school-setup/calendar-manager"
+import { ShiftsManager } from "@/features/school-setup/shifts-manager"
+import { WorkingDaysManager } from "@/features/school-setup/working-days-manager"
 import { ProfileEditor } from "@/features/school/profile-editor"
 import { navigation } from "@/lib/navigation"
 
@@ -25,7 +29,11 @@ export default async function SectionPage({
         { label: item.title },
       ]}
     >
-      {item.href === "/school-setup/profile" ? <ProfileEditor /> : undefined}
+      {item.href === "/school-setup/profile" ? <ProfileEditor /> : null}
+      {item.href === "/school-setup/academic-years" ? <AcademicYearsManager /> : null}
+      {item.href === "/school-setup/shifts" ? <ShiftsManager /> : null}
+      {item.href === "/school-setup/working-days" ? <WorkingDaysManager /> : null}
+      {item.href === "/school-setup/calendar" ? <CalendarManager /> : null}
     </ModuleScreen>
   )
 }

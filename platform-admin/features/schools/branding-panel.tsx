@@ -2,13 +2,12 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
-
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
+import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 import { uploadSchoolBranding } from "@/lib/branding-upload"
 
 type BrandingPanelProps = {
@@ -28,10 +27,10 @@ export function BrandingPanel({ schoolId, logoUrl, bannerUrl }: BrandingPanelPro
     setPending(true)
     try {
       await uploadSchoolBranding(schoolId, purpose, file)
-      toast.success(purpose === "logo" ? "Logo updated" : "Banner updated")
+      notifySuccess(purpose === "logo" ? "Logo updated" : "Banner updated")
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The file could not be saved.")
+      notifyError("Image not saved", error instanceof Error ? error.message : "The file could not be saved.")
     } finally {
       setPending(false)
     }
@@ -41,10 +40,10 @@ export function BrandingPanel({ schoolId, logoUrl, bannerUrl }: BrandingPanelPro
     setPending(true)
     try {
       await api(`/schools/${schoolId}/branding/${purpose}`, { method: "DELETE" })
-      toast.success(purpose === "logo" ? "Logo removed" : "Banner removed")
+      notifySuccess(purpose === "logo" ? "Logo removed" : "Banner removed")
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The branding could not be removed.")
+      notifyApiFailure(error, purpose === "logo" ? "Logo was not removed" : "Banner was not removed")
     } finally {
       setPending(false)
     }

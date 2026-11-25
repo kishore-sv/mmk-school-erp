@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { toast } from "sonner"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
+import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { uploadSchoolBranding } from "@/lib/branding-upload"
 import { SchoolForm, type SchoolFormValues } from "@/features/schools/school-form"
 import type { SchoolDetail } from "@/types/platform"
@@ -67,13 +67,9 @@ export function SchoolActions({ school }: { school: SchoolDetail }) {
       )
       setMaskedEmail(result.maskedEmail)
       setStep("otp")
-      toast.success("Verification code sent", {
-        description: `Check ${result.maskedEmail} for the 6-digit code.`,
-      })
+      notifySuccess("Verification code sent", `Check ${result.maskedEmail} for the 6-digit code.`)
     } catch (error) {
-      toast.error("Code not sent", {
-        description: error instanceof Error ? error.message : undefined,
-      })
+      notifyApiFailure(error, "Code not sent")
     } finally {
       setPending(false)
     }
@@ -105,15 +101,13 @@ export function SchoolActions({ school }: { school: SchoolDetail }) {
           ...(verificationToken ? { verificationToken } : {}),
         }),
       })
-      toast.success("School updated")
+      notifySuccess("School updated")
       setAction(null)
       setReason("")
       setOtp("")
       router.refresh()
     } catch (error) {
-      toast.error("School was not updated", {
-        description: error instanceof Error ? error.message : undefined,
-      })
+      notifyApiFailure(error, "School was not updated")
     } finally {
       setPending(false)
     }
@@ -194,7 +188,7 @@ export function SchoolActions({ school }: { school: SchoolDetail }) {
                 if (files.banner) {
                   await uploadSchoolBranding(school.id, "banner", files.banner)
                 }
-                toast.success("School saved")
+                notifySuccess("School saved")
                 setEditing(false)
                 router.refresh()
               }}

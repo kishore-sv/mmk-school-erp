@@ -5,7 +5,8 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { api, type ApiFailure } from "@/lib/api"
+import { api } from "@/lib/api"
+import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
 type Profile = {
   schoolCode: string
@@ -42,8 +43,6 @@ const empty = {
 export function ProfileEditor() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [values, setValues] = useState(empty)
-  const [message, setMessage] = useState("")
-  const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
@@ -71,17 +70,15 @@ export function ProfileEditor() {
   async function save(event: React.FormEvent) {
     event.preventDefault()
     setPending(true)
-    setError("")
-    setMessage("")
     try {
       const result = await api<{ school: Profile }>("/profile", {
         method: "PATCH",
         body: JSON.stringify(values),
       })
       setProfile(result.school)
-      setMessage("School profile saved.")
+      notifySuccess("School profile saved")
     } catch (caught) {
-      setError((caught as ApiFailure).message)
+      notifyApiFailure(caught, "School profile was not saved")
     } finally {
       setPending(false)
     }
@@ -91,38 +88,46 @@ export function ProfileEditor() {
     if (!file) {
       return
     }
-    setError("")
-    const started = await api<{
-      uploadId: string
-      presigned: { url: string; headers?: Record<string, string> } | null
-      multipart: boolean
-    }>("/branding/uploads", {
-      method: "POST",
-      body: JSON.stringify({ purpose, contentType: file.type, contentLength: file.size }),
-    })
-    if (!started.presigned || started.multipart) {
-      setError("Choose an image under 5 MB.")
-      return
+    try {
+      const started = await api<{
+        uploadId: string
+        presigned: { url: string; headers?: Record<string, string> } | null
+        multipart: boolean
+      }>("/branding/uploads", {
+        method: "POST",
+        body: JSON.stringify({ purpose, contentType: file.type, contentLength: file.size }),
+      })
+      if (!started.presigned || started.multipart) {
+        notifyError("Image not uploaded", "Choose an image under 5 MB.")
+        return
+      }
+      const uploaded = await fetch(started.presigned.url, {
+        method: "PUT",
+        headers: started.presigned.headers,
+        body: file,
+      })
+      if (!uploaded.ok) {
+        notifyError("Image not uploaded", "The file could not be saved.")
+        return
+      }
+      await api(`/branding/uploads/${started.uploadId}/complete`, { method: "POST", body: "{}" })
+      const refreshed = await api<{ school: Profile }>("/profile")
+      setProfile(refreshed.school)
+      notifySuccess(purpose === "logo" ? "Logo updated" : "Banner updated")
+    } catch (caught) {
+      notifyApiFailure(caught, purpose === "logo" ? "Logo was not updated" : "Banner was not updated")
     }
-    const uploaded = await fetch(started.presigned.url, {
-      method: "PUT",
-      headers: started.presigned.headers,
-      body: file,
-    })
-    if (!uploaded.ok) {
-      setError("The file could not be uploaded.")
-      return
-    }
-    await api(`/branding/uploads/${started.uploadId}/complete`, { method: "POST", body: "{}" })
-    const refreshed = await api<{ school: Profile }>("/profile")
-    setProfile(refreshed.school)
-    setMessage(purpose === "logo" ? "Logo updated." : "Banner updated.")
   }
 
   async function remove(purpose: "logo" | "banner") {
-    await api(`/branding/${purpose}`, { method: "DELETE" })
-    const refreshed = await api<{ school: Profile }>("/profile")
-    setProfile(refreshed.school)
+    try {
+      await api(`/branding/${purpose}`, { method: "DELETE" })
+      const refreshed = await api<{ school: Profile }>("/profile")
+      setProfile(refreshed.school)
+      notifySuccess(purpose === "logo" ? "Logo removed" : "Banner removed")
+    } catch (caught) {
+      notifyApiFailure(caught, purpose === "logo" ? "Logo was not removed" : "Banner was not removed")
+    }
   }
 
   if (!profile) {
@@ -133,7 +138,12 @@ export function ProfileEditor() {
     <form className="flex max-w-3xl flex-col gap-6" onSubmit={(event) => void save(event)}>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="School name" value={values.name} onChange={(value) => set("name", value)} />
-        <Field label="School code" value={profile.schoolCode} readOnly />
+        <div className="flex flex-col gap-2">
+          <Field label="School code" value={profile.schoolCode} readOnly />
+          <p className="text-muted-foreground text-xs">
+            Assigned by Platform Admin. It defines this school&apos;s sign-in URL and cannot be changed here.
+          </p>
+        </div>
         <Field label="School email" type="email" value={values.email} onChange={(value) => set("email", value)} />
         <Field label="School phone" value={values.phone} onChange={(value) => set("phone", value)} />
         <Field label="Website" value={values.website} onChange={(value) => set("website", value)} />
@@ -154,8 +164,6 @@ export function ProfileEditor() {
         <BrandingField label="School banner" preview={profile.bannerUrl} onFile={(file) => void upload("banner", file)} onRemove={() => void remove("banner")} />
       </div>
       <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Logo up to 2 MB. Banner up to 8 MB. The school code and subscription details stay with Platform Admin.</p>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {message ? <p className="text-sm">{message}</p> : null}
       <Button type="submit" disabled={pending} className="w-fit">{pending ? "Saving..." : "Save profile"}</Button>
     </form>
   )

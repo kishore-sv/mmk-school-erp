@@ -42,10 +42,10 @@ export const navigation: NavSection[] = [
     description: "School identity, contact details, branding, and the defaults other modules will use.",
     items: [
       { title: "School profile", href: "/school-setup/profile", description: "Name, contact details, address, description, logo, and banner for this school." },
-      { title: "Academic years", href: "/school-setup/academic-years", description: "Academic years will be configured here in a later milestone." },
-      { title: "School shifts", href: "/school-setup/shifts", description: "Shifts will be configured here before timetables depend on them." },
-      { title: "Working days", href: "/school-setup/working-days", description: "Weekly working days will be configured here." },
-      { title: "School calendar", href: "/school-setup/calendar", description: "Calendar defaults will be configured here." },
+      { title: "Academic years", href: "/school-setup/academic-years", description: "Create academic years, set date ranges, and choose which year is active for daily work." },
+      { title: "School shifts", href: "/school-setup/shifts", description: "Define shift names, codes, and daily operating times for timetables." },
+      { title: "Working days", href: "/school-setup/working-days", description: "Set the default weekly working pattern for the school." },
+      { title: "School calendar", href: "/school-setup/calendar", description: "Manage holidays and events. Indian national holidays can be applied by default." },
     ],
   },
   {

@@ -7,7 +7,8 @@ import { ModuleScreen } from "@/components/module-screen"
 import { PasswordInput } from "@/components/password-input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { api, type ApiFailure } from "@/lib/api"
+import { api } from "@/lib/api"
+import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 
 export default function ChangePasswordPage() {
   const router = useRouter()
@@ -15,7 +16,6 @@ export default function ChangePasswordPage() {
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
@@ -27,7 +27,6 @@ export default function ChangePasswordPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     setPending(true)
-    setError("")
     try {
       await api("/auth/change-password", {
         method: "POST",
@@ -37,10 +36,11 @@ export default function ChangePasswordPage() {
           confirmPassword,
         }),
       })
+      notifySuccess("Password updated")
       router.push("/dashboard")
       router.refresh()
     } catch (caught) {
-      setError((caught as ApiFailure).message)
+      notifyApiFailure(caught, "Password was not updated")
     } finally {
       setPending(false)
     }
@@ -94,7 +94,6 @@ export default function ChangePasswordPage() {
             disabled={loadingProfile}
           />
         </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" disabled={pending || loadingProfile}>
           {pending ? "Saving..." : "Save password"}
         </Button>

@@ -3,7 +3,7 @@
 ## 1. API conventions
 
 - Base path: `/api/v1`.
-- JSON payloads; dates `YYYY-MM-DD`; timestamps ISO 8601 with timezone.
+- JSON payloads; dates `YYYY-MM-DD`; **clock times** in 12-hour form with AM/PM (example: `9:00 AM`); timestamps ISO 8601 with timezone.
 - Browser sessions use secure HttpOnly/SameSite cookies where appropriate.
 - Mobile auth uses vetted short-lived credentials and refresh/session rotation.
 - Tenant context derives from verified membership, never from untrusted request body.
@@ -48,7 +48,8 @@ Validation error:
 - `GET/POST /academic-years`
 - `GET/PATCH /academic-years/{id}`
 - `POST /academic-years/{id}/activate`
-- `POST /academic-years/{id}/archive`
+- `POST /academic-years/{id}/deactivate`
+- `POST /academic-years/{id}/archive` (not yet implemented)
 - `GET/POST /grades`
 - `GET/PATCH /grades/{id}`
 - `GET/POST /grades/{id}/sections`

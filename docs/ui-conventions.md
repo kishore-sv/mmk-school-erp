@@ -4,16 +4,49 @@ Applies to **platform-admin**, **school-admin**, **portal**, **admission-portal*
 
 ## Toasts
 
-- Use **[Sonner](https://sonner.emilkowal.ski/)** only (`import { toast } from "sonner"`).
-- Mount `<Toaster richColors closeButton position="top-right" theme="light" />` once in the app root layout (via `@/components/ui/sonner`).
+Admin and staff should get immediate feedback when an **important action** succeeds or fails (saves, status changes, uploads, lifecycle, passwords). Use **[Sonner](https://sonner.emilkowal.ski/)** only.
+
+### Setup
+
+- Mount `<Toaster />` once in the app root layout via `@/components/ui/sonner` (already includes `richColors`, `closeButton`, `position="top-right"`, `theme="light"`).
 - Do not add custom toast managers or Base UI toast stacks for product apps.
 
-```tsx
-import { toast } from "sonner"
+### Helpers (`@/lib/notify`)
 
-toast.success("Saved")
-toast.error("Not saved", { description: "Reason here" })
+Each Next.js app that uses toasts has a small wrapper so titles and API errors stay consistent:
+
+```tsx
+import { notifySuccess, notifyError, notifyApiFailure } from "@/lib/notify"
+
+notifySuccess("Academic year updated")
+notifySuccess("Academic year deactivated", "You can edit dates or activate again when ready.")
+notifyApiFailure(caught, "Academic year was not updated")
+notifyError("Image not uploaded", "Choose an image under 5 MB.")
 ```
+
+- **Title:** Short past-tense outcome (`"School profile saved"`, `"Password updated"`).
+- **Description:** Optional extra context (next step, masked email, validation detail).
+- **`notifyApiFailure`:** Use in `catch` after `api()`; first validation detail or server message goes in the description.
+
+Prefer **toasts** for mutations and background outcomes. Keep **inline text** under sign-in and recovery forms where the error belongs next to the fields.
+
+### Rollout status
+
+| Surface | Toaster mounted | `lib/notify` | Action toasts on admin flows |
+| --- | --- | --- | --- |
+| **platform-admin** | Yes | Yes | Schools (create/edit/lifecycle/branding), password |
+| **school-admin** | Yes | Yes | Profile, branding, academic years, password |
+| **portal** | Yes | _Add when migrating features_ | Planned — use same helpers |
+| **admission-portal** | Yes | _Add when migrating features_ | Planned |
+| **mobile (Expo)** | N/A | _Future_ | Use a native toast/snackbar (e.g. soonest: `react-native-toast-message` or Gluestack overlay) with the **same title/description copy** as web; see `docs/mobile/notifications.md` |
+
+## Time of day (12-hour clock)
+
+- **All product UIs** show clock times in **12-hour format with AM/PM** only (example: `9:00 AM`, `5:30 PM`). Do not show 24-hour `HH:MM` to admins, staff, students, or parents.
+- **Entry:** use native `<input type="time">` via `Time12Field` in School Admin. The control value is converted to 12-hour strings for the API and for all labels elsewhere on the page.
+- **API:** request and response bodies use the same 12-hour strings. The server normalizes to 24-hour `HH:MM` internally for storage and comparisons.
+- **Helpers:** `school-admin/lib/time.ts`, `platform-admin/lib/time.ts`, `server/src/lib/time-12h.ts`.
+- **Portal and mobile:** when calendar/shift/timetable screens ship, reuse the same copy and formatting rules.
 
 ## Lifecycle status chips
 

@@ -7,6 +7,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -93,6 +94,18 @@ export const storageUploadStatus = pgEnum("storage_upload_status", [
 ])
 
 export const actorKind = pgEnum("actor_kind", ["platform_admin", "school_admin"])
+
+export const academicYearStatus = pgEnum("academic_year_status", [
+  "draft",
+  "upcoming",
+  "active",
+  "completed",
+  "archived",
+])
+
+export const schoolShiftStatus = pgEnum("school_shift_status", ["active", "inactive"])
+
+export const calendarEntryKind = pgEnum("calendar_entry_kind", ["holiday", "event"])
 
 export const platformSchoolLifecycleAction = pgEnum(
   "platform_school_lifecycle_action",
@@ -507,6 +520,121 @@ export const schoolAdminPasswordResets = pgTable(
   ],
 )
 
+export const academicYears = pgTable(
+  "academic_years",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    admissionStartDate: date("admission_start_date"),
+    admissionEndDate: date("admission_end_date"),
+    status: academicYearStatus("status").notNull().default("draft"),
+    description: text("description"),
+    createdByAdminId: uuid("created_by_admin_id").references(() => schoolAdminAccounts.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("academic_years_school_code_key").on(table.schoolId, table.code),
+    index("academic_years_school_status_idx").on(table.schoolId, table.status),
+    index("academic_years_school_dates_idx").on(table.schoolId, table.startDate),
+  ],
+)
+
+export const schoolShifts = pgTable(
+  "school_shifts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    startTime: text("start_time").notNull(),
+    endTime: text("end_time").notNull(),
+    description: text("description"),
+    status: schoolShiftStatus("status").notNull().default("active"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("school_shifts_school_code_key").on(table.schoolId, table.code),
+    index("school_shifts_school_status_idx").on(table.schoolId, table.status),
+  ],
+)
+
+export const schoolWorkingDays = pgTable(
+  "school_working_days",
+  {
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    dayOfWeek: integer("day_of_week").notNull(),
+    isWorking: boolean("is_working").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.schoolId, table.dayOfWeek] })],
+)
+
+export const schoolCalendarSettings = pgTable("school_calendar_settings", {
+  schoolId: uuid("school_id")
+    .primaryKey()
+    .references(() => schools.id),
+  useDefaultIndianHolidays: boolean("use_default_indian_holidays").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const schoolCalendarEntries = pgTable(
+  "school_calendar_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    kind: calendarEntryKind("kind").notNull(),
+    title: text("title").notNull(),
+    description: text("description"),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    startTime: text("start_time"),
+    endTime: text("end_time"),
+    allDay: boolean("all_day").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("school_calendar_entries_school_dates_idx").on(table.schoolId, table.startDate)],
+)
+
+export const schoolCalendarDefaultOverrides = pgTable(
+  "school_calendar_default_overrides",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    defaultKey: text("default_key").notNull(),
+    calendarYear: integer("calendar_year").notNull(),
+    hidden: boolean("hidden").notNull().default(false),
+    title: text("title"),
+    description: text("description"),
+    overrideDate: date("override_date"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("school_calendar_default_overrides_school_key_year").on(
+      table.schoolId,
+      table.defaultKey,
+      table.calendarYear,
+    ),
+  ],
+)
+
 export const schoolAdminAuditLogs = pgTable(
   "school_admin_audit_logs",
   {
@@ -627,6 +755,12 @@ export const platformTables = {
   schoolAdminLoginAttempts,
   schoolAdminPasswordResets,
   schoolAdminAuditLogs,
+  academicYears,
+  schoolShifts,
+  schoolWorkingDays,
+  schoolCalendarSettings,
+  schoolCalendarEntries,
+  schoolCalendarDefaultOverrides,
   storageUploads,
   emailJobs,
   emailJobAttempts,
