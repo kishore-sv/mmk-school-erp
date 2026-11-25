@@ -11,6 +11,10 @@ import * as calendar from "./calendar/calendar.controller"
 import * as profile from "./profile/profile.controller"
 import * as shifts from "./shifts/shifts.controller"
 import * as workingDays from "./working-days/working-days.controller"
+import * as grades from "./grades/grades.controller"
+import * as sections from "./sections/sections.controller"
+import * as subjects from "./subjects/subjects.controller"
+import * as grading from "./grading/grading.controller"
 
 export const schoolRouter = Router()
 
@@ -54,6 +58,22 @@ protectedRouter.post(
   requireSchoolCsrf,
   calendar.upsertDefaultOverride,
 )
+protectedRouter.get("/grades", grades.listGrades)
+protectedRouter.post("/grades", requireSchoolOrigin, requireSchoolCsrf, grades.createGrade)
+protectedRouter.patch("/grades/:id", requireSchoolOrigin, requireSchoolCsrf, grades.updateGrade)
+protectedRouter.get("/sections", sections.listSections)
+protectedRouter.post("/sections", requireSchoolOrigin, requireSchoolCsrf, sections.createSection)
+protectedRouter.patch("/sections/:id", requireSchoolOrigin, requireSchoolCsrf, sections.updateSection)
+protectedRouter.delete("/sections/:id", requireSchoolOrigin, requireSchoolCsrf, sections.deleteSection)
+protectedRouter.get("/subjects", subjects.listSubjects)
+protectedRouter.post("/subjects", requireSchoolOrigin, requireSchoolCsrf, subjects.createSubject)
+protectedRouter.patch("/subjects/:id", requireSchoolOrigin, requireSchoolCsrf, subjects.updateSubject)
+protectedRouter.delete("/subjects/:id", requireSchoolOrigin, requireSchoolCsrf, subjects.deleteSubject)
+protectedRouter.get("/grading", grading.getGrading)
+protectedRouter.patch("/grading/settings", requireSchoolOrigin, requireSchoolCsrf, grading.updateGradingSettings)
+protectedRouter.post("/grading/bands", requireSchoolOrigin, requireSchoolCsrf, grading.createBand)
+protectedRouter.patch("/grading/bands/:id", requireSchoolOrigin, requireSchoolCsrf, grading.updateBand)
+protectedRouter.delete("/grading/bands/:id", requireSchoolOrigin, requireSchoolCsrf, grading.deleteBand)
 
 const branding = brandingHandlers(
   (req) => {

@@ -107,6 +107,30 @@ export const schoolShiftStatus = pgEnum("school_shift_status", ["active", "inact
 
 export const calendarEntryKind = pgEnum("calendar_entry_kind", ["holiday", "event"])
 
+export const gradeLevelCategory = pgEnum("grade_level_category", [
+  "pre_primary",
+  "primary",
+  "upper_primary",
+  "secondary",
+  "higher_secondary",
+  "other",
+])
+
+export const academicEntityStatus = pgEnum("academic_entity_status", ["active", "inactive", "archived"])
+
+export const subjectCategory = pgEnum("subject_category", [
+  "language",
+  "mathematics",
+  "science",
+  "social_science",
+  "computer_studies",
+  "arts",
+  "physical_education",
+  "other",
+])
+
+export const subjectClassification = pgEnum("subject_classification", ["theory", "practical", "both"])
+
 export const platformSchoolLifecycleAction = pgEnum(
   "platform_school_lifecycle_action",
   ["suspend", "archive"],
@@ -635,6 +659,107 @@ export const schoolCalendarDefaultOverrides = pgTable(
   ],
 )
 
+export const grades = pgTable(
+  "grades",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    displayOrder: integer("display_order").notNull().default(0),
+    levelCategory: gradeLevelCategory("level_category").notNull().default("primary"),
+    description: text("description"),
+    status: academicEntityStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("grades_school_code_key").on(table.schoolId, table.code),
+    index("grades_school_order_idx").on(table.schoolId, table.displayOrder),
+  ],
+)
+
+export const sections = pgTable(
+  "sections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id),
+    gradeId: uuid("grade_id")
+      .notNull()
+      .references(() => grades.id),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    studentCapacity: integer("student_capacity"),
+    description: text("description"),
+    status: academicEntityStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("sections_school_year_grade_code_key").on(
+      table.schoolId,
+      table.academicYearId,
+      table.gradeId,
+      table.code,
+    ),
+    index("sections_school_year_idx").on(table.schoolId, table.academicYearId),
+  ],
+)
+
+export const subjects = pgTable(
+  "subjects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    description: text("description"),
+    category: subjectCategory("category").notNull().default("other"),
+    classification: subjectClassification("classification").notNull().default("theory"),
+    maxMarks: integer("max_marks"),
+    passingMarks: integer("passing_marks"),
+    status: academicEntityStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("subjects_school_code_key").on(table.schoolId, table.code)],
+)
+
+export const schoolGradingSettings = pgTable("school_grading_settings", {
+  schoolId: uuid("school_id")
+    .primaryKey()
+    .references(() => schools.id),
+  passPercentage: numeric("pass_percentage", { precision: 5, scale: 2 }).notNull().default("35"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const gradingScaleBands = pgTable(
+  "grading_scale_bands",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id),
+    label: text("label").notNull(),
+    minPercentage: numeric("min_percentage", { precision: 5, scale: 2 }).notNull(),
+    maxPercentage: numeric("max_percentage", { precision: 5, scale: 2 }).notNull(),
+    displayOrder: integer("display_order").notNull().default(0),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("grading_scale_bands_school_label_key").on(table.schoolId, table.label)],
+)
+
 export const schoolAdminAuditLogs = pgTable(
   "school_admin_audit_logs",
   {
@@ -761,6 +886,11 @@ export const platformTables = {
   schoolCalendarSettings,
   schoolCalendarEntries,
   schoolCalendarDefaultOverrides,
+  grades,
+  sections,
+  subjects,
+  schoolGradingSettings,
+  gradingScaleBands,
   storageUploads,
   emailJobs,
   emailJobAttempts,

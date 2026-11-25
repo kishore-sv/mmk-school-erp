@@ -20,7 +20,9 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
 
   return (
     <ModuleScreen title={section.title} description={section.description} crumbs={crumbs}>
-      {section.href === "/school-setup" ? <SchoolSetupSectionHub items={section.items} /> : undefined}
+      {section.href === "/school-setup" || section.href === "/academic-management" ? (
+        <SchoolSetupSectionHub items={section.items} />
+      ) : undefined}
     </ModuleScreen>
   )
 }

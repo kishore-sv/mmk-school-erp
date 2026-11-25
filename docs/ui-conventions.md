@@ -30,12 +30,38 @@ notifyError("Image not uploaded", "Choose an image under 5 MB.")
 
 Prefer **toasts** for mutations and background outcomes. Keep **inline text** under sign-in and recovery forms where the error belongs next to the fields.
 
+## Confirmations and alerts
+
+Product UIs must **not** use native browser dialogs (`window.confirm`, `window.alert`, `window.prompt`). They break branding, accessibility, and focus management.
+
+- **Destructive or irreversible actions** (delete, archive, suspend): use Shadcn **`AlertDialog`** via the shared wrapper **`ConfirmDialog`** (`school-admin/components/confirm-dialog.tsx`, same pattern on other apps as they gain flows).
+- **Copy:** title = short question (`"Remove section?"`); description = consequence in plain language; primary action = specific verb (`"Remove section"`), not generic `"OK"`.
+- **State:** open the dialog from the Remove button (`removeId` / `removeSectionId` in state); run the API call in `onConfirm`; close on success; keep the dialog open while `pending` so the user sees `"Working..."`.
+- **Informational messages** (no second step): use a toast (`notifySuccess` / `notifyError`) or inline copy — never `alert()`.
+- **Larger flows** (forms, OTP): use **`Dialog`**, not `AlertDialog`.
+
+```tsx
+import { ConfirmDialog } from "@/components/confirm-dialog"
+
+<ConfirmDialog
+  open={removeId !== null}
+  onOpenChange={(open) => {
+    if (!open && !pending) setRemoveId(null)
+  }}
+  title="Remove shift?"
+  description="Timetables will use a new configuration when you build them."
+  confirmLabel="Remove shift"
+  pending={pending}
+  onConfirm={confirmRemove}
+/>
+```
+
 ### Rollout status
 
 | Surface | Toaster mounted | `lib/notify` | Action toasts on admin flows |
 | --- | --- | --- | --- |
 | **platform-admin** | Yes | Yes | Schools (create/edit/lifecycle/branding), password |
-| **school-admin** | Yes | Yes | Profile, branding, academic years, password |
+| **school-admin** | Yes | Yes | Profile, branding, academic years, school setup, academic management, password |
 | **portal** | Yes | _Add when migrating features_ | Planned — use same helpers |
 | **admission-portal** | Yes | _Add when migrating features_ | Planned |
 | **mobile (Expo)** | N/A | _Future_ | Use a native toast/snackbar (e.g. soonest: `react-native-toast-message` or Gluestack overlay) with the **same title/description copy** as web; see `docs/mobile/notifications.md` |

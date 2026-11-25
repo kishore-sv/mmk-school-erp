@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Time12Field } from "@/components/time-12-field"
 import { api } from "@/lib/api"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { defaultTime12h, formatTime12h } from "@/lib/time"
 
@@ -35,6 +36,7 @@ export function ShiftsManager() {
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [removeId, setRemoveId] = useState<string | null>(null)
   const [form, setForm] = useState(empty)
 
   async function load() {
@@ -96,14 +98,16 @@ export function ShiftsManager() {
     }
   }
 
-  async function remove(id: string) {
-    if (!window.confirm("Remove this shift? Timetables will use a new configuration when you build them.")) {
+  async function confirmRemove() {
+    if (!removeId) {
       return
     }
+    const id = removeId
     setPending(true)
     try {
       await api(`/shifts/${id}`, { method: "DELETE" })
       notifySuccess("Shift removed")
+      setRemoveId(null)
       if (editingId === id) {
         reset()
       }
@@ -183,7 +187,7 @@ export function ShiftsManager() {
                 <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => beginEdit(shift)}>
                   Edit
                 </Button>
-                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void remove(shift.id)}>
+                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setRemoveId(shift.id)}>
                   Remove
                 </Button>
               </div>
@@ -191,6 +195,19 @@ export function ShiftsManager() {
           </Card>
         ))}
       </div>
+      <ConfirmDialog
+        open={removeId !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setRemoveId(null)
+          }
+        }}
+        title="Remove shift?"
+        description="Timetables will use a new configuration when you build them."
+        confirmLabel="Remove shift"
+        pending={pending}
+        onConfirm={confirmRemove}
+      />
     </div>
   )
 }

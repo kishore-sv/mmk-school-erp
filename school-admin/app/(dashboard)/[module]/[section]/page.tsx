@@ -5,6 +5,9 @@ import { AcademicYearsManager } from "@/features/school-setup/academic-years-man
 import { CalendarManager } from "@/features/school-setup/calendar-manager"
 import { ShiftsManager } from "@/features/school-setup/shifts-manager"
 import { WorkingDaysManager } from "@/features/school-setup/working-days-manager"
+import { ClassesManager } from "@/features/academic-management/classes-manager"
+import { GradingManager } from "@/features/academic-management/grading-manager"
+import { SubjectsManager } from "@/features/academic-management/subjects-manager"
 import { ProfileEditor } from "@/features/school/profile-editor"
 import { navigation } from "@/lib/navigation"
 
@@ -34,6 +37,9 @@ export default async function SectionPage({
       {item.href === "/school-setup/shifts" ? <ShiftsManager /> : null}
       {item.href === "/school-setup/working-days" ? <WorkingDaysManager /> : null}
       {item.href === "/school-setup/calendar" ? <CalendarManager /> : null}
+      {item.href === "/academic-management/classes" ? <ClassesManager /> : null}
+      {item.href === "/academic-management/subjects" ? <SubjectsManager /> : null}
+      {item.href === "/academic-management/grading" ? <GradingManager /> : null}
     </ModuleScreen>
   )
 }

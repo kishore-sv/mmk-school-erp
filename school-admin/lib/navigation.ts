@@ -52,11 +52,23 @@ export const navigation: NavSection[] = [
     title: "Academic Management",
     href: "/academic-management",
     icon: IconBook,
-    description: "Academic years, classes, sections, subjects, teacher allocation, and grading rules.",
+    description: "Grades, sections for the active year, the subject catalogue, and school-wide grading rules.",
     items: [
-      { title: "Classes and sections", href: "/academic-management/classes", description: "Class and section structure will be managed here." },
-      { title: "Subjects", href: "/academic-management/subjects", description: "The subject catalogue and allocation will be managed here." },
-      { title: "Grading", href: "/academic-management/grading", description: "Grading and promotion rules will be managed here." },
+      {
+        title: "Classes and sections",
+        href: "/academic-management/classes",
+        description: "Define grades (classes) and sections for the active academic year.",
+      },
+      {
+        title: "Subjects",
+        href: "/academic-management/subjects",
+        description: "Maintain the subject catalogue with codes, categories, and default mark limits.",
+      },
+      {
+        title: "Grading",
+        href: "/academic-management/grading",
+        description: "Set the pass percentage and letter-grade bands used on reports.",
+      },
     ],
   },
   {
