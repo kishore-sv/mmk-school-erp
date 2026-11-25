@@ -15,7 +15,9 @@ Login resolves the school from `x-mmk-school-host` or `Host`, requires the schoo
 
 Cookies are `HttpOnly` except the CSRF cookie. `Secure` is set in production. Tokens are not written to `localStorage` or `sessionStorage`.
 
-The access token lasts 15 minutes and includes the administrator, session, school, and tenant. The refresh token is random; only its HMAC-SHA256 hash is stored. Refresh rotates the token. Reuse of a revoked token revokes the token family.
+The access token lifetime is `ACCESS_TOKEN_TTL_SECONDS` (default 600 s) and includes the administrator, session, school, and tenant. The refresh token is random; only its HMAC-SHA256 hash is stored. PostgreSQL session rows track separate idle and absolute expiry. Refresh rotates the token and extends idle time only. Reuse of a revoked token revokes the token family.
+
+Next.js middleware and the browser `api()` client refresh sessions when the access JWT expires. Server Components use merged cookies after edge refresh. See `docs/auth/sessions.md`.
 
 Passwords use the same Argon2id policy as Platform Admin: 12 to 128 characters with a letter and a number. The last five hashes are kept. Changing or resetting a password revokes existing sessions.
 

@@ -11,7 +11,11 @@ import { insertSchoolAudit } from "../audit"
 import * as repo from "./auth.repository"
 import { normalizeEmail } from "./auth.schemas"
 import {
-  REFRESH_TTL_MS,
+  extendIdleDeadline,
+  sessionDeadlines,
+  sessionIsValid,
+} from "../../../auth/session-policy"
+import {
   createCsrfToken,
   createRefreshToken,
   createResetToken,
@@ -45,6 +49,7 @@ export type IssuedSession = {
   accessToken: string
   refreshToken: string
   csrfToken: string
+  absoluteExpiresAt: Date
 }
 
 type RequestMeta = {
@@ -80,6 +85,7 @@ async function issueSession(
   familyId: string = randomUUID(),
 ): Promise<IssuedSession> {
   const refreshToken = createRefreshToken()
+  const deadlines = sessionDeadlines("school_admin")
   const session = await repo.insertSession(getDb(), {
     adminAccountId: user.id,
     schoolId: school.id,
@@ -87,7 +93,8 @@ async function issueSession(
     tokenFamilyId: familyId,
     userAgent: meta.userAgent,
     ipAddress: meta.ipAddress,
-    expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+    expiresAt: deadlines.idleExpiresAt,
+    absoluteExpiresAt: deadlines.absoluteExpiresAt,
   })
   return {
     user: await publicUser(user, school),
@@ -104,6 +111,7 @@ async function issueSession(
       },
       env.SCHOOL_ACCESS_TOKEN_SECRET,
     ),
+    absoluteExpiresAt: deadlines.absoluteExpiresAt,
   }
 }
 
@@ -166,7 +174,7 @@ export async function refresh(school: ResolvedSchool, refreshToken: string, meta
     await repo.revokeFamily(db, session.tokenFamilyId)
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
-  if (session.expiresAt.getTime() <= Date.now()) {
+  if (!sessionIsValid(session)) {
     await repo.revokeSession(db, session.id)
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
@@ -175,8 +183,38 @@ export async function refresh(school: ResolvedSchool, refreshToken: string, meta
     await repo.revokeFamily(db, session.tokenFamilyId)
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
+  const absoluteExpiresAt = session.absoluteExpiresAt
+  const idleExpiresAt = extendIdleDeadline("school_admin")
   await repo.revokeSession(db, session.id)
-  return issueSession(user, school, meta, session.tokenFamilyId)
+  const nextRefresh = createRefreshToken()
+  const familyId = session.tokenFamilyId
+  const created = await repo.insertSession(db, {
+    adminAccountId: user.id,
+    schoolId: school.id,
+    refreshTokenHash: hashRefreshToken(nextRefresh, env.SCHOOL_ACCESS_TOKEN_SECRET),
+    tokenFamilyId: familyId,
+    userAgent: meta.userAgent,
+    ipAddress: meta.ipAddress,
+    expiresAt: idleExpiresAt,
+    absoluteExpiresAt,
+  })
+  return {
+    user: await publicUser(user, school),
+    refreshToken: nextRefresh,
+    csrfToken: createCsrfToken(),
+    accessToken: signSchoolAccessToken(
+      {
+        sub: user.id,
+        sid: created.id,
+        fam: familyId,
+        mcp: user.mustChangePassword,
+        sch: school.id,
+        ten: school.tenantId,
+      },
+      env.SCHOOL_ACCESS_TOKEN_SECRET,
+    ),
+    absoluteExpiresAt,
+  }
 }
 
 export async function logout(
@@ -220,8 +258,7 @@ export async function requireActiveSession(school: ResolvedSchool, sessionId: st
     !session ||
     session.adminAccountId !== userId ||
     session.schoolId !== school.id ||
-    session.revokedAt ||
-    session.expiresAt.getTime() <= Date.now()
+    !sessionIsValid(session)
   ) {
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }

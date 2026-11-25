@@ -4,6 +4,40 @@ export type ApiFailure = Error & {
   details?: Array<{ path: string; message: string }>
 }
 
+const CSRF = "mmk_school_csrf"
+let refreshInFlight: Promise<boolean> | null = null
+
+function readCsrf(): string | undefined {
+  const csrf = document.cookie
+    .split("; ")
+    .find((part) => part.startsWith(`${CSRF}=`))
+    ?.slice(`${CSRF}=`.length)
+  return csrf ? decodeURIComponent(csrf) : undefined
+}
+
+async function refreshSession(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight
+  }
+  const csrf = readCsrf()
+  if (!csrf) {
+    return false
+  }
+  refreshInFlight = fetch("/api/v1/school/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "x-csrf-token": csrf,
+    },
+  })
+    .then((response) => response.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshInFlight = null
+    })
+  return refreshInFlight
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has("content-type")) {
@@ -11,19 +45,31 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const method = (init.method ?? "GET").toUpperCase()
   if (method !== "GET" && method !== "HEAD") {
-    const csrf = document.cookie
-      .split("; ")
-      .find((part) => part.startsWith("mmk_school_csrf="))
-      ?.slice("mmk_school_csrf=".length)
+    const csrf = readCsrf()
     if (csrf) {
-      headers.set("x-csrf-token", decodeURIComponent(csrf))
+      headers.set("x-csrf-token", csrf)
     }
   }
-  const response = await fetch(`/api/v1/school${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  })
+
+  const execute = () =>
+    fetch(`/api/v1/school${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+    })
+
+  let response = await execute()
+  if (
+    response.status === 401 &&
+    !path.startsWith("/auth/login") &&
+    !path.startsWith("/auth/refresh")
+  ) {
+    const refreshed = await refreshSession()
+    if (refreshed) {
+      response = await execute()
+    }
+  }
+
   if (response.status === 204) {
     return undefined as T
   }

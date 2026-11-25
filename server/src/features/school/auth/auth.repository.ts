@@ -85,9 +85,17 @@ export async function insertSession(
     userAgent: string | null
     ipAddress: string
     expiresAt: Date
+    absoluteExpiresAt: Date
+    lastUsedAt?: Date
   },
 ): Promise<SchoolSession> {
-  const [session] = await db.insert(schoolAdminSessions).values(values).returning()
+  const [session] = await db
+    .insert(schoolAdminSessions)
+    .values({
+      ...values,
+      lastUsedAt: values.lastUsedAt ?? new Date(),
+    })
+    .returning()
   if (!session) {
     throw new Error("SESSION_INSERT_FAILED")
   }

@@ -9,7 +9,8 @@ export type AccessClaims = {
   exp: number
 }
 
-const ACCESS_TTL_SECONDS = 15 * 60
+import { accessTokenTtlSeconds } from "../../../auth/session-policy"
+
 export const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 function encode(value: string): string {
@@ -26,7 +27,7 @@ export function signAccessToken(
     JSON.stringify({
       ...claims,
       iat: Math.floor(now / 1000),
-      exp: Math.floor(now / 1000) + ACCESS_TTL_SECONDS,
+      exp: Math.floor(now / 1000) + accessTokenTtlSeconds(),
     }),
   )
   const signature = createHmac("sha256", secret)

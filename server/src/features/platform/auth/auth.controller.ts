@@ -33,7 +33,7 @@ export const login: RequestHandler = async (req, res, next) => {
   try {
     const body = loginSchema.parse(req.body)
     const issued = await auth.login(body, meta(req))
-    setSessionCookies(res, issued)
+    setSessionCookies(res, issued, { absoluteExpiresAt: issued.absoluteExpiresAt })
     res.status(200).json({ user: issued.user })
   } catch (error) {
     next(error)
@@ -48,7 +48,7 @@ export const refresh: RequestHandler = async (req, res, next) => {
       throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
     }
     const issued = await auth.refresh(refreshToken, meta(req))
-    setSessionCookies(res, issued)
+    setSessionCookies(res, issued, { absoluteExpiresAt: issued.absoluteExpiresAt })
     res.status(200).json({ user: issued.user })
   } catch (error) {
     next(error)
@@ -126,7 +126,7 @@ export const resetPassword: RequestHandler = async (req, res, next) => {
       meta(req),
     )
     clearResetCookie(res)
-    setSessionCookies(res, issued)
+    setSessionCookies(res, issued, { absoluteExpiresAt: issued.absoluteExpiresAt })
     res.status(200).json({ user: issued.user })
   } catch (error) {
     next(error)
@@ -140,7 +140,7 @@ export const changePassword: RequestHandler = async (req, res, next) => {
     }
     const body = changePasswordSchema.parse(req.body)
     const issued = await auth.changePassword(req.platformAdmin.id, body, meta(req))
-    setSessionCookies(res, issued)
+    setSessionCookies(res, issued, { absoluteExpiresAt: issued.absoluteExpiresAt })
     res.status(200).json({ user: issued.user })
   } catch (error) {
     next(error)

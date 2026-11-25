@@ -13,7 +13,11 @@ import {
   verifyPassword,
 } from "./password"
 import {
-  REFRESH_TTL_MS,
+  extendIdleDeadline,
+  sessionDeadlines,
+  sessionIsValid,
+} from "../../../auth/session-policy"
+import {
   createCsrfToken,
   createRefreshToken,
   hashRefreshToken,
@@ -68,6 +72,7 @@ export type IssuedSession = {
   accessToken: string
   refreshToken: string
   csrfToken: string
+  absoluteExpiresAt: Date
 }
 
 type RequestMeta = {
@@ -92,15 +97,17 @@ async function issueSession(
   familyId: string = randomUUID(),
 ): Promise<IssuedSession> {
   const refreshToken = createRefreshToken()
+  const deadlines = sessionDeadlines("platform_admin")
   const session = await repo.insertSession(getDb(), {
     adminUserId: user.id,
     refreshTokenHash: hashRefreshToken(refreshToken, env.PLATFORM_ACCESS_TOKEN_SECRET),
     tokenFamilyId: familyId as repo.AdminSession["tokenFamilyId"],
     userAgent: meta.userAgent,
     ipAddress: meta.ipAddress,
-    expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+    expiresAt: deadlines.idleExpiresAt,
+    absoluteExpiresAt: deadlines.absoluteExpiresAt,
   })
-  return {
+  const issued = {
     user: publicUser(user),
     refreshToken,
     csrfToken: createCsrfToken(),
@@ -113,7 +120,9 @@ async function issueSession(
       },
       env.PLATFORM_ACCESS_TOKEN_SECRET,
     ),
+    absoluteExpiresAt: deadlines.absoluteExpiresAt,
   }
+  return issued
 }
 
 export async function login(
@@ -174,9 +183,18 @@ export async function refresh(
   }
   if (session.revokedAt) {
     await repo.revokeFamily(db, session.tokenFamilyId)
+    await insertAudit(db, {
+      actorAdminId: session.adminUserId,
+      action: "platform_admin.session_reuse_detected",
+      entityType: "platform_admin_session",
+      entityId: session.id,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      correlationId: meta.correlationId,
+    })
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
-  if (session.expiresAt.getTime() <= Date.now()) {
+  if (!sessionIsValid(session)) {
     await repo.revokeSession(db, session.id)
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
@@ -185,8 +203,36 @@ export async function refresh(
     await repo.revokeFamily(db, session.tokenFamilyId)
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
+  const absoluteExpiresAt = session.absoluteExpiresAt
+  const idleExpiresAt = extendIdleDeadline("platform_admin")
   await repo.revokeSession(db, session.id)
-  return issueSession(user, meta, session.tokenFamilyId)
+  const nextRefresh = createRefreshToken()
+  const familyId = session.tokenFamilyId
+  const created = await repo.insertSession(db, {
+    adminUserId: user.id,
+    refreshTokenHash: hashRefreshToken(nextRefresh, env.PLATFORM_ACCESS_TOKEN_SECRET),
+    tokenFamilyId: familyId,
+    userAgent: meta.userAgent,
+    ipAddress: meta.ipAddress,
+    expiresAt: idleExpiresAt,
+    absoluteExpiresAt,
+  })
+  const issued = {
+    user: publicUser(user),
+    refreshToken: nextRefresh,
+    csrfToken: createCsrfToken(),
+    accessToken: signAccessToken(
+      {
+        sub: user.id,
+        sid: created.id,
+        fam: familyId,
+        mcp: user.mustChangePassword,
+      },
+      env.PLATFORM_ACCESS_TOKEN_SECRET,
+    ),
+    absoluteExpiresAt,
+  }
+  return issued
 }
 
 export async function logout(
@@ -489,8 +535,7 @@ export async function requireActiveSession(sessionId: string, userId: string) {
   if (
     !session ||
     session.adminUserId !== userId ||
-    session.revokedAt ||
-    session.expiresAt.getTime() <= Date.now()
+    !sessionIsValid(session)
   ) {
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }

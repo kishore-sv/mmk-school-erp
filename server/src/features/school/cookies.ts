@@ -1,14 +1,12 @@
 import type { Response } from "express"
 
+import { accessTokenTtlSeconds, refreshCookieMaxAgeSeconds } from "../../auth/session-policy"
 import { env } from "../../config"
 
 export const ACCESS_COOKIE = "mmk_school_access"
 export const REFRESH_COOKIE = "mmk_school_refresh"
 export const CSRF_COOKIE = "mmk_school_csrf"
 export const RESET_COOKIE = "mmk_school_reset"
-
-const ACCESS_MAX_AGE = 15 * 60
-const REFRESH_MAX_AGE = 7 * 24 * 60 * 60
 const RESET_MAX_AGE = 10 * 60
 
 function serialize(
@@ -34,10 +32,15 @@ function serialize(
 export function setSessionCookies(
   res: Response,
   tokens: { accessToken: string; refreshToken: string; csrfToken: string },
+  options?: { absoluteExpiresAt?: Date },
 ): void {
-  res.append("Set-Cookie", serialize(ACCESS_COOKIE, tokens.accessToken, { maxAge: ACCESS_MAX_AGE, httpOnly: true }))
-  res.append("Set-Cookie", serialize(REFRESH_COOKIE, tokens.refreshToken, { maxAge: REFRESH_MAX_AGE, httpOnly: true }))
-  res.append("Set-Cookie", serialize(CSRF_COOKIE, tokens.csrfToken, { maxAge: REFRESH_MAX_AGE, httpOnly: false }))
+  const accessMax = accessTokenTtlSeconds()
+  const refreshMax = options?.absoluteExpiresAt
+    ? refreshCookieMaxAgeSeconds(options.absoluteExpiresAt)
+    : 7 * 24 * 60 * 60
+  res.append("Set-Cookie", serialize(ACCESS_COOKIE, tokens.accessToken, { maxAge: accessMax, httpOnly: true }))
+  res.append("Set-Cookie", serialize(REFRESH_COOKIE, tokens.refreshToken, { maxAge: refreshMax, httpOnly: true }))
+  res.append("Set-Cookie", serialize(CSRF_COOKIE, tokens.csrfToken, { maxAge: refreshMax, httpOnly: false }))
 }
 
 export function clearSessionCookies(res: Response): void {

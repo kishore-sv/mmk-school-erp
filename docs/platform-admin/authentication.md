@@ -22,9 +22,9 @@ Unknown email, wrong password, and disabled accounts return the same message: "T
 
 | Cookie | HttpOnly | Lifetime |
 | --- | --- | --- |
-| `mmk_platform_access` | yes | 15 minutes |
-| `mmk_platform_refresh` | yes | 7 days |
-| `mmk_platform_csrf` | no | 7 days |
+| `mmk_platform_access` | yes | `ACCESS_TOKEN_TTL_SECONDS` (default 600 s) |
+| `mmk_platform_refresh` | yes | Remaining absolute session time (default cap 12 h) |
+| `mmk_platform_csrf` | no | Same as refresh cookie |
 | `mmk_platform_reset` | yes | 10 minutes |
 
 `SameSite=Lax`. `Secure` is added when `NODE_ENV=production`. Tokens are not written to `localStorage` or `sessionStorage`.

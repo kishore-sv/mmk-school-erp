@@ -87,11 +87,16 @@ export async function insertSession(
     userAgent: string | null
     ipAddress: string | null
     expiresAt: Date
+    absoluteExpiresAt: Date
+    lastUsedAt?: Date
   },
 ): Promise<AdminSession> {
   const [session] = await db
     .insert(platformAdminSessions)
-    .values(input)
+    .values({
+      ...input,
+      lastUsedAt: input.lastUsedAt ?? new Date(),
+    })
     .returning()
   if (!session) {
     throw new Error("SESSION_INSERT_FAILED")
