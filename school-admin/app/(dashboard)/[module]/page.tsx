@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { ModuleScreen } from "@/components/module-screen"
+import { SchoolDashboard } from "@/features/dashboard/school-dashboard"
 import { SchoolSetupSectionHub } from "@/features/school-setup/section-hub"
 import { navigation } from "@/lib/navigation"
 
@@ -20,9 +21,10 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
 
   return (
     <ModuleScreen title={section.title} description={section.description} crumbs={crumbs}>
+      {section.href === "/dashboard" ? <SchoolDashboard /> : null}
       {section.href === "/school-setup" || section.href === "/academic-management" ? (
         <SchoolSetupSectionHub items={section.items} />
-      ) : undefined}
+      ) : null}
     </ModuleScreen>
   )
 }

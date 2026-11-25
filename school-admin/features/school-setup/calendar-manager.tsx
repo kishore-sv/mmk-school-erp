@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react"
 
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -85,6 +86,8 @@ export function CalendarManager() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [addForDate, setAddForDate] = useState<string | null>(null)
   const [editorKind, setEditorKind] = useState<"holiday" | "event">("holiday")
+  const [confirmRemoveEntry, setConfirmRemoveEntry] = useState(false)
+  const [confirmHideDefault, setConfirmHideDefault] = useState(false)
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -258,6 +261,7 @@ export function CalendarManager() {
     try {
       await api(`/calendar/entries/${selected.id}`, { method: "DELETE" })
       notifySuccess("Calendar entry removed")
+      setConfirmRemoveEntry(false)
       setSelected(null)
       await load()
     } catch (caught) {
@@ -278,6 +282,7 @@ export function CalendarManager() {
         body: JSON.stringify({ defaultKey: selected.defaultKey, calendarYear: year, hidden: true }),
       })
       notifySuccess("Default holiday hidden")
+      setConfirmHideDefault(false)
       setSelected(null)
       await load()
     } catch (caught) {
@@ -452,11 +457,16 @@ export function CalendarManager() {
                   Edit
                 </Button>
                 {selected.source === "custom" ? (
-                  <Button type="button" variant="outline" disabled={pending} onClick={() => void deleteSelected()}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => setConfirmRemoveEntry(true)}
+                  >
                     Remove
                   </Button>
                 ) : (
-                  <Button type="button" variant="outline" disabled={pending} onClick={() => void hideDefault()}>
+                  <Button type="button" variant="outline" disabled={pending} onClick={() => setConfirmHideDefault(true)}>
                     Hide default
                   </Button>
                 )}
@@ -493,6 +503,34 @@ export function CalendarManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmRemoveEntry}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setConfirmRemoveEntry(false)
+          }
+        }}
+        title="Remove calendar entry?"
+        description="This holiday or event will be removed from the school calendar."
+        confirmLabel="Remove entry"
+        pending={pending}
+        onConfirm={deleteSelected}
+      />
+
+      <ConfirmDialog
+        open={confirmHideDefault}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setConfirmHideDefault(false)
+          }
+        }}
+        title="Hide default holiday?"
+        description="This national holiday will be hidden for the selected calendar year. You can restore it from the default holiday editor."
+        confirmLabel="Hide holiday"
+        pending={pending}
+        onConfirm={hideDefault}
+      />
     </div>
   )
 }

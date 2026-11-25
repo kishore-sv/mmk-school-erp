@@ -66,6 +66,10 @@ import { ConfirmDialog } from "@/components/confirm-dialog"
 | **admission-portal** | Yes | _Add when migrating features_ | Planned |
 | **mobile (Expo)** | N/A | _Future_ | Use a native toast/snackbar (e.g. soonest: `react-native-toast-message` or Gluestack overlay) with the **same title/description copy** as web; see `docs/mobile/notifications.md` |
 
+## Sidebar module search
+
+Where apps expose **filter-nav search** (`SidebarSearch` + `NavSearchProvider`), the search field lives **only in the sidebar** — not duplicated in the top header bar. The header keeps breadcrumbs (and role-specific actions such as notifications). **platform-admin**, **school-admin**, and **portal** follow this pattern.
+
 ## Time of day (12-hour clock)
 
 - **All product UIs** show clock times in **12-hour format with AM/PM** only (example: `9:00 AM`, `5:30 PM`). Do not show 24-hour `HH:MM` to admins, staff, students, or parents.

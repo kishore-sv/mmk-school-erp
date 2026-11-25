@@ -9,7 +9,10 @@ Completed in this milestone:
 - Welcome email after school creation, without the password.
 - Platform Admin initial password, logo, and banner upload.
 - School Admin profile edit and branding upload for its own school.
-- Sidebar and routes for the 17 School Admin sections. Module data entry is deferred.
+- Sidebar and routes for the 17 School Admin sections.
+- **School setup** (profile, academic years, shifts, working days, calendar) and **Academic management** (classes/sections, subjects, grading).
+- **Dashboard** home with setup checklist, structure counts, and module shortcuts.
+- Other ERP section pages remain placeholder shells until their APIs exist.
 - Server tests: 22 passed when `bun test --max-concurrency 1` was run from `server/` on 21 November 2026. That count includes the existing Platform Admin tests.
 
 Not implemented:

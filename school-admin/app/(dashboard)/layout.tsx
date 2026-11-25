@@ -5,7 +5,7 @@ import { IconBell } from "@tabler/icons-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { BreadcrumbProvider, HeaderCrumbs } from "@/components/page-crumbs"
-import { HeaderNavSearch, NavSearchProvider } from "@/components/sidebar-search"
+import { NavSearchProvider } from "@/components/sidebar-search"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -24,8 +24,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 className="mr-2 h-4! w-px! shrink-0 self-center! bg-border"
               />
               <HeaderCrumbs />
-              <HeaderNavSearch placeholder="Search…" className="ml-auto max-w-44 min-w-32" />
-              <Button variant="ghost" size="icon" nativeButton={false} render={<Link href="/notifications" />}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-auto"
+                nativeButton={false}
+                render={<Link href="/notifications" />}
+              >
                 <IconBell />
                 <span className="sr-only">Notifications</span>
               </Button>

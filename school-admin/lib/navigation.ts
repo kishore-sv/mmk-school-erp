@@ -32,7 +32,7 @@ export const navigation: NavSection[] = [
     title: "Dashboard",
     href: "/dashboard",
     icon: IconLayoutDashboard,
-    description: "A daily view of the school once attendance, admissions, fees, and events are connected. Those figures are not available in this milestone.",
+    description: "Setup progress, academic structure counts, and shortcuts into School setup and Academic management. Student, attendance, and fee totals appear later.",
     items: [],
   },
   {

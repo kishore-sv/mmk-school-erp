@@ -1,10 +1,15 @@
 # Navigation and pages
 
-The sidebar has these 17 sections. Nested links are real routes. Module records are not implemented yet; each page states what will be managed there later.
+The sidebar has these 17 sections. Nested links are real routes.
 
-1. `/dashboard`
-2. `/school-setup` — profile, academic years, shifts, working days, calendar
-3. `/academic-management` — classes, subjects, grading
+**Implemented (working admin data):**
+
+1. `/dashboard` — setup checklist, counts, shortcuts (no live attendance/fees yet)
+2. `/school-setup` — profile, academic years, shifts, working days, calendar (all wired)
+3. `/academic-management` — classes/sections, subjects, grading (all wired)
+
+**Placeholder modules** (shell copy only until APIs exist):
+
 4. `/student-management` — directory, enrollment
 5. `/admission-management` — applications, enquiries
 6. `/staff-management` — directory, departments

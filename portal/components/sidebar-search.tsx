@@ -93,33 +93,3 @@ export function SidebarSearch({ placeholder = "Search…" }: { placeholder?: str
     </>
   )
 }
-
-export function HeaderNavSearch({
-  placeholder = "Search…",
-  className,
-}: {
-  placeholder?: string
-  className?: string
-}) {
-  const { query, setQuery } = useNavSearch()
-  const inputId = useId()
-
-  return (
-    <div className={className ?? "hidden max-w-52 min-w-36 flex-1 md:flex"}>
-      <label htmlFor={inputId} className="sr-only">
-        {placeholder}
-      </label>
-      <div className="relative w-full">
-        <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-        <SidebarInput
-          id={inputId}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={placeholder}
-          className="h-8 pl-8 text-sm"
-          autoComplete="off"
-        />
-      </div>
-    </div>
-  )
-}

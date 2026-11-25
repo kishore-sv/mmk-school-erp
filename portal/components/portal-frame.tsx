@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 
 import { AppCrumbs } from "@/components/app-crumbs"
-import { HeaderNavSearch, NavSearchProvider } from "@/components/sidebar-search"
+import { NavSearchProvider } from "@/components/sidebar-search"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 
@@ -28,7 +28,6 @@ export function PortalFrame({
               className="mr-2 h-4! w-px! shrink-0 self-center! bg-border"
             />
             <AppCrumbs />
-            <HeaderNavSearch placeholder="Search…" className="ml-auto max-w-44 min-w-32" />
           </header>
           <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <div>
