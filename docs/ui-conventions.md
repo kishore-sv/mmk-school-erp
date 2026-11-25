@@ -26,7 +26,8 @@ notifyError("Image not uploaded", "Choose an image under 5 MB.")
 
 - **Title:** Short past-tense outcome (`"School profile saved"`, `"Password updated"`).
 - **Description:** Optional extra context (next step, masked email, validation detail).
-- **`notifyApiFailure`:** Use in `catch` after `api()`; first validation detail or server message goes in the description.
+- **`notifyApiFailure`:** Use in `catch` after `api()`; descriptions come from `formatApiFailureDescription` (field labels and plain language — never raw Zod paths or regex patterns in toasts).
+- **Server validation:** Zod schemas must use admin-readable `message` strings; avoid naked `.regex()` without a message.
 
 Prefer **toasts** for mutations and background outcomes. Keep **inline text** under sign-in and recovery forms where the error belongs next to the fields.
 

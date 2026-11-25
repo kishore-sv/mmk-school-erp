@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { notifyApiFailure } from "@/lib/notify"
+import { notifyApiFailure, notifyError } from "@/lib/notify"
 
 export type SchoolFormValues = {
   name: string
@@ -150,6 +150,14 @@ export function SchoolForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!values.subscriptionStart.trim() || !values.subscriptionEnd.trim()) {
+      notifyError("Form was not saved", "Choose subscription start and end dates in the Subscription section.")
+      return
+    }
+    if (!values.perStudentRate.trim()) {
+      notifyError("Form was not saved", "Enter the per-student rate in the Subscription section.")
+      return
+    }
     setPending(true)
     try {
       await onSubmit(payload(values, includeCode), { logo, banner })
@@ -219,14 +227,18 @@ export function SchoolForm({
             options={[["monthly", "Monthly"], ["quarterly", "Quarterly"], ["annual", "Annual"], ["custom", "Custom"]]}
           />
           <Field label="Agreed student limit" value={values.studentLimit} onChange={(value) => set("studentLimit", value)} />
-          <div className="flex flex-col gap-2">
-            <Label>Subscription start</Label>
-            <DateField value={values.subscriptionStart} onChange={(value) => set("subscriptionStart", value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Subscription end</Label>
-            <DateField value={values.subscriptionEnd} onChange={(value) => set("subscriptionEnd", value)} />
-          </div>
+          <SubscriptionDateField
+            id="subscription-start"
+            label="Subscription start"
+            value={values.subscriptionStart}
+            onChange={(value) => set("subscriptionStart", value)}
+          />
+          <SubscriptionDateField
+            id="subscription-end"
+            label="Subscription end"
+            value={values.subscriptionEnd}
+            onChange={(value) => set("subscriptionEnd", value)}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="notes">Commercial notes</Label>
@@ -357,6 +369,27 @@ function BrandingPickField({
         accept="image/png,image/jpeg,image/webp"
         onChange={(event) => onFile(event.target.files?.[0])}
       />
+    </div>
+  )
+}
+
+function SubscriptionDateField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>
+        {label} <span className="text-destructive">*</span>
+      </Label>
+      <DateField id={id} value={value} onChange={onChange} placeholder="Select a date" />
     </div>
   )
 }
