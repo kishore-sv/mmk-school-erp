@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -321,7 +322,11 @@ export function ClassesManager() {
         <h2 className="text-lg font-medium">Grades and sections</h2>
         {loading ? <p className="text-muted-foreground text-sm">Loading...</p> : null}
         {!loading && grades.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No grades yet. Add Class I, Class II, and so on.</p>
+          <ListEmptyState
+            title="No grades yet"
+            description="Add Class I, Class II, and so on using the form above."
+            illustrationSrc="/illustrations/classes_empty.png"
+          />
         ) : null}
         {grades.map((grade) => (
           <Card key={grade.id}>

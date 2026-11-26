@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from "express"
 import { ZodError } from "zod"
 
 import { ApiError } from "../features/platform/errors"
+import { mapKnownRequestError, requestErrorLogMeta } from "../lib/map-request-error"
 import { log } from "../utils/logger"
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
@@ -36,15 +37,36 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return
   }
 
+  const mapped = mapKnownRequestError(error)
+  if (mapped) {
+    log("warn", "request failed", {
+      requestId: req.requestId,
+      code: mapped.code,
+      ...requestErrorLogMeta(error),
+    })
+    res.status(mapped.status).json({
+      error: {
+        code: mapped.code,
+        message: mapped.message,
+        requestId: req.requestId,
+        details: mapped.details,
+      },
+    })
+    return
+  }
+
   log("error", "request failed", {
     requestId: req.requestId,
-    error: error instanceof Error ? error.name : "unknown",
+    ...requestErrorLogMeta(error),
+    ...(error instanceof Error && error.stack && process.env.NODE_ENV !== "production"
+      ? { stack: error.stack }
+      : {}),
   })
 
   res.status(500).json({
     error: {
       code: "INTERNAL_ERROR",
-      message: "The request could not be completed.",
+      message: "Something went wrong on our side. Try again in a moment.",
       requestId: req.requestId,
     },
   })

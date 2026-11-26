@@ -14,7 +14,7 @@ Existing product documents were left in place and were not renamed or edited.
 - `docs/MMK_School_UI_UX_Design_System_Specification_v1.1_Addendum.pdf`
 - `docs/MMK_School_API_and_Workflow_Contracts_v1.0.md`
 - `docs/MMK_School_Logical_ERD_and_Data_Dictionary_v1.0.md`
-- `docs/MMK School — Academic & School Structure Specification.md`
+- `docs/MMK School - Academic & School Structure Specification.md`
 
 The handoff pack is the stack baseline used for this setup: platform admin, school admin, one teacher/student/parent web portal, a public admissions site, one mobile app, PostgreSQL with Drizzle, private object storage, and a separate worker. The logical ERD was not converted into tables.
 

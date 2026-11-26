@@ -1,8 +1,7 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { ModuleScreen } from "@/components/module-screen"
 import { SchoolDashboard } from "@/features/dashboard/school-dashboard"
-import { SchoolSetupSectionHub } from "@/features/school-setup/section-hub"
 import { navigation } from "@/lib/navigation"
 
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
@@ -11,20 +10,22 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
   if (!section) {
     notFound()
   }
-  const crumbs =
-    section.href === "/dashboard"
-      ? [{ label: "Dashboard" }]
-      : [
-          { label: "Dashboard", href: "/dashboard" },
-          { label: section.title },
-        ]
 
-  return (
-    <ModuleScreen title={section.title} description={section.description} crumbs={crumbs}>
-      {section.href === "/dashboard" ? <SchoolDashboard /> : null}
-      {section.href === "/school-setup" || section.href === "/academic-management" ? (
-        <SchoolSetupSectionHub items={section.items} />
-      ) : null}
-    </ModuleScreen>
-  )
+  if (section.href === "/dashboard") {
+    return (
+      <ModuleScreen
+        title={section.title}
+        description={section.description}
+        crumbs={[{ label: "Dashboard" }]}
+      >
+        <SchoolDashboard />
+      </ModuleScreen>
+    )
+  }
+
+  if (section.items.length > 0) {
+    redirect(section.items[0].href)
+  }
+
+  notFound()
 }

@@ -1,4 +1,4 @@
-# School setup — shifts, working days, calendar
+# School setup - shifts, working days, calendar
 
 School Admin routes under `/school-setup/*`. Data is tenant-scoped to the signed-in school.
 
@@ -31,8 +31,8 @@ Admin-only configuration today. **Portal and mobile** will read the same APIs la
 
 ### Custom entries
 
-- `GET /v1/school/calendar/month?year=&month=` — merged month grid data
-- `POST/PATCH/DELETE /v1/school/calendar/entries` — school holidays and special events (`kind`: `holiday` | `event`)
+- `GET /v1/school/calendar/month?year=&month=` - merged month grid data
+- `POST/PATCH/DELETE /v1/school/calendar/entries` - school holidays and special events (`kind`: `holiday` | `event`)
 - Optional start/end times when `allDay` is false
 
 ### UI reference

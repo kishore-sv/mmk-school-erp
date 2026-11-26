@@ -163,6 +163,9 @@ export async function completeBrandingUpload(
     )
   }
   const metadata = await storage.getObjectMetadata({ bucket: env.STORAGE_BUCKET, key: row.objectKey })
+  if (row.purpose !== "logo" && row.purpose !== "banner") {
+    throw new ApiError(400, "VALIDATION_ERROR", "Use the student photo upload endpoint.")
+  }
   if (!metadata.size || metadata.size > row.contentLength || metadata.size > LIMITS[row.purpose]) {
     throw new ApiError(400, "FILE_TOO_LARGE", "The uploaded file does not match the declared size.")
   }

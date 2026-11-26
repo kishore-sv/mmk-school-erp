@@ -20,10 +20,9 @@ Grades, year-scoped sections, subjects, and grading settings exposed under **Aca
 
 ## UI
 
-- Hub: `/academic-management`
-- Classes & sections: grades CRUD; sections tied to the **active** academic year
-- Subjects: catalogue CRUD
-- Grading: pass % and scale bands
+- `/academic-management/classes` - grades CRUD; sections tied to the **active** academic year
+- `/academic-management/subjects` - catalogue CRUD (shadcn **Table** list)
+- `/academic-management/grading` - pass % and scale bands
 
 ## Database
 

@@ -10,16 +10,16 @@ bun --cwd server run db:migrate
 
 ## Tables
 
-- `platform_admin_users` — email, Argon2id hash, name, status (`active`, `disabled`), `must_change_password`, last login, archive time.
-- `platform_admin_sessions` — hashed refresh token, token family, user agent, IP, expiry, revocation.
-- `platform_admin_password_history` — previous hashes.
-- `platform_admin_login_attempts` — failed sign-in counters.
-- `platform_admin_audit_logs` — append-only action records. The application only inserts. Passwords, hashes, tokens, and recovery secrets are removed from audit payloads.
-- `tenants` — `tenant_key` and status.
-- `schools` — identity, contact, address, status, provisioning status. `school_code` is unique on its own and unique with `tenant_id`.
-- `school_commercial_terms` — negotiated rate, frequency, dates, student limit, notes, derived status.
-- `school_admin_accounts` — initial school administrator. Status starts at `pending_invitation`.
-- `platform_idempotency_keys` — one stored response key per administrator and `Idempotency-Key`.
+- `platform_admin_users` - email, Argon2id hash, name, status (`active`, `disabled`), `must_change_password`, last login, archive time.
+- `platform_admin_sessions` - hashed refresh token, token family, user agent, IP, expiry, revocation.
+- `platform_admin_password_history` - previous hashes.
+- `platform_admin_login_attempts` - failed sign-in counters.
+- `platform_admin_audit_logs` - append-only action records. The application only inserts. Passwords, hashes, tokens, and recovery secrets are removed from audit payloads.
+- `tenants` - `tenant_key` and status.
+- `schools` - identity, contact, address, status, provisioning status. `school_code` is unique on its own and unique with `tenant_id`.
+- `school_commercial_terms` - negotiated rate, frequency, dates, student limit, notes, derived status.
+- `school_admin_accounts` - initial school administrator. Status starts at `pending_invitation`.
+- `platform_idempotency_keys` - one stored response key per administrator and `Idempotency-Key`.
 
 School status is `active`, `suspended`, or `archived`. There is no delete API. Archiving sets the school and tenant to `archived` and keeps the rows.
 

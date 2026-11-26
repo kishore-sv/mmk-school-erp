@@ -1,4 +1,4 @@
-/** 12-hour clock — use when portal shows shifts, events, or timetables. */
+/** 12-hour clock - use when portal shows shifts, events, or timetables. */
 
 const DISPLAY_RE = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i
 const STORAGE_RE = /^([01]\d|2[0-3]):[0-5]\d$/

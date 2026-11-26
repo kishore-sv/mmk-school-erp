@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Time12Field } from "@/components/time-12-field"
 import { api } from "@/lib/api"
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { ListEmptyState } from "@/components/list-empty-state"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { defaultTime12h, formatTime12h } from "@/lib/time"
 
@@ -167,7 +168,10 @@ export function ShiftsManager() {
         <h2 className="text-lg font-medium">School shifts</h2>
         {loading ? <p className="text-muted-foreground text-sm">Loading shifts...</p> : null}
         {!loading && shifts.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No shifts yet. Add a morning or afternoon shift to get started.</p>
+          <ListEmptyState
+            title="No shifts yet"
+            description="Add a morning or afternoon shift using the form above."
+          />
         ) : null}
         {shifts.map((shift) => (
           <Card key={shift.id}>

@@ -15,6 +15,7 @@ import * as grades from "./grades/grades.controller"
 import * as sections from "./sections/sections.controller"
 import * as subjects from "./subjects/subjects.controller"
 import * as grading from "./grading/grading.controller"
+import * as studentHandlers from "./students/students.controller"
 
 export const schoolRouter = Router()
 
@@ -74,6 +75,51 @@ protectedRouter.patch("/grading/settings", requireSchoolOrigin, requireSchoolCsr
 protectedRouter.post("/grading/bands", requireSchoolOrigin, requireSchoolCsrf, grading.createBand)
 protectedRouter.patch("/grading/bands/:id", requireSchoolOrigin, requireSchoolCsrf, grading.updateBand)
 protectedRouter.delete("/grading/bands/:id", requireSchoolOrigin, requireSchoolCsrf, grading.deleteBand)
+protectedRouter.get("/students", studentHandlers.listStudents)
+protectedRouter.post("/students", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.createStudent)
+protectedRouter.get("/students/drafts/current", studentHandlers.getDraft)
+protectedRouter.patch("/students/drafts/:id", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.saveDraft)
+protectedRouter.delete("/students/drafts/:id", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.discardDraft)
+protectedRouter.post(
+  "/students/photo-uploads",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  studentHandlers.initiatePhoto,
+)
+protectedRouter.post("/students/photo-uploads/:uploadId/parts", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.photoPart)
+protectedRouter.post(
+  "/students/photo-uploads/:uploadId/complete",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  studentHandlers.completePhoto,
+)
+protectedRouter.post(
+  "/students/photo-uploads/:uploadId/abort",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  studentHandlers.abortPhoto,
+)
+protectedRouter.get("/students/:id", studentHandlers.getStudent)
+protectedRouter.patch("/students/:id", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.updateStudent)
+protectedRouter.post("/students/:id/archive", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.archiveStudent)
+protectedRouter.post(
+  "/students/:id/portal-account",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  studentHandlers.provisionAccount,
+)
+protectedRouter.patch(
+  "/students/:id/portal-account",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  studentHandlers.patchAccountStatus,
+)
+protectedRouter.post(
+  "/students/:id/portal-account/reset",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  studentHandlers.resetAccount,
+)
 
 const branding = brandingHandlers(
   (req) => {

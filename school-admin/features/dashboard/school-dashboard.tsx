@@ -3,11 +3,9 @@
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 
-import { SchoolSetupSectionHub } from "@/features/school-setup/section-hub"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { api } from "@/lib/api"
-import { navigation } from "@/lib/navigation"
 import { notifyApiFailure } from "@/lib/notify"
 import { IconChevronDown, IconCircleCheck, IconCircleDashed } from "@tabler/icons-react"
 
@@ -23,9 +21,6 @@ type Summary = {
   shiftCount: number
   workingDayCount: number
 }
-
-const setupLinks = navigation.find((section) => section.href === "/school-setup")?.items ?? []
-const academicLinks = navigation.find((section) => section.href === "/academic-management")?.items ?? []
 
 export function SchoolDashboard() {
   const [loading, setLoading] = useState(true)
@@ -135,10 +130,10 @@ export function SchoolDashboard() {
 
   const metricCards = [
     ["Active year", summary.activeYear?.name ?? "None"],
-    ["Grades", loading ? "—" : String(summary.gradeCount)],
-    ["Sections", loading ? "—" : String(summary.sectionCount)],
-    ["Subjects", loading ? "—" : String(summary.subjectCount)],
-    ["Shifts", loading ? "—" : String(summary.shiftCount)],
+    ["Grades", loading ? "-" : String(summary.gradeCount)],
+    ["Sections", loading ? "-" : String(summary.sectionCount)],
+    ["Subjects", loading ? "-" : String(summary.subjectCount)],
+    ["Shifts", loading ? "-" : String(summary.shiftCount)],
   ]
 
   return (
@@ -223,16 +218,6 @@ export function SchoolDashboard() {
           </CollapsibleContent>
         </Card>
       </Collapsible>
-
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">School setup</h2>
-        <SchoolSetupSectionHub items={setupLinks} />
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">Academic management</h2>
-        <SchoolSetupSectionHub items={academicLinks} />
-      </div>
 
       <Card className="border-dashed">
         <CardHeader>

@@ -78,7 +78,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     message?: string
   } | null
   if (!response.ok) {
-    const error = new Error(body?.error?.message ?? "The request could not be completed.") as ApiFailure
+    const serverMessage = body?.error?.message?.trim() || body?.message?.trim()
+    const error = new Error(serverMessage || "The request could not be completed.") as ApiFailure
     error.status = response.status
     error.code = body?.error?.code
     error.details = body?.error?.details

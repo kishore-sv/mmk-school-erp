@@ -119,7 +119,7 @@ export default async function SchoolDetailPage({
             <ul className="flex flex-col gap-3 text-sm">
               {school.activity.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-3">
-                  <span>{entry.action}{entry.reason ? ` — ${entry.reason}` : ""}</span>
+                  <span>{entry.action}{entry.reason ? ` - ${entry.reason}` : ""}</span>
                   <span className="text-muted-foreground">{formatDate(entry.createdAt)}</span>
                 </li>
               ))}

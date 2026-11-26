@@ -2,11 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react"
 
+import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 
@@ -291,42 +300,73 @@ export function AcademicYearsManager() {
         <h2 className="text-lg font-medium">All academic years</h2>
         {loading ? <p className="text-muted-foreground text-sm">Loading academic years...</p> : null}
         {!loading && years.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No academic years yet. Add the first year above.</p>
+          <ListEmptyState
+            title="No academic years yet"
+            description="Add the first year using the form above."
+          />
         ) : null}
-        {!loading
-          ? years.map((year) => (
-              <Card key={year.id}>
-                <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{year.name}</span>
-                      <span className="text-muted-foreground text-sm">{year.code}</span>
+        {!loading && years.length > 0 ? (
+          <div className="rounded-xl border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Term dates</TableHead>
+                  <TableHead className="hidden md:table-cell">Description</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {years.map((year) => (
+                  <TableRow key={year.id}>
+                    <TableCell className="font-medium whitespace-normal">{year.name}</TableCell>
+                    <TableCell>{year.code}</TableCell>
+                    <TableCell>
                       <StatusBadge value={year.status} />
-                    </div>
-                    <p className="text-muted-foreground text-sm">{formatRange(year.startDate, year.endDate)}</p>
-                    {year.description ? <p className="text-sm">{year.description}</p> : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {year.status === "draft" || year.status === "upcoming" || year.status === "active" ? (
-                      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => beginEdit(year)}>
-                        Edit
-                      </Button>
-                    ) : null}
-                    {year.status === "active" ? (
-                      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void deactivate(year.id)}>
-                        Deactivate
-                      </Button>
-                    ) : null}
-                    {year.status === "draft" || year.status === "upcoming" ? (
-                      <Button type="button" size="sm" disabled={pending} onClick={() => void activate(year.id)}>
-                        Set active
-                      </Button>
-                    ) : null}
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          : null}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{formatRange(year.startDate, year.endDate)}</TableCell>
+                    <TableCell className="text-muted-foreground hidden max-w-[240px] truncate md:table-cell">
+                      {year.description ?? "-"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {year.status === "draft" || year.status === "upcoming" || year.status === "active" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() => beginEdit(year)}
+                          >
+                            Edit
+                          </Button>
+                        ) : null}
+                        {year.status === "active" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() => void deactivate(year.id)}
+                          >
+                            Deactivate
+                          </Button>
+                        ) : null}
+                        {year.status === "draft" || year.status === "upcoming" ? (
+                          <Button type="button" size="sm" disabled={pending} onClick={() => void activate(year.id)}>
+                            Set active
+                          </Button>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : null}
       </div>
 
     </div>

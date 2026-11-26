@@ -6,10 +6,10 @@ Jobs are stored in `email_jobs` and queued in Redis under `mmk:email:ready`. The
 
 Priorities:
 
-1. `critical` — password reset and platform lifecycle verification
-2. `high` — school welcome email
-3. `normal` — reserved for later school notifications
-4. `low` — reserved for non-urgent mail
+1. `critical` - password reset and platform lifecycle verification
+2. `high` - school welcome email
+3. `normal` - reserved for later school notifications
+4. `low` - reserved for non-urgent mail
 
 Failed jobs retry with exponential backoff, then move to `mmk:email:dead`. Idempotency keys prevent a duplicate welcome email for the same school. The worker updates `invitation_delivery` to `previewed`, `sent`, or `failed`.
 

@@ -1,4 +1,4 @@
-# Mobile — action feedback (planned)
+# Mobile - action feedback (planned)
 
 The MMK mobile app does not use Sonner. When admin or staff flows are implemented in **Expo/React Native**, show the same **title and description** copy as web admin toasts.
 

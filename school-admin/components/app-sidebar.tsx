@@ -96,11 +96,6 @@ function SidebarNavSection({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>
-            <SidebarMenuSubItem>
-              <SidebarMenuSubButton isActive={pathname === section.href} render={<Link href={section.href} />}>
-                <span>Overview</span>
-              </SidebarMenuSubButton>
-            </SidebarMenuSubItem>
             {items.map((item) => (
               <SidebarMenuSubItem key={item.href}>
                 <SidebarMenuSubButton isActive={pathname === item.href} render={<Link href={item.href} />}>

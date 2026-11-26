@@ -29,6 +29,17 @@ export function crumbsForPath(pathname: string): Crumb[] {
     return [{ label: "Page not found" }]
   }
   if (parts.length === 1) {
+    if (section.href === "/dashboard") {
+      return [{ label: "Dashboard" }]
+    }
+    const first = section.items[0]
+    if (first) {
+      return [
+        { label: "Dashboard", href: "/dashboard" },
+        { label: section.title },
+        { label: first.title, href: first.href },
+      ]
+    }
     return [
       { label: "Dashboard", href: "/dashboard" },
       { label: section.title },
@@ -40,13 +51,13 @@ export function crumbsForPath(pathname: string): Crumb[] {
   if (!item) {
     return [
       { label: "Dashboard", href: "/dashboard" },
-      { label: section.title, href: section.href },
+      { label: section.title },
       { label: "Page not found" },
     ]
   }
   return [
     { label: "Dashboard", href: "/dashboard" },
-    { label: section.title, href: section.href },
+    { label: section.title },
     { label: item.title },
   ]
 }

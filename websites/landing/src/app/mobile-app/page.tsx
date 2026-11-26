@@ -97,7 +97,7 @@ export default function Page() {
       </PageContainer>
       <CtaBand
         title="Ask for a mobile walkthrough"
-        description="Book a demo and we can walk through the app for the role you care about—teacher, student, or parent."
+        description="Book a demo and we can walk through the app for the role you care about-teacher, student, or parent."
       />
     </>
   )

@@ -1,5 +1,18 @@
 import type { ApiFailure } from "@/lib/api"
 
+const CODE_MESSAGES: Record<string, string> = {
+  VALIDATION_ERROR: "Check the highlighted fields and try again.",
+  ROLL_TAKEN: "That roll number is already assigned in this section.",
+  USERNAME_TAKEN: "A portal account with this roll number already exists.",
+  DUPLICATE: "A record with these details already exists.",
+  NO_ACTIVE_YEAR: "Activate an academic year before adding students.",
+  INVALID_DOB: "Enter a valid date of birth (YYYY-MM-DD).",
+  UNAUTHENTICATED: "Your session expired. Sign in again to continue.",
+  NOT_FOUND: "That item could not be found. It may have been removed.",
+  INTERNAL_ERROR:
+    "Something went wrong on our side. Try again in a moment, or contact support if it keeps happening.",
+}
+
 const FIELD_LABELS: Record<string, string> = {
   name: "Name",
   code: "Code",
@@ -18,24 +31,54 @@ const FIELD_LABELS: Record<string, string> = {
   phone: "Phone",
   adminPassword: "Password",
   adminPasswordConfirm: "Confirm password",
+  firstName: "First name",
+  middleName: "Middle name",
+  lastName: "Last name",
+  dateOfBirth: "Date of birth",
+  rollNumber: "Roll number",
+  admissionNumber: "Admission number",
+  academicYearId: "Academic year",
+  gradeId: "Grade",
+  sectionId: "Section",
+  addressLine1: "Address line 1",
+  addressLine2: "Address line 2",
+  city: "City",
+  state: "State",
+  postalCode: "Postal code",
+  country: "Country",
+  guardians: "Parent/guardian",
+  fullName: "Full name",
+  relationshipType: "Relationship",
+  phoneAlt: "Alternate phone",
 }
 
 function labelForPath(path: string) {
-  const key = path.split(".").pop() ?? path
+  const segments = path.split(".")
+  const key = segments[segments.length - 1] ?? path
+  if (key === "guardians" || /^guardians\.\d+$/.test(path)) {
+    const indexMatch = /^guardians\.(\d+)/.exec(path)
+    if (indexMatch) {
+      return `Parent/guardian ${Number(indexMatch[1]) + 1}`
+    }
+    return "Parent/guardian"
+  }
   return FIELD_LABELS[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 }
 
 function humanizeZodMessage(message: string, path: string): string {
   const trimmed = message.trim()
   if (/must match pattern/i.test(trimmed) || /^Invalid string:/i.test(trimmed)) {
-    if (path.includes("Date") || path.includes("date") || /\d{4}-\d{2}-\d{2}/.test(trimmed)) {
-      return "Choose a date using the calendar."
+    if (path.includes("Date") || path.includes("date") || path === "dateOfBirth" || /\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      return "Use the format YYYY-MM-DD."
     }
     if (path.includes("Time") || path.includes("time")) {
       return "Enter a time with AM or PM (for example 9:00 AM)."
     }
     if (path.includes("code") || path.includes("Code")) {
       return "Use letters, numbers, hyphens, or underscores."
+    }
+    if (path.includes("phone") || path === "phone" || path === "phoneAlt") {
+      return "Enter a valid phone number."
     }
     return "Enter a valid value."
   }
@@ -45,10 +88,38 @@ function humanizeZodMessage(message: string, path: string): string {
   if (/^Invalid email/i.test(trimmed)) {
     return "Enter a valid email address."
   }
+  if (/^Too small:/i.test(trimmed)) {
+    return "This field is required."
+  }
   return trimmed.replace(/^Invalid (string|input):\s*/i, "")
 }
 
-export function formatApiFailureDescription(failure: ApiFailure): string | undefined {
+function isGenericMessage(message: string | undefined): boolean {
+  const m = message?.trim() ?? ""
+  return !m || m === "Check the submitted fields." || m === "The request could not be completed."
+}
+
+function messageFromCode(code: string | undefined, status: number): string {
+  if (code && CODE_MESSAGES[code]) {
+    return CODE_MESSAGES[code]
+  }
+  if (status === 401) {
+    return CODE_MESSAGES.UNAUTHENTICATED
+  }
+  if (status === 404) {
+    return CODE_MESSAGES.NOT_FOUND
+  }
+  if (status >= 500) {
+    return CODE_MESSAGES.INTERNAL_ERROR
+  }
+  return "Check the form and try again."
+}
+
+/** User-facing toast description from an API validation or business error. */
+export function formatApiFailureDescription(caught: unknown): string {
+  const failure = caught as ApiFailure
+  const status = typeof failure.status === "number" ? failure.status : 0
+
   const details = failure.details?.filter((entry) => entry.message?.trim())
   if (details && details.length > 0) {
     return details
@@ -60,13 +131,23 @@ export function formatApiFailureDescription(failure: ApiFailure): string | undef
         if (message.toLowerCase().startsWith(label.toLowerCase())) {
           return message
         }
-        return `${label} — ${message}`
+        return `${label}: ${message}`
       })
       .join(" ")
   }
+
   const summary = failure.message?.trim()
-  if (summary && summary !== "Check the submitted fields.") {
+  if (summary && !isGenericMessage(summary)) {
     return summary
   }
-  return summary || "Check the form and try again."
+
+  if (failure.code || status) {
+    return messageFromCode(failure.code, status)
+  }
+
+  if (caught instanceof Error && caught.message?.trim() && caught.message !== "Error") {
+    return caught.message.trim()
+  }
+
+  return "Check the form and try again."
 }

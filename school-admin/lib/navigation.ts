@@ -32,7 +32,7 @@ export const navigation: NavSection[] = [
     title: "Dashboard",
     href: "/dashboard",
     icon: IconLayoutDashboard,
-    description: "Setup progress, academic structure counts, and shortcuts into School setup and Academic management. Student, attendance, and fee totals appear later.",
+    description: "Setup progress and academic structure counts. Student, attendance, and fee totals appear later.",
     items: [],
   },
   {
@@ -75,10 +75,18 @@ export const navigation: NavSection[] = [
     title: "Student Management",
     href: "/student-management",
     icon: IconUsers,
-    description: "Student profiles, class placement, guardians, documents, and movement between classes.",
+    description: "Student profiles, class placement, parents/guardians, documents, and movement between classes.",
     items: [
-      { title: "Student directory", href: "/student-management/directory", description: "The current student list will be managed here." },
-      { title: "Enrollment", href: "/student-management/enrollment", description: "Class placement and enrollment history will be managed here." },
+      {
+        title: "Student directory",
+        href: "/student-management/directory",
+        description: "Search and filter enrolled students, add new registrations, and open individual profiles.",
+      },
+      {
+        title: "Enrollment",
+        href: "/student-management/enrollment",
+        description: "Enrollment moves and class placement history are planned for a future release and are not available yet.",
+      },
     ],
   },
   {

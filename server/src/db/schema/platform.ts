@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm"
 import {
   boolean,
   date,
@@ -83,7 +84,38 @@ export const emailJobStatus = pgEnum("email_job_status", [
 export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "logo",
   "banner",
+  "student_photo",
 ])
+
+export const studentStatus = pgEnum("student_status", ["active", "inactive", "archived"])
+
+export const studentGender = pgEnum("student_gender", [
+  "female",
+  "male",
+  "other",
+  "prefer_not_to_say",
+])
+
+export const studentEnrollmentStatus = pgEnum("student_enrollment_status", [
+  "active",
+  "transferred",
+  "withdrawn",
+  "completed",
+  "archived",
+])
+
+export const guardianRelationshipType = pgEnum("guardian_relationship_type", [
+  "father",
+  "mother",
+  "guardian",
+  "other",
+])
+
+export const guardianRelationshipStatus = pgEnum("guardian_relationship_status", ["active", "inactive"])
+
+export const studentAccountStatus = pgEnum("student_account_status", ["disabled", "active", "locked"])
+
+export const studentDraftStatus = pgEnum("student_draft_status", ["draft", "submitted", "discarded"])
 
 export const storageUploadStatus = pgEnum("storage_upload_status", [
   "pending",
@@ -760,6 +792,200 @@ export const gradingScaleBands = pgTable(
   (table) => [uniqueIndex("grading_scale_bands_school_label_key").on(table.schoolId, table.label)],
 )
 
+export const schoolStudentCounters = pgTable("school_student_counters", {
+  schoolId: uuid("school_id")
+    .primaryKey()
+    .references(() => schools.id, { onDelete: "cascade" }),
+  nextNumber: integer("next_number").notNull().default(1),
+})
+
+export const students = pgTable(
+  "students",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    studentNumber: text("student_number").notNull(),
+    admissionNumber: text("admission_number"),
+    firstName: text("first_name").notNull(),
+    middleName: text("middle_name"),
+    lastName: text("last_name").notNull(),
+    displayName: text("display_name").notNull(),
+    dateOfBirth: date("date_of_birth").notNull(),
+    gender: studentGender("gender"),
+    bloodGroup: text("blood_group"),
+    photoObjectKey: text("photo_object_key"),
+    nationality: text("nationality"),
+    motherTongue: text("mother_tongue"),
+    previousSchool: text("previous_school"),
+    internalNotes: text("internal_notes"),
+    addressLine1: text("address_line1").notNull(),
+    addressLine2: text("address_line2"),
+    city: text("city").notNull(),
+    state: text("state").notNull(),
+    postalCode: text("postal_code").notNull(),
+    country: text("country").notNull(),
+    casteCategory: text("caste_category"),
+    casteSubcategory: text("caste_subcategory"),
+    community: text("community"),
+    status: studentStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("students_school_student_number_key").on(table.schoolId, table.studentNumber),
+    uniqueIndex("students_school_admission_number_key")
+      .on(table.schoolId, table.admissionNumber)
+      .where(sql`admission_number IS NOT NULL`),
+    index("students_school_status_idx").on(table.schoolId, table.status),
+    index("students_school_name_idx").on(table.schoolId, table.displayName),
+  ],
+)
+
+export const studentEnrollments = pgTable(
+  "student_enrollments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id),
+    gradeId: uuid("grade_id")
+      .notNull()
+      .references(() => grades.id),
+    sectionId: uuid("section_id")
+      .notNull()
+      .references(() => sections.id),
+    rollNumber: text("roll_number").notNull(),
+    enrolledOn: date("enrolled_on").notNull().default(sql`CURRENT_DATE`),
+    status: studentEnrollmentStatus("status").notNull().default("active"),
+    previousEnrollmentId: uuid("previous_enrollment_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_enrollments_student_year_key").on(
+      table.schoolId,
+      table.studentId,
+      table.academicYearId,
+    ),
+    uniqueIndex("student_enrollments_roll_section_key").on(
+      table.schoolId,
+      table.academicYearId,
+      table.sectionId,
+      table.rollNumber,
+    ),
+    index("student_enrollments_list_idx").on(
+      table.schoolId,
+      table.academicYearId,
+      table.gradeId,
+      table.sectionId,
+    ),
+  ],
+)
+
+export const parentProfiles = pgTable(
+  "parent_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    fullName: text("full_name").notNull(),
+    phone: text("phone").notNull(),
+    phoneAlt: text("phone_alt"),
+    email: text("email"),
+    occupation: text("occupation"),
+    addressLine1: text("address_line1"),
+    addressLine2: text("address_line2"),
+    city: text("city"),
+    state: text("state"),
+    postalCode: text("postal_code"),
+    country: text("country"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("parent_profiles_school_phone_idx").on(table.schoolId, table.phone)],
+)
+
+export const guardianRelationships = pgTable(
+  "guardian_relationships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    parentProfileId: uuid("parent_profile_id")
+      .notNull()
+      .references(() => parentProfiles.id, { onDelete: "cascade" }),
+    relationshipType: guardianRelationshipType("relationship_type").notNull(),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    isEmergencyContact: boolean("is_emergency_contact").notNull().default(false),
+    status: guardianRelationshipStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("guardian_relationships_student_idx").on(table.schoolId, table.studentId)],
+)
+
+export const studentAccounts = pgTable(
+  "student_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    loginUsername: text("login_username").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    mustChangePassword: boolean("must_change_password").notNull().default(true),
+    status: studentAccountStatus("status").notNull().default("active"),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    provisionedAt: timestamp("provisioned_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_accounts_student_key").on(table.studentId),
+    uniqueIndex("student_accounts_school_username_key").on(table.schoolId, table.loginUsername),
+  ],
+)
+
+export const studentRegistrationDrafts = pgTable(
+  "student_registration_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    adminAccountId: uuid("admin_account_id")
+      .notNull()
+      .references(() => schoolAdminAccounts.id, { onDelete: "cascade" }),
+    payload: jsonb("payload").notNull().default({}),
+    status: studentDraftStatus("status").notNull().default("draft"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_drafts_school_admin_active_key")
+      .on(table.schoolId, table.adminAccountId)
+      .where(sql`status = 'draft'`),
+    index("student_drafts_expires_idx").on(table.expiresAt),
+  ],
+)
+
 export const schoolAdminAuditLogs = pgTable(
   "school_admin_audit_logs",
   {
@@ -891,6 +1117,13 @@ export const platformTables = {
   subjects,
   schoolGradingSettings,
   gradingScaleBands,
+  schoolStudentCounters,
+  students,
+  studentEnrollments,
+  parentProfiles,
+  guardianRelationships,
+  studentAccounts,
+  studentRegistrationDrafts,
   storageUploads,
   emailJobs,
   emailJobAttempts,

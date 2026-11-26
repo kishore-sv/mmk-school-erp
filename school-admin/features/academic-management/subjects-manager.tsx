@@ -3,11 +3,20 @@
 import { useEffect, useState } from "react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 
@@ -145,7 +154,7 @@ export function SubjectsManager() {
   }
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{editingId ? "Edit subject" : "Add subject"}</CardTitle>
@@ -208,39 +217,69 @@ export function SubjectsManager() {
         <h2 className="text-lg font-medium">Subject catalogue</h2>
         {loading ? <p className="text-muted-foreground text-sm">Loading subjects...</p> : null}
         {!loading && subjects.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No subjects yet.</p>
+          <ListEmptyState title="No subjects yet" description="Add subjects to your catalogue using the form above." />
         ) : null}
-        {subjects.map((subject) => (
-          <Card key={subject.id}>
-            <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{subject.name}</span>
-                  <span className="text-muted-foreground text-sm">{subject.code}</span>
-                  <StatusBadge value={subject.status} />
-                </div>
-                <p className="text-muted-foreground text-sm">
-                  {categoryLabels[subject.category] ?? subject.category} ·{" "}
-                  {classificationLabels[subject.classification] ?? subject.classification}
-                </p>
-                {subject.maxMarks != null ? (
-                  <p className="text-muted-foreground text-sm">
-                    Marks: {subject.passingMarks ?? "—"} passing / {subject.maxMarks} max
-                  </p>
-                ) : null}
-                {subject.description ? <p className="text-sm">{subject.description}</p> : null}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => beginEdit(subject)}>
-                  Edit
-                </Button>
-                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setRemoveId(subject.id)}>
-                  Remove
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+        {!loading && subjects.length > 0 ? (
+          <div className="rounded-xl border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Classification</TableHead>
+                  <TableHead className="hidden sm:table-cell">Marks</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {subjects.map((subject) => (
+                  <TableRow key={subject.id}>
+                    <TableCell className="font-medium whitespace-normal">{subject.name}</TableCell>
+                    <TableCell>{subject.code}</TableCell>
+                    <TableCell>
+                      <StatusBadge value={subject.status} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {categoryLabels[subject.category] ?? subject.category}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {classificationLabels[subject.classification] ?? subject.classification}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden sm:table-cell">
+                      {subject.maxMarks != null
+                        ? `${subject.passingMarks ?? "-"} / ${subject.maxMarks}`
+                        : "-"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={pending}
+                          onClick={() => beginEdit(subject)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={pending}
+                          onClick={() => setRemoveId(subject.id)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : null}
       </div>
 
       <ConfirmDialog

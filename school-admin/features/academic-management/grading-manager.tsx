@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { ListEmptyState } from "@/components/list-empty-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -220,7 +221,7 @@ export function GradingManager() {
         <h2 className="text-lg font-medium">Grading scale</h2>
         {loading ? <p className="text-muted-foreground text-sm">Loading grading scale...</p> : null}
         {!loading && bands.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No grade bands yet.</p>
+          <ListEmptyState title="No grade bands yet" description="Bands are created automatically on first visit, or add one above." />
         ) : null}
         {bands.map((band) => (
           <Card key={band.id}>

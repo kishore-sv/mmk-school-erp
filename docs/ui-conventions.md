@@ -26,10 +26,18 @@ notifyError("Image not uploaded", "Choose an image under 5 MB.")
 
 - **Title:** Short past-tense outcome (`"School profile saved"`, `"Password updated"`).
 - **Description:** Optional extra context (next step, masked email, validation detail).
-- **`notifyApiFailure`:** Use in `catch` after `api()`; descriptions come from `formatApiFailureDescription` (field labels and plain language — never raw Zod paths or regex patterns in toasts).
+- **`notifyApiFailure`:** Use in `catch` after `api()`; descriptions come from `formatApiFailureDescription` (field labels and plain language - never raw Zod paths or regex patterns in toasts).
 - **Server validation:** Zod schemas must use admin-readable `message` strings; avoid naked `.regex()` without a message.
 
 Prefer **toasts** for mutations and background outcomes. Keep **inline text** under sign-in and recovery forms where the error belongs next to the fields.
+
+### Required fields
+
+Labels for required inputs show a red **\*** after the label text (`text-destructive`), in addition to the native `required` attribute on the control. Optional fields omit the asterisk.
+
+### Button as link
+
+When `Button` uses `render={<Link href="…" />}`, set **`nativeButton={false}`** so Base UI does not expect a native `<button>` (avoids console warnings and keeps link semantics).
 
 ## Confirmations and alerts
 
@@ -38,7 +46,7 @@ Product UIs must **not** use native browser dialogs (`window.confirm`, `window.a
 - **Destructive or irreversible actions** (delete, archive, suspend): use Shadcn **`AlertDialog`** via the shared wrapper **`ConfirmDialog`** (`school-admin/components/confirm-dialog.tsx`, same pattern on other apps as they gain flows).
 - **Copy:** title = short question (`"Remove section?"`); description = consequence in plain language; primary action = specific verb (`"Remove section"`), not generic `"OK"`.
 - **State:** open the dialog from the Remove button (`removeId` / `removeSectionId` in state); run the API call in `onConfirm`; close on success; keep the dialog open while `pending` so the user sees `"Working..."`.
-- **Informational messages** (no second step): use a toast (`notifySuccess` / `notifyError`) or inline copy — never `alert()`.
+- **Informational messages** (no second step): use a toast (`notifySuccess` / `notifyError`) or inline copy - never `alert()`.
 - **Larger flows** (forms, OTP): use **`Dialog`**, not `AlertDialog`.
 
 ```tsx
@@ -63,13 +71,13 @@ import { ConfirmDialog } from "@/components/confirm-dialog"
 | --- | --- | --- | --- |
 | **platform-admin** | Yes | Yes | Schools (create/edit/lifecycle/branding), password |
 | **school-admin** | Yes | Yes | Profile, branding, academic years, school setup, academic management, password |
-| **portal** | Yes | _Add when migrating features_ | Planned — use same helpers |
+| **portal** | Yes | _Add when migrating features_ | Planned - use same helpers |
 | **admission-portal** | Yes | _Add when migrating features_ | Planned |
 | **mobile (Expo)** | N/A | _Future_ | Use a native toast/snackbar (e.g. soonest: `react-native-toast-message` or Gluestack overlay) with the **same title/description copy** as web; see `docs/mobile/notifications.md` |
 
 ## Sidebar module search
 
-Where apps expose **filter-nav search** (`SidebarSearch` + `NavSearchProvider`), the search field lives **only in the sidebar** — not duplicated in the top header bar. The header keeps breadcrumbs (and role-specific actions such as notifications). **platform-admin**, **school-admin**, and **portal** follow this pattern.
+Where apps expose **filter-nav search** (`SidebarSearch` + `NavSearchProvider`), the search field lives **only in the sidebar** - not duplicated in the top header bar. The header keeps breadcrumbs (and role-specific actions such as notifications). **platform-admin**, **school-admin**, and **portal** follow this pattern.
 
 ## Time of day (12-hour clock)
 
@@ -89,7 +97,7 @@ School lifecycle and the same literal statuses elsewhere use **`StatusBadge`** f
 | `suspended`, `suspend` | `yellow-500` | Temporarily disabled |
 | `archived`, `archive` | `red-500` | Ended / removed |
 
-Any other label (e.g. `scheduled`, `ended`, provisioning states) uses **`Badge variant="secondary"`** or **`outline`** via `StatusBadge` fallback — not primary/destructive unless it is a separate UX meaning (actions, not status).
+Any other label (e.g. `scheduled`, `ended`, provisioning states) uses **`Badge variant="secondary"`** or **`outline`** via `StatusBadge` fallback - not primary/destructive unless it is a separate UX meaning (actions, not status).
 
 ```tsx
 import { StatusBadge } from "@/components/status-badge"

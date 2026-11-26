@@ -1,37 +1,38 @@
 # Navigation and pages
 
-The sidebar has these 17 sections. Nested links are real routes.
+The sidebar has 17 top-level modules. Modules with sub-pages **do not** have a separate overview route or “Overview” subnav item-open the module in the sidebar and go straight to a leaf page (for example `/school-setup/profile`). Visiting a module root such as `/school-setup` redirects to that module’s **first** sub-page.
+
+`/dashboard` is the only module without children; it is the home screen with setup checklist and counts.
 
 **Implemented (working admin data):**
 
-1. `/dashboard` — setup checklist, counts, shortcuts (no live attendance/fees yet)
-2. `/school-setup` — profile, academic years, shifts, working days, calendar (all wired)
-3. `/academic-management` — classes/sections, subjects, grading (all wired)
+| Route | Purpose |
+| --- | --- |
+| `/dashboard` | Home: setup checklist, counts |
+| `/school-setup/profile` | School profile and branding |
+| `/school-setup/academic-years` | Academic years |
+| `/school-setup/shifts` | Shifts |
+| `/school-setup/working-days` | Working days |
+| `/school-setup/calendar` | School calendar |
+| `/academic-management/classes` | Classes and sections |
+| `/academic-management/subjects` | Subjects |
+| `/academic-management/grading` | Grading |
+| `/student-management/directory` | Student directory, Add Student sheet, student profile |
+| `/student-management/enrollment` | Placeholder - admissions/enrollment workflow not built |
 
-**Placeholder modules** (shell copy only until APIs exist):
+**Placeholder modules** (shell copy on leaf pages until APIs exist):
 
-4. `/student-management` — directory, enrollment
-5. `/admission-management` — applications, enquiries
-6. `/staff-management` — directory, departments
-7. `/parent-management` — directory
-8. `/timetable-management` — timetables, rooms
-9. `/attendance-management` — students, staff
-10. `/examination-assessment` — examinations, report cards
-11. `/learning-classroom` — homework, materials
-12. `/fee-management` — structures, collections
-13. `/transport-management` — routes, vehicles
-14. `/calendar-events` — events, holidays
-15. `/notifications-communication` — announcements
-16. `/reports-analytics` — catalogue
-17. `/settings-permissions` — security, audit
+- `/admission-management/*`, `/staff-management/*`, `/parent-management/*`
+- `/timetable-management/*`, `/attendance-management/*`, `/examination-assessment/*`, `/learning-classroom/*`
+- `/fee-management/*`, `/transport-management/*`, `/calendar-events/*`
+- `/notifications-communication/*`, `/reports-analytics/*`, `/settings-permissions/*`
 
-Also:
+**Also:**
 
-- `/login`
-- `/forgot-password`
-- `/reset-password`
+- `/login`, `/forgot-password`, `/reset-password`
 - `/account/password`
-- `/notifications` — empty state
-- `/school-setup/profile` — editable school profile and branding
+- `/notifications` - empty state
 
 The header notification control opens `/notifications`. It does not invent notification records.
+
+Breadcrumbs use **Dashboard → Module → Page**; the module step is not linked because module roots redirect.

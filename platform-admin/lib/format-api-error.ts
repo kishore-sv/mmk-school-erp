@@ -1,5 +1,14 @@
 import type { ApiFailure } from "@/lib/api"
 
+const CODE_MESSAGES: Record<string, string> = {
+  VALIDATION_ERROR: "Check the highlighted fields and try again.",
+  DUPLICATE: "A record with these details already exists.",
+  UNAUTHENTICATED: "Your session expired. Sign in again to continue.",
+  NOT_FOUND: "That item could not be found. It may have been removed.",
+  INTERNAL_ERROR:
+    "Something went wrong on our side. Try again in a moment, or contact support if it keeps happening.",
+}
+
 const FIELD_LABELS: Record<string, string> = {
   name: "School name",
   schoolCode: "School code",
@@ -68,8 +77,32 @@ function humanizeZodMessage(message: string, path: string): string {
   return trimmed.replace(/^Invalid (string|input):\s*/i, "")
 }
 
+function isGenericMessage(message: string | undefined): boolean {
+  const m = message?.trim() ?? ""
+  return !m || m === "Check the submitted fields." || m === "The request could not be completed."
+}
+
+function messageFromCode(code: string | undefined, status: number): string {
+  if (code && CODE_MESSAGES[code]) {
+    return CODE_MESSAGES[code]
+  }
+  if (status === 401) {
+    return CODE_MESSAGES.UNAUTHENTICATED
+  }
+  if (status === 404) {
+    return CODE_MESSAGES.NOT_FOUND
+  }
+  if (status >= 500) {
+    return CODE_MESSAGES.INTERNAL_ERROR
+  }
+  return "Check the form and try again."
+}
+
 /** User-facing toast description from an API validation or business error. */
-export function formatApiFailureDescription(failure: ApiFailure): string | undefined {
+export function formatApiFailureDescription(caught: unknown): string {
+  const failure = caught as ApiFailure
+  const status = typeof failure.status === "number" ? failure.status : 0
+
   const details = failure.details?.filter((entry) => entry.message?.trim())
   if (details && details.length > 0) {
     return details
@@ -80,13 +113,23 @@ export function formatApiFailureDescription(failure: ApiFailure): string | undef
         if (message === label || message.toLowerCase().startsWith(label.toLowerCase())) {
           return message
         }
-        return `${label} — ${message}`
+        return `${label}: ${message}`
       })
       .join(" ")
   }
+
   const summary = failure.message?.trim()
-  if (summary && summary !== "Check the submitted fields.") {
+  if (summary && !isGenericMessage(summary)) {
     return summary
   }
-  return summary || "Check the form and try again."
+
+  if (failure.code || status) {
+    return messageFromCode(failure.code, status)
+  }
+
+  if (caught instanceof Error && caught.message?.trim() && caught.message !== "Error") {
+    return caught.message.trim()
+  }
+
+  return "Check the form and try again."
 }
