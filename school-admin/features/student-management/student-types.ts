@@ -43,7 +43,7 @@ export type StudentListItem = {
 
 export type GuardianRow = {
   id: string
-  relationshipType: "father" | "mother" | "guardian" | "other"
+  relationshipType: "father" | "mother" | "guardian" | "grandparent" | "other"
   isPrimary: boolean
   isEmergencyContact: boolean
   status: string
@@ -104,7 +104,7 @@ export type PortalAccount = {
 
 export type GuardianInput = {
   fullName: string
-  relationshipType: "father" | "mother" | "guardian" | "other"
+  relationshipType: "father" | "mother" | "guardian" | "grandparent" | "other"
   phone: string
   phoneAlt: string
   email: string

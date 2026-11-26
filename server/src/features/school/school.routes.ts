@@ -16,6 +16,9 @@ import * as sections from "./sections/sections.controller"
 import * as subjects from "./subjects/subjects.controller"
 import * as grading from "./grading/grading.controller"
 import * as studentHandlers from "./students/students.controller"
+import * as departmentHandlers from "./departments/departments.controller"
+import * as teacherHandlers from "./teachers/teachers.controller"
+import * as parentHandlers from "./parents/parents.controller"
 
 export const schoolRouter = Router()
 
@@ -119,6 +122,153 @@ protectedRouter.post(
   requireSchoolOrigin,
   requireSchoolCsrf,
   studentHandlers.resetAccount,
+)
+protectedRouter.get("/departments", departmentHandlers.listDepartments)
+protectedRouter.post("/departments", requireSchoolOrigin, requireSchoolCsrf, departmentHandlers.createDepartment)
+protectedRouter.patch(
+  "/departments/:id",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  departmentHandlers.updateDepartment,
+)
+protectedRouter.post(
+  "/departments/:id/archive",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  departmentHandlers.archiveDepartment,
+)
+protectedRouter.get("/teachers", teacherHandlers.listTeachers)
+protectedRouter.post("/teachers", requireSchoolOrigin, requireSchoolCsrf, teacherHandlers.createTeacher)
+protectedRouter.get("/teachers/drafts/current", teacherHandlers.getDraft)
+protectedRouter.patch(
+  "/teachers/drafts/:id",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.saveDraft,
+)
+protectedRouter.delete(
+  "/teachers/drafts/:id",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.discardDraft,
+)
+protectedRouter.post(
+  "/teachers/photo-uploads",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.initiatePhoto,
+)
+protectedRouter.post(
+  "/teachers/photo-uploads/:uploadId/parts",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.photoPart,
+)
+protectedRouter.post(
+  "/teachers/photo-uploads/:uploadId/complete",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.completePhoto,
+)
+protectedRouter.post(
+  "/teachers/photo-uploads/:uploadId/abort",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.abortPhoto,
+)
+protectedRouter.get("/teachers/:id", teacherHandlers.getTeacher)
+protectedRouter.patch("/teachers/:id", requireSchoolOrigin, requireSchoolCsrf, teacherHandlers.updateTeacher)
+protectedRouter.post("/teachers/:id/archive", requireSchoolOrigin, requireSchoolCsrf, teacherHandlers.archiveTeacher)
+protectedRouter.post(
+  "/teachers/:id/portal-account",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.provisionAccount,
+)
+protectedRouter.patch(
+  "/teachers/:id/portal-account",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.patchAccountStatus,
+)
+protectedRouter.post(
+  "/teachers/:id/portal-account/reset",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  teacherHandlers.resetAccount,
+)
+protectedRouter.get("/parents/student-search", parentHandlers.searchStudents)
+protectedRouter.get("/parents", parentHandlers.listParents)
+protectedRouter.post("/parents", requireSchoolOrigin, requireSchoolCsrf, parentHandlers.createParent)
+protectedRouter.get("/parents/drafts/current", parentHandlers.getDraft)
+protectedRouter.patch(
+  "/parents/drafts/:id",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.saveDraft,
+)
+protectedRouter.delete(
+  "/parents/drafts/:id",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.discardDraft,
+)
+protectedRouter.post(
+  "/parents/photo-uploads",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.initiatePhoto,
+)
+protectedRouter.post(
+  "/parents/photo-uploads/:uploadId/parts",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.photoPart,
+)
+protectedRouter.post(
+  "/parents/photo-uploads/:uploadId/complete",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.completePhoto,
+)
+protectedRouter.post(
+  "/parents/photo-uploads/:uploadId/abort",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.abortPhoto,
+)
+protectedRouter.get("/parents/:id", parentHandlers.getParent)
+protectedRouter.patch("/parents/:id", requireSchoolOrigin, requireSchoolCsrf, parentHandlers.updateParent)
+protectedRouter.post("/parents/:id/archive", requireSchoolOrigin, requireSchoolCsrf, parentHandlers.archiveParent)
+protectedRouter.patch(
+  "/parents/:id/links/:relationshipId",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.updateStudentLink,
+)
+protectedRouter.delete(
+  "/parents/:id/links/:relationshipId",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.unlinkStudent,
+)
+protectedRouter.post(
+  "/parents/:id/portal-account",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.provisionAccount,
+)
+protectedRouter.patch(
+  "/parents/:id/portal-account",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.patchAccountStatus,
+)
+protectedRouter.post(
+  "/parents/:id/portal-account/reset",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  parentHandlers.resetAccount,
 )
 
 const branding = brandingHandlers(

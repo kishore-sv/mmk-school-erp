@@ -100,13 +100,21 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    title: "Staff Management",
-    href: "/staff-management",
+    title: "Teacher Management",
+    href: "/teacher-management",
     icon: IconChalkboard,
-    description: "Teaching and non-teaching staff, departments, designations, and leave.",
+    description: "Teachers, departments, academic assignments, and portal access.",
     items: [
-      { title: "Staff directory", href: "/staff-management/directory", description: "Staff records will be managed here." },
-      { title: "Departments", href: "/staff-management/departments", description: "Departments and designations will be managed here." },
+      {
+        title: "Teachers directory",
+        href: "/teacher-management/directory",
+        description: "Search and filter teachers, add new staff, and open individual profiles.",
+      },
+      {
+        title: "Departments",
+        href: "/teacher-management/departments",
+        description: "Create departments, assign heads, and archive unused units.",
+      },
     ],
   },
   {
@@ -115,7 +123,11 @@ export const navigation: NavSection[] = [
     icon: IconUsersGroup,
     description: "Guardian profiles and the relationships that connect families to students.",
     items: [
-      { title: "Parent directory", href: "/parent-management/directory", description: "Parent and guardian records will be managed here." },
+      {
+        title: "Parent directory",
+        href: "/parent-management/directory",
+        description: "Search parents and guardians, add records, and manage student links.",
+      },
     ],
   },
   {
@@ -231,7 +243,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
     label: "Academics & students",
     sectionHrefs: ["/academic-management", "/student-management", "/admission-management"],
   },
-  { label: "People", sectionHrefs: ["/staff-management", "/parent-management"] },
+  { label: "People", sectionHrefs: ["/teacher-management", "/parent-management"] },
   {
     label: "Operations",
     sectionHrefs: [

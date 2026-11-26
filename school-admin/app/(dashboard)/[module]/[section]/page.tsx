@@ -10,6 +10,9 @@ import { GradingManager } from "@/features/academic-management/grading-manager"
 import { SubjectsManager } from "@/features/academic-management/subjects-manager"
 import { ProfileEditor } from "@/features/school/profile-editor"
 import { EnrollmentComingSoon } from "@/features/student-management/enrollment-coming-soon"
+import { ParentDirectory } from "@/features/parent-management/parent-directory"
+import { DepartmentsManager } from "@/features/teacher-management/departments-manager"
+import { TeacherDirectory } from "@/features/teacher-management/teacher-directory"
 import { StudentDirectory } from "@/features/student-management/student-directory"
 import { navigation } from "@/lib/navigation"
 
@@ -44,6 +47,9 @@ export default async function SectionPage({
       {item.href === "/academic-management/grading" ? <GradingManager /> : null}
       {item.href === "/student-management/directory" ? <StudentDirectory /> : null}
       {item.href === "/student-management/enrollment" ? <EnrollmentComingSoon /> : null}
+      {item.href === "/teacher-management/directory" ? <TeacherDirectory /> : null}
+      {item.href === "/teacher-management/departments" ? <DepartmentsManager /> : null}
+      {item.href === "/parent-management/directory" ? <ParentDirectory /> : null}
     </ModuleScreen>
   )
 }

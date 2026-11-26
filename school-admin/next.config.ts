@@ -3,6 +3,20 @@ import type { NextConfig } from "next"
 const apiTarget = process.env.API_PROXY_TARGET ?? "http://127.0.0.1:4000"
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/staff-management",
+        destination: "/teacher-management/directory",
+        permanent: true,
+      },
+      {
+        source: "/staff-management/:path*",
+        destination: "/teacher-management/:path*",
+        permanent: true,
+      },
+    ]
+  },
   async rewrites() {
     return [
       {

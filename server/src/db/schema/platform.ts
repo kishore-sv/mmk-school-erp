@@ -85,6 +85,8 @@ export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "logo",
   "banner",
   "student_photo",
+  "teacher_photo",
+  "parent_photo",
 ])
 
 export const studentStatus = pgEnum("student_status", ["active", "inactive", "archived"])
@@ -108,6 +110,7 @@ export const guardianRelationshipType = pgEnum("guardian_relationship_type", [
   "father",
   "mother",
   "guardian",
+  "grandparent",
   "other",
 ])
 
@@ -116,6 +119,8 @@ export const guardianRelationshipStatus = pgEnum("guardian_relationship_status",
 export const studentAccountStatus = pgEnum("student_account_status", ["disabled", "active", "locked"])
 
 export const studentDraftStatus = pgEnum("student_draft_status", ["draft", "submitted", "discarded"])
+
+export const parentProfileStatus = pgEnum("parent_profile_status", ["active", "inactive", "archived"])
 
 export const storageUploadStatus = pgEnum("storage_upload_status", [
   "pending",
@@ -897,7 +902,15 @@ export const parentProfiles = pgTable(
     schoolId: uuid("school_id")
       .notNull()
       .references(() => schools.id, { onDelete: "cascade" }),
+    parentNumber: text("parent_number"),
+    firstName: text("first_name"),
+    middleName: text("middle_name"),
+    lastName: text("last_name"),
     fullName: text("full_name").notNull(),
+    dateOfBirth: date("date_of_birth"),
+    gender: studentGender("gender"),
+    photoObjectKey: text("photo_object_key"),
+    status: parentProfileStatus("status").notNull().default("active"),
     phone: text("phone").notNull(),
     phoneAlt: text("phone_alt"),
     email: text("email"),
@@ -911,7 +924,10 @@ export const parentProfiles = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("parent_profiles_school_phone_idx").on(table.schoolId, table.phone)],
+  (table) => [
+    index("parent_profiles_school_phone_idx").on(table.schoolId, table.phone),
+    uniqueIndex("parent_profiles_school_parent_number_key").on(table.schoolId, table.parentNumber),
+  ],
 )
 
 export const guardianRelationships = pgTable(

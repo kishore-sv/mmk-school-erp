@@ -33,6 +33,7 @@ const relationshipLabels: Record<string, string> = {
   father: "Father",
   mother: "Mother",
   guardian: "Legal guardian",
+  grandparent: "Grandparent",
   other: "Other",
 }
 
@@ -56,6 +57,8 @@ export function StudentProfile({ studentId }: { studentId: string }) {
   const [loading, setLoading] = useState(true)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [portalStatusOpen, setPortalStatusOpen] = useState<"active" | "disabled" | null>(null)
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false)
   const [pending, setPending] = useState(false)
 
   const load = useCallback(async () => {
@@ -108,6 +111,7 @@ export function StudentProfile({ studentId }: { studentId: string }) {
         body: JSON.stringify({ status }),
       })
       notifySuccess(status === "active" ? "Portal account enabled" : "Portal account disabled")
+      setPortalStatusOpen(null)
       await load()
     } catch (caught) {
       notifyApiFailure(caught, "Portal account was not updated")
@@ -121,6 +125,7 @@ export function StudentProfile({ studentId }: { studentId: string }) {
     try {
       await api(`/students/${studentId}/portal-account/reset`, { method: "POST", body: "{}" })
       notifySuccess("Password reset", "The initial DDMMYYYY password from date of birth applies again on next sign-in.")
+      setResetPasswordOpen(false)
       await load()
     } catch (caught) {
       notifyApiFailure(caught, "Password was not reset")
@@ -351,15 +356,27 @@ export function StudentProfile({ studentId }: { studentId: string }) {
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {portalAccount.status === "active" ? (
-                      <Button variant="outline" disabled={pending || archived} onClick={() => void setAccountStatus("disabled")}>
+                      <Button
+                        variant="outline"
+                        disabled={pending || archived}
+                        onClick={() => setPortalStatusOpen("disabled")}
+                      >
                         Disable account
                       </Button>
                     ) : (
-                      <Button variant="outline" disabled={pending || archived} onClick={() => void setAccountStatus("active")}>
+                      <Button
+                        variant="outline"
+                        disabled={pending || archived}
+                        onClick={() => setPortalStatusOpen("active")}
+                      >
                         Enable account
                       </Button>
                     )}
-                    <Button variant="secondary" disabled={pending || archived} onClick={() => void resetCredentials()}>
+                    <Button
+                      variant="secondary"
+                      disabled={pending || archived}
+                      onClick={() => setResetPasswordOpen(true)}
+                    >
                       Reset password
                     </Button>
                   </div>
@@ -387,6 +404,47 @@ export function StudentProfile({ studentId }: { studentId: string }) {
         confirmLabel="Archive"
         pending={pending}
         onConfirm={archiveStudent}
+      />
+
+      <ConfirmDialog
+        open={portalStatusOpen === "disabled"}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPortalStatusOpen(null)
+          }
+        }}
+        title="Disable portal account?"
+        description={`${student.displayName} will not be able to sign in to the student portal until the account is enabled again.`}
+        confirmLabel="Disable account"
+        destructive
+        pending={pending}
+        onConfirm={() => setAccountStatus("disabled")}
+      />
+
+      <ConfirmDialog
+        open={portalStatusOpen === "active"}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPortalStatusOpen(null)
+          }
+        }}
+        title="Enable portal account?"
+        description={`Allow ${student.displayName} to sign in to the student portal with username ${portalAccount?.loginUsername ?? "their roll number"}.`}
+        confirmLabel="Enable account"
+        destructive={false}
+        pending={pending}
+        onConfirm={() => setAccountStatus("active")}
+      />
+
+      <ConfirmDialog
+        open={resetPasswordOpen}
+        onOpenChange={setResetPasswordOpen}
+        title="Reset portal password?"
+        description={`The password for ${student.displayName} will be set to their date of birth as DDMMYYYY (for example 21072014). They must change it on next sign-in if that rule still applies.`}
+        confirmLabel="Reset password"
+        destructive={false}
+        pending={pending}
+        onConfirm={resetCredentials}
       />
 
       <AddStudentSheet

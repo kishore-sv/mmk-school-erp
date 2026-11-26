@@ -64,6 +64,13 @@
       "when": 1795267000000,
       "tag": "0008_student_management",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795268000000,
+      "tag": "0009_teacher_parent_management",
+      "breakpoints": true
     }
   ]
 }

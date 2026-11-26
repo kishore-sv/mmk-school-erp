@@ -19,10 +19,13 @@ The sidebar has 17 top-level modules. Modules with sub-pages **do not** have a s
 | `/academic-management/grading` | Grading |
 | `/student-management/directory` | Student directory, Add Student sheet, student profile |
 | `/student-management/enrollment` | Placeholder - admissions/enrollment workflow not built |
+| `/teacher-management/directory` | Teacher directory, Add Teacher sheet, teacher profile |
+| `/teacher-management/departments` | Departments list and management |
+| `/parent-management/directory` | Parent directory, Add Parent sheet, parent profile |
 
 **Placeholder modules** (shell copy on leaf pages until APIs exist):
 
-- `/admission-management/*`, `/staff-management/*`, `/parent-management/*`
+- `/admission-management/*`
 - `/timetable-management/*`, `/attendance-management/*`, `/examination-assessment/*`, `/learning-classroom/*`
 - `/fee-management/*`, `/transport-management/*`, `/calendar-events/*`
 - `/notifications-communication/*`, `/reports-analytics/*`, `/settings-permissions/*`

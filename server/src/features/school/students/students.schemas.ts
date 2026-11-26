@@ -19,7 +19,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.")
 
 export const guardianInputSchema = z.object({
   fullName: z.string().trim().min(1).max(120),
-  relationshipType: z.enum(["father", "mother", "guardian", "other"]),
+  relationshipType: z.enum(["father", "mother", "guardian", "grandparent", "other"]),
   phone,
   phoneAlt: optionalPhone,
   email: z.string().trim().email().optional().or(z.literal("")),
@@ -31,7 +31,7 @@ export const guardianInputSchema = z.object({
 
 const guardianDraftSchema = z.object({
   fullName: z.string().trim().min(1).max(120).optional(),
-  relationshipType: z.enum(["father", "mother", "guardian", "other"]).optional(),
+  relationshipType: z.enum(["father", "mother", "guardian", "grandparent", "other"]).optional(),
   phone: optionalPhone,
   phoneAlt: optionalPhone,
   email: z.string().trim().email().optional().or(z.literal("")),

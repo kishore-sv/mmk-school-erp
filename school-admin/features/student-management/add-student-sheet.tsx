@@ -762,6 +762,7 @@ export function AddStudentSheet({
                               father: "Father",
                               mother: "Mother",
                               guardian: "Legal guardian",
+                              grandparent: "Grandparent",
                               other: "Other",
                             }}
                           />

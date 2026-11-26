@@ -3,7 +3,7 @@ import type { ApiFailure } from "@/lib/api"
 const CODE_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Check the highlighted fields and try again.",
   ROLL_TAKEN: "That roll number is already assigned in this section.",
-  USERNAME_TAKEN: "That roll number is already used for another student's portal login.",
+  USERNAME_TAKEN: "That login username is already in use.",
   DUPLICATE: "A record with these details already exists.",
   NO_ACTIVE_YEAR: "Activate an academic year before adding students.",
   STUDENT_ARCHIVED: "Archived students cannot be edited.",
@@ -51,6 +51,28 @@ const FIELD_LABELS: Record<string, string> = {
   fullName: "Full name",
   relationshipType: "Relationship",
   phoneAlt: "Alternate phone",
+  employeeId: "Employee ID",
+  workEmail: "Work email",
+  workPhone: "Work phone",
+  designation: "Designation",
+  departmentId: "Department",
+  joiningDate: "Joining date",
+  reportingManagerId: "Reporting manager",
+  employmentType: "Employment type",
+  employmentStatus: "Employment status",
+  qualification: "Qualification",
+  specialization: "Specialization",
+  yearsExperience: "Years of experience",
+  emergencyContactName: "Emergency contact name",
+  emergencyContactRelationship: "Emergency contact relationship",
+  emergencyContactPhone: "Emergency contact phone",
+  internalNotes: "Internal notes",
+  subjectAssignments: "Subject assignments",
+  sectionAssignments: "Section assignments",
+  linkedStudents: "Linked students",
+  parentNumber: "Parent number",
+  occupation: "Occupation",
+  headStaffId: "Department head",
 }
 
 function labelForPath(path: string) {
@@ -62,6 +84,13 @@ function labelForPath(path: string) {
       return `Parent/guardian ${Number(indexMatch[1]) + 1}`
     }
     return "Parent/guardian"
+  }
+  if (key === "linkedStudents" || /^linkedStudents\.\d+$/.test(path)) {
+    const indexMatch = /^linkedStudents\.(\d+)/.exec(path)
+    if (indexMatch) {
+      return `Linked student ${Number(indexMatch[1]) + 1}`
+    }
+    return "Linked students"
   }
   return FIELD_LABELS[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 }

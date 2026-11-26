@@ -86,6 +86,15 @@ function mapUniqueViolation(combined: string, constraint?: string): ApiError {
   if (needle.includes("student_number") || needle.includes("studentnumber")) {
     return new ApiError(409, "DUPLICATE", "A student record could not be allocated. Try again.")
   }
+  if (needle.includes("staff_number") || needle.includes("employee_id")) {
+    return new ApiError(409, "DUPLICATE", "That employee or staff number is already in use.")
+  }
+  if (needle.includes("parent_number")) {
+    return new ApiError(409, "DUPLICATE", "A parent record could not be allocated. Try again.")
+  }
+  if (needle.includes("school_departments") || needle.includes("department")) {
+    return new ApiError(409, "DUPLICATE", "A department with this name or code already exists.")
+  }
   if (needle.includes("duplicate key") || needle.includes("unique")) {
     return new ApiError(409, "DUPLICATE", "A record with these details already exists.")
   }
