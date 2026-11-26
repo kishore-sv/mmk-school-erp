@@ -23,8 +23,8 @@ const envSchema = z.object({
   SCHOOL_ACCESS_TOKEN_SECRET: z.string().min(32),
   SCHOOL_ADMIN_LOCAL_BASE_DOMAIN: z.string().min(1).default("localhost"),
   SCHOOL_PORTAL_LOCAL_BASE_DOMAIN: z.string().min(1).default("localhost"),
-  SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admin.mmkerp.tech"),
-  SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("mmkerp.tech"),
+  SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admin.mmkerp.com"),
+  SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("mmkerp.com"),
   SCHOOL_ADMIN_LOCAL_PORT: z.coerce.number().int().positive().default(3001),
   SCHOOL_PORTAL_LOCAL_PORT: z.coerce.number().int().positive().default(3002),
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
@@ -41,10 +41,10 @@ const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   EMAIL_PROVIDER: z.enum(["console", "ses"]).default("console"),
-  EMAIL_FROM: z.string().min(3).default("MMK School ERP <noreply@mmkerp.tech>"),
+  EMAIL_FROM: z.string().min(3).default("MMK School ERP <noreply@mmkerp.com>"),
   EMAIL_REPLY_TO: z.string().default(""),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
-  SUPPORT_EMAIL: z.string().default("support@mmkerp.tech"),
+  SUPPORT_EMAIL: z.string().default("support@mmkerp.com"),
 })
 
 export type Env = z.infer<typeof envSchema>

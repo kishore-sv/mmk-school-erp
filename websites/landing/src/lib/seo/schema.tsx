@@ -1,12 +1,19 @@
 import { siteConfig } from "@/config/site"
+import { absoluteUrl } from "@/lib/seo/site-url"
 
 export function organizationJsonLd() {
+  const logoUrl = absoluteUrl(siteConfig.logo.wordmarkPng)
+  const sameAs = [siteConfig.social.youtube, siteConfig.social.blog].filter(Boolean)
+
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: siteConfig.name,
+    name: siteConfig.organizationName,
+    alternateName: siteConfig.name,
     url: siteConfig.url,
+    logo: logoUrl,
     email: siteConfig.email,
+    sameAs,
     contactPoint: siteConfig.phones.map((telephone) => ({
       "@type": "ContactPoint",
       telephone,
@@ -21,9 +28,14 @@ export function websiteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: siteConfig.name,
+    name: siteConfig.websiteName,
     url: siteConfig.url,
     inLanguage: siteConfig.locale,
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.organizationName,
+      url: siteConfig.url,
+    },
   }
 }
 
@@ -36,6 +48,11 @@ export function softwareJsonLd() {
     operatingSystem: "Web",
     url: siteConfig.url,
     description: siteConfig.description,
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.organizationName,
+      url: siteConfig.url,
+    },
   }
 }
 
@@ -47,7 +64,7 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: new URL(item.path, siteConfig.url).toString(),
+      item: absoluteUrl(item.path),
     })),
   }
 }

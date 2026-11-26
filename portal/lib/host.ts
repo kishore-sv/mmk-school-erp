@@ -7,8 +7,8 @@ export function parsePortalHost(rawHost: string): boolean {
   const hostname = (hasPort ? trimmed.slice(0, colon) : trimmed).replace(/\.+$/g, "")
   const port = hasPort ? trimmed.slice(colon + 1) : ""
   const localBase = process.env.SCHOOL_PORTAL_LOCAL_BASE_DOMAIN ?? "localhost"
-  const prodBase = process.env.SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN ?? "mmkerp.tech"
-  const adminBase = process.env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN ?? "admin.mmkerp.tech"
+  const prodBase = process.env.SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN ?? "mmkerp.com"
+  const adminBase = process.env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN ?? "admin.mmkerp.com"
   const localPort = process.env.SCHOOL_PORTAL_LOCAL_PORT ?? "3002"
   if (!hostname || hostname === "localhost" || hostname === localBase || hostname === prodBase || hostname === adminBase) {
     return false

@@ -11,7 +11,7 @@ export function parseSchoolAdminHost(rawHost: string): ParsedHost {
   const hostname = (hasPort ? trimmed.slice(0, colon) : trimmed).replace(/\.+$/g, "")
   const port = hasPort ? trimmed.slice(colon + 1) : ""
   const localBase = process.env.SCHOOL_ADMIN_LOCAL_BASE_DOMAIN ?? "localhost"
-  const prodBase = process.env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN ?? "admin.mmkerp.tech"
+  const prodBase = process.env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN ?? "admin.mmkerp.com"
   const localPort = process.env.SCHOOL_ADMIN_LOCAL_PORT ?? "3001"
   if (!hostname || hostname === "localhost" || hostname === localBase || hostname === prodBase) {
     return { ok: false }

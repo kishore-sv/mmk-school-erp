@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { siteConfig } from "@/config/site"
+import { absoluteUrl } from "@/lib/seo/site-url"
 
 function indexingAllowed() {
   if (process.env.ALLOW_INDEXING === "false") return false
@@ -8,7 +9,7 @@ function indexingAllowed() {
 }
 
 export default function robots(): MetadataRoute.Robots {
-  const sitemap = new URL("/sitemap.xml", siteConfig.url).toString()
+  const sitemap = absoluteUrl("/sitemap.xml")
 
   if (!indexingAllowed()) {
     return {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { seoDefaults } from "@/config/seo"
 import { siteConfig } from "@/config/site"
+import { absoluteUrl } from "@/lib/seo/site-url"
 
 const defaultOgImage = {
   url: seoDefaults.ogImagePath,
@@ -20,14 +21,13 @@ export function createMetadata({
   path: string
   noIndex?: boolean
 }): Metadata {
-  const url = new URL(path, siteConfig.url).toString()
+  const url = absoluteUrl(path)
   const robots = noIndex ? { index: false, follow: false } : { index: true, follow: true }
   const pageTitle = path === "/" ? { absolute: seoDefaults.title } : title
 
   return {
     title: pageTitle,
     description,
-    keywords: [...seoDefaults.keywords],
     alternates: { canonical: url },
     robots: {
       ...robots,
@@ -56,14 +56,16 @@ export function createMetadata({
 }
 
 export function rootLayoutMetadata(): Metadata {
+  const siteUrl = siteConfig.url
   const ogImage = defaultOgImage
+  const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim()
+
   return {
-    metadataBase: new URL(siteConfig.url),
+    metadataBase: new URL(siteUrl),
     title: { default: seoDefaults.title, template: `%s | ${siteConfig.name}` },
     description: seoDefaults.description,
     applicationName: siteConfig.name,
-    keywords: [...seoDefaults.keywords],
-    authors: [{ name: siteConfig.name, url: siteConfig.url }],
+    authors: [{ name: siteConfig.name, url: siteUrl }],
     creator: siteConfig.name,
     publisher: siteConfig.name,
     formatDetection: {
@@ -72,8 +74,8 @@ export function rootLayoutMetadata(): Metadata {
       telephone: false,
     },
     alternates: {
-      canonical: siteConfig.url,
-      languages: { "en-IN": siteConfig.url },
+      canonical: siteUrl,
+      languages: { "en-IN": siteUrl },
     },
     robots: {
       index: true,
@@ -88,7 +90,7 @@ export function rootLayoutMetadata(): Metadata {
     openGraph: {
       type: "website",
       locale: "en_IN",
-      url: siteConfig.url,
+      url: siteUrl,
       siteName: siteConfig.name,
       title: seoDefaults.title,
       description: seoDefaults.description,
@@ -105,5 +107,6 @@ export function rootLayoutMetadata(): Metadata {
       apple: [{ url: siteConfig.logo.appIcon, type: "image/png" }],
     },
     manifest: "/manifest.webmanifest",
+    ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   }
 }

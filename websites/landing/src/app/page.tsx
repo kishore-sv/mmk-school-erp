@@ -5,7 +5,7 @@ import { JsonLd, faqJsonLd } from "@/lib/seo/schema"
 import { seoDefaults } from "@/config/seo"
 
 export const metadata = createMetadata({
-  title: "Home",
+  title: seoDefaults.title,
   description: seoDefaults.description,
   path: "/",
 })

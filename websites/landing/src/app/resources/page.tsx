@@ -56,7 +56,7 @@ export default function Page() {
         </div>
         <aside className="flex flex-col gap-4 text-sm">
           <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href={siteConfig.youtubeUrl} rel="noreferrer" target="_blank">YouTube channel</a>
-          <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href={siteConfig.blogUrl} rel="noreferrer" target="_blank">Blog at blogs.mmkerp.tech</a>
+          <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href={siteConfig.blogUrl} rel="noreferrer" target="_blank">MMK School blog</a>
           <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href="/faq">FAQ</a>
           <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href="/contact">Support contacts</a>
         </aside>

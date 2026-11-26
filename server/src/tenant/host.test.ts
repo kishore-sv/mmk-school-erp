@@ -5,8 +5,8 @@ import { parseTenantHost, type HostConfig } from "./host"
 const config: HostConfig = {
   schoolAdminLocalBaseDomain: "localhost",
   schoolPortalLocalBaseDomain: "localhost",
-  schoolAdminProductionBaseDomain: "admin.mmkerp.tech",
-  schoolPortalProductionBaseDomain: "mmkerp.tech",
+  schoolAdminProductionBaseDomain: "admin.mmkerp.com",
+  schoolPortalProductionBaseDomain: "mmkerp.com",
   schoolAdminLocalPort: 3001,
   portalLocalPort: 3002,
 }
@@ -22,14 +22,14 @@ test("parses a local portal hostname", () => {
 })
 
 test("parses a production school-admin hostname", () => {
-  const parsed = parseTenantHost("mmk-demo.admin.mmkerp.tech", config)
+  const parsed = parseTenantHost("mmk-demo.admin.mmkerp.com", config)
   expect(parsed).toEqual({ ok: true, app: "school-admin", label: "mmk-demo" })
 })
 
 test("rejects bare localhost and missing school codes", () => {
   expect(parseTenantHost("localhost:3001", config).ok).toBe(false)
-  expect(parseTenantHost("admin.mmkerp.tech", config).ok).toBe(false)
-  expect(parseTenantHost("mmkerp.tech", config).ok).toBe(false)
+  expect(parseTenantHost("admin.mmkerp.com", config).ok).toBe(false)
+  expect(parseTenantHost("mmkerp.com", config).ok).toBe(false)
 })
 
 test("rejects malformed labels and the wrong application domain", () => {

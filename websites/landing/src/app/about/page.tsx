@@ -2,8 +2,9 @@ import { CtaBand, PageContainer, PageHero } from "@/components/marketing/page-sh
 import { createMetadata } from "@/lib/seo/create-metadata"
 
 export const metadata = createMetadata({
-  title: "About",
-  description: "MMK School ERP builds school management software so Indian schools can run administration, classrooms, and family communication in one system.",
+  title: "About MMK School | School ERP Software",
+  description:
+    "Learn about MMK School ERP—school management software for Indian schools that connects administration, teachers, students, and parents on one platform.",
   path: "/about",
 })
 

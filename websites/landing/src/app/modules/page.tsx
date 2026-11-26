@@ -4,8 +4,9 @@ import { modules } from "@/data/modules"
 import { createMetadata } from "@/lib/seo/create-metadata"
 
 export const metadata = createMetadata({
-  title: "School ERP modules",
-  description: "Directory of the 17 MMK School ERP modules, from admissions and attendance to fees, exams, and permissions.",
+  title: "School Management System Modules | MMK School ERP",
+  description:
+    "Explore MMK School ERP modules for admissions, attendance, academics, examinations, fees, timetable, transport, and school administration in one school management system.",
   path: "/modules",
 })
 

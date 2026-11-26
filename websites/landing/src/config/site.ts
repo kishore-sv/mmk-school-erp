@@ -1,34 +1,45 @@
+import { CANONICAL_PRODUCTION_URL, resolveSiteHostname, resolveSiteUrl } from "@/lib/seo/site-url"
+
 export const siteConfig = {
   name: "MMK School ERP",
   shortName: "MMK",
   brandSubtitle: "School ERP",
   websiteName: "MMK School ERP",
-  url: "https://mmkerp.tech",
-  domain: "mmkerp.tech",
+  organizationName: "MMK School",
+  /** Resolved at build/runtime for metadata and links. */
+  get url() {
+    return resolveSiteUrl()
+  },
+  get domain() {
+    return resolveSiteHostname()
+  },
+  productionUrl: CANONICAL_PRODUCTION_URL,
   email: "mmkerp@gmail.com",
   phones: ["+91 78993 04607", "+91 861 881 3147"] as const,
-  blogUrl: "https://blogs.mmkerp.tech",
+  /** Blog is hosted separately on the `blogs` subdomain. */
+  blogUrl: "https://blogs.mmkerp.com",
   youtubeUrl: "https://www.youtube.com/@mmktechsolutions",
   locale: "en-IN",
   country: "India",
   language: "English",
+  timezone: "Asia/Kolkata",
   description:
-    "MMK School ERP is school management software for Indian schools. It connects administration, academics, teachers, students, and parents in one platform.",
+    "Simplify school administration with MMK School ERP. Manage students, teachers, attendance, academics, examinations, fees, and school operations in one integrated school management platform.",
   logo: {
     symbol: "/logo/mmk-wordmark.svg",
     wordmark: "/logo/mmk-wordmark.svg",
     wordmarkPng: "/logo/mmk-wordmark.png",
-    squareLogo:"/app-square-logo.png",
+    squareLogo: "/app-square-logo.png",
     appIcon: "/app-logo.png",
   },
   social: {
     youtube: "https://www.youtube.com/@mmktechsolutions",
-    blog: "https://blogs.mmkerp.tech",
+    blog: "https://blogs.mmkerp.com",
   },
   playstore: "https://play.google.com/store/apps/details?id=com.uolo.notes&hl=en",
   appstore: "https://apps.apple.com/in/app/uolo-learn/id1627069461",
-  admissionsDemoUrl: "https://demo.admissions.mmkerp.tech",
-} as const
+  admissionsDemoUrl: "https://demo.admissions.mmkerp.com",
+}
 
 export function copyrightLine(year: number) {
   return `© ${year} ${siteConfig.name}. All rights reserved.`

@@ -4,9 +4,9 @@ import { PageContainer } from "@/components/marketing/page-shell"
 import { createMetadata } from "@/lib/seo/create-metadata"
 
 export const metadata = createMetadata({
-  title: "Contact",
+  title: "Contact MMK School | School ERP Enquiries",
   description:
-    "Contact MMK School ERP about general, sales, pricing, or technical enquiries. Share your school details and our team will reach out.",
+    "Contact MMK School for school ERP software enquiries, pricing quotations, demos, and support. Share your school details and our team will respond.",
   path: "/contact",
 })
 
