@@ -108,7 +108,46 @@ const studentMutableFields = {
   status: z.enum(["active", "inactive", "archived"]).optional(),
 }
 
-export const studentUpdateSchema = z.object(studentMutableFields)
+const guardianUpdateInputSchema = guardianInputSchema.extend({
+  relationshipId: z.string().uuid().optional(),
+})
+
+function refinePlacementBundle(
+  body: {
+    academicYearId?: string
+    gradeId?: string
+    sectionId?: string
+    rollNumber?: string
+  },
+  ctx: z.RefinementCtx,
+) {
+  const fields = [body.academicYearId, body.gradeId, body.sectionId, body.rollNumber]
+  const any = fields.some(Boolean)
+  const all = fields.every(Boolean)
+  if (any && !all) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Choose academic year, grade, section, and roll number together.",
+      path: ["rollNumber"],
+    })
+  }
+}
+
+export const studentUpdateSchema = z
+  .object({
+    ...studentMutableFields,
+    academicYearId: z.string().uuid().optional(),
+    gradeId: z.string().uuid().optional(),
+    sectionId: z.string().uuid().optional(),
+    rollNumber: z.string().trim().min(1).max(32).optional(),
+    guardians: z.array(guardianUpdateInputSchema).min(1).optional(),
+  })
+  .superRefine((body, ctx) => {
+    refinePlacementBundle(body, ctx)
+    if (body.guardians) {
+      refinePrimaryGuardians(body, ctx)
+    }
+  })
 
 export const studentDirectoryQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

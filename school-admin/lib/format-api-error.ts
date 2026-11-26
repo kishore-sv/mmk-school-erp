@@ -3,9 +3,10 @@ import type { ApiFailure } from "@/lib/api"
 const CODE_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Check the highlighted fields and try again.",
   ROLL_TAKEN: "That roll number is already assigned in this section.",
-  USERNAME_TAKEN: "A portal account with this roll number already exists.",
+  USERNAME_TAKEN: "That roll number is already used for another student's portal login.",
   DUPLICATE: "A record with these details already exists.",
   NO_ACTIVE_YEAR: "Activate an academic year before adding students.",
+  STUDENT_ARCHIVED: "Archived students cannot be edited.",
   INVALID_DOB: "Enter a valid date of birth (YYYY-MM-DD).",
   UNAUTHENTICATED: "Your session expired. Sign in again to continue.",
   NOT_FOUND: "That item could not be found. It may have been removed.",
@@ -141,8 +142,16 @@ export function formatApiFailureDescription(caught: unknown): string {
     return summary
   }
 
-  if (failure.code || status) {
+  if (failure.code) {
     return messageFromCode(failure.code, status)
+  }
+
+  if (status >= 400 && status < 500 && summary) {
+    return summary
+  }
+
+  if (status) {
+    return messageFromCode(undefined, status)
   }
 
   if (caught instanceof Error && caught.message?.trim() && caught.message !== "Error") {

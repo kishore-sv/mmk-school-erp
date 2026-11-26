@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
 
 import { getDb } from "../../../db"
 import {
@@ -110,6 +110,55 @@ async function assertPlacement(
     .limit(1)
   if (!grade) {
     throw new ApiError(404, "NOT_FOUND", "The grade was not found.")
+  }
+}
+
+async function assertRollAvailable(
+  schoolId: string,
+  academicYearId: string,
+  sectionId: string,
+  rollNumber: string,
+  excludeStudentId?: string,
+) {
+  const db = getDb()
+  const [conflict] = await db
+    .select({ studentId: studentEnrollments.studentId })
+    .from(studentEnrollments)
+    .where(
+      and(
+        eq(studentEnrollments.schoolId, schoolId),
+        eq(studentEnrollments.academicYearId, academicYearId),
+        eq(studentEnrollments.sectionId, sectionId),
+        eq(studentEnrollments.rollNumber, rollNumber),
+        eq(studentEnrollments.status, "active"),
+        excludeStudentId ? ne(studentEnrollments.studentId, excludeStudentId) : undefined,
+      ),
+    )
+    .limit(1)
+  if (conflict) {
+    throw new ApiError(409, "ROLL_TAKEN", "That roll number is already assigned in this section.")
+  }
+}
+
+async function assertPortalUsernameAvailable(schoolId: string, loginUsername: string, excludeStudentId?: string) {
+  const db = getDb()
+  const [conflict] = await db
+    .select({ studentId: studentAccounts.studentId })
+    .from(studentAccounts)
+    .where(
+      and(
+        eq(studentAccounts.schoolId, schoolId),
+        eq(studentAccounts.loginUsername, loginUsername),
+        excludeStudentId ? ne(studentAccounts.studentId, excludeStudentId) : undefined,
+      ),
+    )
+    .limit(1)
+  if (conflict) {
+    throw new ApiError(
+      409,
+      "USERNAME_TAKEN",
+      "That roll number is already used for another student's portal login.",
+    )
   }
 }
 
@@ -367,6 +416,15 @@ export async function createStudent(
   meta: Meta,
 ) {
   await assertPlacement(school.id, body.academicYearId, body.gradeId, body.sectionId)
+  await assertRollAvailable(
+    school.id,
+    body.academicYearId,
+    body.sectionId,
+    body.rollNumber.trim(),
+  )
+  if (body.enablePortalAccount ?? true) {
+    await assertPortalUsernameAvailable(school.id, body.rollNumber.trim())
+  }
   let photoKey: string | null = null
   if (body.photoUploadId) {
     photoKey = await verifyStudentPhotoUpload(school.id, body.photoUploadId)
@@ -558,14 +616,203 @@ export async function updateStudent(
     status: body.status ?? current.status,
   }
   const db = getDb()
-  const [row] = await db
-    .update(students)
-    .set({ ...next, updatedAt: new Date() })
-    .where(and(eq(students.id, id), eq(students.schoolId, school.id)))
-    .returning()
-  if (!row) {
-    throw new ApiError(404, "NOT_FOUND", "The student was not found.")
+  try {
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(students)
+        .set({ ...next, updatedAt: new Date() })
+        .where(and(eq(students.id, id), eq(students.schoolId, school.id)))
+        .returning()
+      if (!row) {
+        throw new ApiError(404, "NOT_FOUND", "The student was not found.")
+      }
+
+      if (body.academicYearId && body.gradeId && body.sectionId && body.rollNumber) {
+        const rollNumber = body.rollNumber.trim()
+        await assertPlacement(school.id, body.academicYearId, body.gradeId, body.sectionId)
+        await assertRollAvailable(school.id, body.academicYearId, body.sectionId, rollNumber, id)
+        const [enrollment] = await tx
+          .select()
+          .from(studentEnrollments)
+          .where(
+            and(
+              eq(studentEnrollments.schoolId, school.id),
+              eq(studentEnrollments.studentId, id),
+              eq(studentEnrollments.status, "active"),
+            ),
+          )
+          .orderBy(desc(studentEnrollments.createdAt))
+          .limit(1)
+        if (enrollment) {
+          await tx
+            .update(studentEnrollments)
+            .set({
+              academicYearId: body.academicYearId,
+              gradeId: body.gradeId,
+              sectionId: body.sectionId,
+              rollNumber,
+              updatedAt: new Date(),
+            })
+            .where(eq(studentEnrollments.id, enrollment.id))
+          const [account] = await tx
+            .select({ loginUsername: studentAccounts.loginUsername })
+            .from(studentAccounts)
+            .where(and(eq(studentAccounts.schoolId, school.id), eq(studentAccounts.studentId, id)))
+            .limit(1)
+          if (account && account.loginUsername !== rollNumber) {
+            await assertPortalUsernameAvailable(school.id, rollNumber, id)
+            await tx
+              .update(studentAccounts)
+              .set({ loginUsername: rollNumber, updatedAt: new Date() })
+              .where(and(eq(studentAccounts.schoolId, school.id), eq(studentAccounts.studentId, id)))
+          }
+        } else {
+          await tx.insert(studentEnrollments).values({
+            schoolId: school.id,
+            studentId: id,
+            academicYearId: body.academicYearId,
+            gradeId: body.gradeId,
+            sectionId: body.sectionId,
+            rollNumber,
+          })
+        }
+      }
+
+      if (body.guardians) {
+        const existing = await tx
+          .select({ id: guardianRelationships.id })
+          .from(guardianRelationships)
+          .where(
+            and(
+              eq(guardianRelationships.schoolId, school.id),
+              eq(guardianRelationships.studentId, id),
+              eq(guardianRelationships.status, "active"),
+            ),
+          )
+        const kept = new Set<string>()
+        const primaryIndex = body.guardians.findIndex((g) => g.isPrimary)
+        const primaryGuardianIndex = primaryIndex >= 0 ? primaryIndex : 0
+
+        for (let index = 0; index < body.guardians.length; index++) {
+          const guardian = body.guardians[index]!
+          if (guardian.relationshipId) {
+            const [rel] = await tx
+              .select()
+              .from(guardianRelationships)
+              .where(
+                and(
+                  eq(guardianRelationships.id, guardian.relationshipId),
+                  eq(guardianRelationships.schoolId, school.id),
+                  eq(guardianRelationships.studentId, id),
+                ),
+              )
+              .limit(1)
+            if (!rel) {
+              throw new ApiError(404, "NOT_FOUND", "A parent/guardian link was not found.")
+            }
+            await tx
+              .update(parentProfiles)
+              .set({
+                fullName: guardian.fullName,
+                phone: guardian.phone.trim(),
+                phoneAlt: guardian.phoneAlt?.trim() || null,
+                email: guardian.email?.trim() || null,
+                occupation: guardian.occupation?.trim() || null,
+                updatedAt: new Date(),
+              })
+              .where(and(eq(parentProfiles.schoolId, school.id), eq(parentProfiles.id, rel.parentProfileId)))
+            await tx
+              .update(guardianRelationships)
+              .set({
+                relationshipType: guardian.relationshipType,
+                isPrimary: index === primaryGuardianIndex,
+                isEmergencyContact: guardian.isEmergencyContact ?? false,
+                status: "active",
+                updatedAt: new Date(),
+              })
+              .where(eq(guardianRelationships.id, rel.id))
+            kept.add(rel.id)
+            continue
+          }
+
+          let parentId = guardian.linkParentProfileId
+          if (parentId) {
+            const [linked] = await tx
+              .select({ id: parentProfiles.id })
+              .from(parentProfiles)
+              .where(and(eq(parentProfiles.schoolId, school.id), eq(parentProfiles.id, parentId)))
+              .limit(1)
+            if (!linked) {
+              throw new ApiError(404, "NOT_FOUND", "The parent profile was not found.")
+            }
+          } else {
+            const [existingParent] = await tx
+              .select()
+              .from(parentProfiles)
+              .where(and(eq(parentProfiles.schoolId, school.id), eq(parentProfiles.phone, guardian.phone.trim())))
+              .limit(1)
+            if (existingParent) {
+              parentId = existingParent.id
+              await tx
+                .update(parentProfiles)
+                .set({
+                  fullName: guardian.fullName,
+                  phoneAlt: guardian.phoneAlt?.trim() || null,
+                  email: guardian.email?.trim() || null,
+                  occupation: guardian.occupation?.trim() || null,
+                  updatedAt: new Date(),
+                })
+                .where(eq(parentProfiles.id, existingParent.id))
+            } else {
+              const [createdParent] = await tx
+                .insert(parentProfiles)
+                .values({
+                  schoolId: school.id,
+                  fullName: guardian.fullName,
+                  phone: guardian.phone.trim(),
+                  phoneAlt: guardian.phoneAlt?.trim() || null,
+                  email: guardian.email?.trim() || null,
+                  occupation: guardian.occupation?.trim() || null,
+                })
+                .returning()
+              parentId = createdParent!.id
+            }
+          }
+          const [createdRel] = await tx
+            .insert(guardianRelationships)
+            .values({
+              schoolId: school.id,
+              studentId: id,
+              parentProfileId: parentId!,
+              relationshipType: guardian.relationshipType,
+              isPrimary: index === primaryGuardianIndex,
+              isEmergencyContact: guardian.isEmergencyContact ?? false,
+            })
+            .returning()
+          kept.add(createdRel!.id)
+        }
+
+        for (const row of existing) {
+          if (!kept.has(row.id)) {
+            await tx
+              .update(guardianRelationships)
+              .set({ status: "inactive", updatedAt: new Date() })
+              .where(eq(guardianRelationships.id, row.id))
+          }
+        }
+      }
+    })
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error
+    }
+    const mapped = mapKnownRequestError(error)
+    if (mapped) {
+      throw mapped
+    }
+    throw error
   }
+
   await insertSchoolAudit(db, {
     schoolId: school.id,
     actorAdminId: adminId,
@@ -573,7 +820,7 @@ export async function updateStudent(
     entityType: "student",
     entityId: id,
     beforeData: { studentNumber: current.studentNumber, status: current.status },
-    afterData: { studentNumber: row.studentNumber, status: row.status },
+    afterData: { displayName: next.displayName },
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,

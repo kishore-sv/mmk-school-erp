@@ -43,7 +43,7 @@ export type StudentListItem = {
 
 export type GuardianRow = {
   id: string
-  relationshipType: string
+  relationshipType: "father" | "mother" | "guardian" | "other"
   isPrimary: boolean
   isEmergencyContact: boolean
   status: string
@@ -111,6 +111,8 @@ export type GuardianInput = {
   occupation: string
   isPrimary: boolean
   isEmergencyContact: boolean
+  linkParentProfileId?: string
+  relationshipId?: string
 }
 
 export type DraftPayload = Record<string, unknown>

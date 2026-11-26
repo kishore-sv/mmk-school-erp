@@ -13,6 +13,7 @@ import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconArrowLeft } from "@tabler/icons-react"
 
+import { AddStudentSheet } from "./add-student-sheet"
 import type { GuardianRow, PortalAccount, StudentDetail } from "./student-types"
 
 function initials(name: string) {
@@ -54,6 +55,7 @@ export function StudentProfile({ studentId }: { studentId: string }) {
   const [portalAccount, setPortalAccount] = useState<PortalAccount | null>(null)
   const [loading, setLoading] = useState(true)
   const [archiveOpen, setArchiveOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const [pending, setPending] = useState(false)
 
   const load = useCallback(async () => {
@@ -185,9 +187,14 @@ export function StudentProfile({ studentId }: { studentId: string }) {
           </div>
         </div>
         {!archived ? (
-          <Button variant="destructive" onClick={() => setArchiveOpen(true)}>
-            Archive student
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setEditOpen(true)}>
+              Edit student
+            </Button>
+            <Button variant="destructive" onClick={() => setArchiveOpen(true)}>
+              Archive student
+            </Button>
+          </div>
         ) : null}
       </div>
 
@@ -380,6 +387,14 @@ export function StudentProfile({ studentId }: { studentId: string }) {
         confirmLabel="Archive"
         pending={pending}
         onConfirm={archiveStudent}
+      />
+
+      <AddStudentSheet
+        mode="edit"
+        studentId={studentId}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onUpdated={() => void load()}
       />
     </div>
   )

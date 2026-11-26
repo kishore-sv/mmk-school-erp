@@ -31,7 +31,9 @@ import {
   type DraftPayload,
   type Grade,
   type GuardianInput,
+  type GuardianRow,
   type Section,
+  type StudentDetail,
 } from "./student-types"
 
 type DraftRecord = {
@@ -213,14 +215,115 @@ function formToCreateBody(form: StudentForm, draftId: string | null) {
   }
 }
 
+function formFromStudent(
+  student: StudentDetail,
+  guardians: GuardianRow[],
+  defaults: StudentForm,
+): StudentForm {
+  const activeGuardians = guardians.filter((g) => g.status === "active")
+  return {
+    ...defaults,
+    admissionNumber: student.admissionNumber ?? "",
+    firstName: student.firstName,
+    middleName: student.middleName ?? "",
+    lastName: student.lastName,
+    dateOfBirth: student.dateOfBirth,
+    gender: student.gender ?? "",
+    bloodGroup: student.bloodGroup ?? "",
+    nationality: student.nationality ?? "",
+    motherTongue: student.motherTongue ?? "",
+    previousSchool: student.previousSchool ?? "",
+    internalNotes: student.internalNotes ?? "",
+    addressLine1: student.address.line1,
+    addressLine2: student.address.line2 ?? "",
+    city: student.address.city,
+    state: student.address.state,
+    postalCode: student.address.postalCode,
+    country: student.address.country,
+    casteCategory: student.sensitive?.casteCategory ?? "",
+    casteSubcategory: student.sensitive?.casteSubcategory ?? "",
+    community: student.sensitive?.community ?? "",
+    academicYearId: student.placement?.academicYearId ?? defaults.academicYearId,
+    gradeId: student.placement?.gradeId ?? "",
+    sectionId: student.placement?.sectionId ?? "",
+    rollNumber: student.placement?.rollNumber ?? "",
+    enablePortalAccount: false,
+    photoUploadId: null,
+    photoPreviewUrl: student.photoUrl,
+    guardians:
+      activeGuardians.length > 0
+        ? activeGuardians.map((g) => ({
+            fullName: g.fullName,
+            relationshipType: g.relationshipType,
+            phone: g.phone,
+            phoneAlt: g.phoneAlt ?? "",
+            email: g.email ?? "",
+            occupation: g.occupation ?? "",
+            isPrimary: g.isPrimary,
+            isEmergencyContact: g.isEmergencyContact,
+            linkParentProfileId: g.parentProfileId,
+            relationshipId: g.id,
+          }))
+        : defaults.guardians,
+  }
+}
+
+function formToUpdateBody(form: StudentForm) {
+  return {
+    admissionNumber: form.admissionNumber.trim() || null,
+    firstName: form.firstName.trim(),
+    middleName: form.middleName.trim() || null,
+    lastName: form.lastName.trim(),
+    dateOfBirth: form.dateOfBirth,
+    gender: form.gender ? form.gender : null,
+    bloodGroup: form.bloodGroup.trim() || null,
+    ...(form.photoUploadId ? { photoUploadId: form.photoUploadId } : {}),
+    nationality: form.nationality.trim() || null,
+    motherTongue: form.motherTongue.trim() || null,
+    previousSchool: form.previousSchool.trim() || null,
+    internalNotes: form.internalNotes.trim() || null,
+    addressLine1: form.addressLine1.trim(),
+    addressLine2: form.addressLine2.trim() || null,
+    city: form.city.trim(),
+    state: form.state.trim(),
+    postalCode: form.postalCode.trim(),
+    country: form.country.trim(),
+    casteCategory: form.casteCategory.trim() || null,
+    casteSubcategory: form.casteSubcategory.trim() || null,
+    community: form.community.trim() || null,
+    academicYearId: form.academicYearId,
+    gradeId: form.gradeId,
+    sectionId: form.sectionId,
+    rollNumber: form.rollNumber.trim(),
+    guardians: form.guardians.map((g) => ({
+      fullName: g.fullName.trim(),
+      relationshipType: g.relationshipType,
+      phone: g.phone.trim(),
+      phoneAlt: g.phoneAlt.trim() || undefined,
+      email: g.email.trim() || undefined,
+      occupation: g.occupation.trim() || undefined,
+      isPrimary: g.isPrimary,
+      isEmergencyContact: g.isEmergencyContact,
+      linkParentProfileId: g.linkParentProfileId,
+      relationshipId: g.relationshipId,
+    })),
+  }
+}
+
 export function AddStudentSheet({
   open,
   onOpenChange,
   onCreated,
+  mode = "create",
+  studentId,
+  onUpdated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated?: () => void
+  mode?: "create" | "edit"
+  studentId?: string
+  onUpdated?: () => void
 }) {
   const router = useRouter()
   const [years, setYears] = useState<AcademicYear[]>([])
@@ -232,6 +335,8 @@ export function AddStudentSheet({
   const [submitting, setSubmitting] = useState(false)
   const skipAutosave = useRef(true)
   const uploadPending = useRef(false)
+
+  const isEdit = mode === "edit" && Boolean(studentId)
 
   const activeYear = useMemo(() => years.find((y) => y.status === "active"), [years])
   const filteredSections = useMemo(
@@ -279,10 +384,33 @@ export function AddStudentSheet({
         const year = await loadLookups()
         if (cancelled) return
         const yearId = year?.id ?? ""
-        setForm((current) => ({ ...current, academicYearId: yearId || current.academicYearId }))
-        await loadDraft(yearId)
+        if (isEdit && studentId) {
+          const result = await api<{
+            student: StudentDetail
+            guardians: GuardianRow[]
+          }>(`/students/${studentId}`)
+          if (cancelled) return
+          skipAutosave.current = true
+          setDraftId(null)
+          setForm(formFromStudent(result.student, result.guardians, emptyForm(yearId, "India")))
+          const enrollmentYearId = result.student.placement?.academicYearId ?? yearId
+          if (enrollmentYearId) {
+            const sectionResult = await api<{ sections: Section[] }>(
+              `/sections?academicYearId=${encodeURIComponent(enrollmentYearId)}`,
+            )
+            if (!cancelled) {
+              setSections(sectionResult.sections)
+            }
+          }
+        } else {
+          setForm((current) => ({ ...current, academicYearId: yearId || current.academicYearId }))
+          await loadDraft(yearId)
+        }
       } catch (caught) {
-        notifyApiFailure(caught, "Student draft could not be loaded")
+        notifyApiFailure(
+          caught,
+          isEdit ? "Student details could not be loaded" : "Student draft could not be loaded",
+        )
       } finally {
         if (!cancelled) {
           setLoading(false)
@@ -292,7 +420,7 @@ export function AddStudentSheet({
     return () => {
       cancelled = true
     }
-  }, [open, loadDraft, loadLookups])
+  }, [open, isEdit, loadDraft, loadLookups, studentId])
 
   useEffect(() => {
     if (!open || !form.academicYearId) {
@@ -304,7 +432,7 @@ export function AddStudentSheet({
   }, [open, form.academicYearId])
 
   useEffect(() => {
-    if (!open || !draftId || skipAutosave.current) {
+    if (!open || isEdit || !draftId || skipAutosave.current) {
       return
     }
     const handle = window.setTimeout(() => {
@@ -314,7 +442,7 @@ export function AddStudentSheet({
       }).catch(() => undefined)
     }, 600)
     return () => window.clearTimeout(handle)
-  }, [form, draftId, open])
+  }, [form, draftId, open, isEdit])
 
   function patch<K extends keyof StudentForm>(key: K, value: StudentForm[K]) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -402,16 +530,26 @@ export function AddStudentSheet({
     event.preventDefault()
     setSubmitting(true)
     try {
-      const result = await api<{ student: { id: string } }>("/students", {
-        method: "POST",
-        body: JSON.stringify(formToCreateBody(form, draftId)),
-      })
-      notifySuccess("Student created")
-      onOpenChange(false)
-      onCreated?.()
-      router.push(`/student-management/directory/${result.student.id}`)
+      if (isEdit && studentId) {
+        await api(`/students/${studentId}`, {
+          method: "PATCH",
+          body: JSON.stringify(formToUpdateBody(form)),
+        })
+        notifySuccess("Student updated")
+        onOpenChange(false)
+        onUpdated?.()
+      } else {
+        const result = await api<{ student: { id: string } }>("/students", {
+          method: "POST",
+          body: JSON.stringify(formToCreateBody(form, draftId)),
+        })
+        notifySuccess("Student created")
+        onOpenChange(false)
+        onCreated?.()
+        router.push(`/student-management/directory/${result.student.id}`)
+      }
     } catch (caught) {
-      notifyApiFailure(caught, "Student was not created")
+      notifyApiFailure(caught, isEdit ? "Student was not updated" : "Student was not created")
     } finally {
       setSubmitting(false)
     }
@@ -433,10 +571,11 @@ export function AddStudentSheet({
     >
       <SheetContent side="right" showCloseButton={false} className="w-full gap-0 sm:max-w-lg lg:max-w-3xl">
         <SheetHeader className="border-b px-6 py-4">
-          <SheetTitle>Add student</SheetTitle>
+          <SheetTitle>{isEdit ? "Edit student" : "Add student"}</SheetTitle>
           <SheetDescription>
-            Register a new student for {activeYear?.name ?? "the active academic year"}. Changes are saved as a draft while
-            you work.
+            {isEdit
+              ? "Update this student's profile, placement, and parent/guardian contacts."
+              : `Register a new student for ${activeYear?.name ?? "the active academic year"}. Changes are saved as a draft while you work.`}
           </SheetDescription>
         </SheetHeader>
 
@@ -681,28 +820,35 @@ export function AddStudentSheet({
                   </div>
                 </FieldSet>
 
-                <FieldSet>
-                  <FieldLegend variant="legend">Student portal account</FieldLegend>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.enablePortalAccount}
-                      onChange={(event) => patch("enablePortalAccount", event.target.checked)}
-                    />
-                    Create a portal login when this student is saved
-                  </label>
-                  {form.enablePortalAccount ? (
-                    <div className="mt-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-                      <p>
-                        Username: <span className="font-medium text-foreground">{portalUsernamePreview}</span> (roll number)
-                      </p>
-                      <FieldDescription className="mt-1">
-                        The first sign-in password is the student&apos;s date of birth formatted as DDMMYYYY. The password is
-                        not shown here after save; share the format with the student or parent/guardian.
-                      </FieldDescription>
-                    </div>
-                  ) : null}
-                </FieldSet>
+                {isEdit ? (
+                  <p className="text-sm text-muted-foreground">
+                    Portal sign-in is managed on the student profile under the Portal account tab.
+                  </p>
+                ) : (
+                  <FieldSet>
+                    <FieldLegend variant="legend">Student portal account</FieldLegend>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.enablePortalAccount}
+                        onChange={(event) => patch("enablePortalAccount", event.target.checked)}
+                      />
+                      Create a portal login when this student is saved
+                    </label>
+                    {form.enablePortalAccount ? (
+                      <div className="mt-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                        <p>
+                          Username: <span className="font-medium text-foreground">{portalUsernamePreview}</span> (roll
+                          number)
+                        </p>
+                        <FieldDescription className="mt-1">
+                          The first sign-in password is the student&apos;s date of birth formatted as DDMMYYYY. The password
+                          is not shown here after save; share the format with the student or parent/guardian.
+                        </FieldDescription>
+                      </div>
+                    ) : null}
+                  </FieldSet>
+                )}
 
                 <TextField
                   label="Internal notes"
@@ -719,7 +865,7 @@ export function AddStudentSheet({
               Cancel
             </Button>
             <Button type="submit" disabled={loading || submitting}>
-              {submitting ? "Creating…" : "Create student"}
+              {submitting ? (isEdit ? "Saving…" : "Creating…") : isEdit ? "Save changes" : "Create student"}
             </Button>
           </SheetFooter>
         </form>
