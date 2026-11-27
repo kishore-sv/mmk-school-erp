@@ -1,11 +1,31 @@
 import { integrations } from "@/data/integrations"
 import { modules } from "@/data/modules"
+import { siteConfig } from "@/config/site"
 
-export type NavLink = { label: string; href: string; description?: string }
+export type NavLink = { label: string; href: string; description?: string; external?: boolean }
 
 export type NavItem =
   | { label: string; href: string }
   | { label: string; href: string; children: NavLink[] }
+
+const resourceLinks: NavLink[] = [
+  {
+    label: "Blog",
+    href: siteConfig.blogUrl,
+    description: "Articles on school administration and product updates.",
+    external: true,
+  },
+  {
+    label: "Showcase",
+    href: "/showcase",
+    description: "Schools and roles using MMK School ERP.",
+  },
+  {
+    label: "Changelog",
+    href: "/changelog",
+    description: "Product updates and improvements.",
+  },
+]
 
 export const mainNavigation: NavItem[] = [
   { label: "Home", href: "/" },
@@ -30,7 +50,11 @@ export const mainNavigation: NavItem[] = [
   { label: "Admissions Website", href: "/admissions-website" },
   { label: "Mobile App", href: "/mobile-app" },
   { label: "Pricing", href: "/pricing" },
-  { label: "Demo", href: "/book-demo" },
+  {
+    label: "Resources",
+    href: "/resources",
+    children: resourceLinks,
+  },
   { label: "Contact Us", href: "/contact" },
 ]
 

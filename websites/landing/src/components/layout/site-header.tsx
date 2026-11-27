@@ -14,8 +14,40 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { isMenu, mainNavigation } from "@/config/navigation"
+import { isMenu, mainNavigation, type NavLink } from "@/config/navigation"
 import { cn } from "cn"
+
+function DesktopNavLink({ child }: { child: NavLink }) {
+  if (child.external) {
+    return (
+      <NavigationMenuLink href={child.href} rel="noreferrer" target="_blank">
+        {child.label}
+      </NavigationMenuLink>
+    )
+  }
+  return <NavigationMenuLink href={child.href}>{child.label}</NavigationMenuLink>
+}
+
+function MobileNavLink({ child, onNavigate }: { child: NavLink; onNavigate: () => void }) {
+  if (child.external) {
+    return (
+      <a
+        className="py-1 text-sm text-muted-foreground"
+        href={child.href}
+        rel="noreferrer"
+        target="_blank"
+        onClick={onNavigate}
+      >
+        {child.label}
+      </a>
+    )
+  }
+  return (
+    <Link className="py-1 text-sm text-muted-foreground" href={child.href} onClick={onNavigate}>
+      {child.label}
+    </Link>
+  )
+}
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
@@ -32,14 +64,26 @@ export function SiteHeader() {
                 isMenu(item) ? (
                   <NavigationMenuItem key={item.label}>
                     <NavigationMenuTrigger>{item.label}</NavigationMenuTrigger>
-                    <NavigationMenuContent className="w-[min(42rem,calc(100vw-2rem))] p-3">
-                      <ul className="grid gap-1 sm:grid-cols-2">
-                        <li className="sm:col-span-2">
+                    <NavigationMenuContent
+                      className={cn(
+                        "p-3",
+                        item.label === "Resources"
+                          ? "w-[min(16rem,calc(100vw-2rem))]"
+                          : "w-[min(42rem,calc(100vw-2rem))]"
+                      )}
+                    >
+                      <ul
+                        className={cn(
+                          "grid gap-1",
+                          item.label === "Resources" ? "grid-cols-1" : "sm:grid-cols-2"
+                        )}
+                      >
+                        <li className={item.label === "Resources" ? undefined : "sm:col-span-2"}>
                           <NavigationMenuLink href={item.href}>All {item.label}</NavigationMenuLink>
                         </li>
                         {item.children.map((child) => (
-                          <li key={child.href}>
-                            <NavigationMenuLink href={child.href}>{child.label}</NavigationMenuLink>
+                          <li key={child.href + child.label}>
+                            <DesktopNavLink child={child} />
                           </li>
                         ))}
                       </ul>
@@ -83,9 +127,7 @@ export function SiteHeader() {
                         Overview
                       </Link>
                       {item.children.map((child) => (
-                        <Link className="py-1 text-sm text-muted-foreground" href={child.href} key={child.href} onClick={() => setOpen(false)}>
-                          {child.label}
-                        </Link>
+                        <MobileNavLink child={child} key={child.href + child.label} onNavigate={() => setOpen(false)} />
                       ))}
                     </div>
                   </details>

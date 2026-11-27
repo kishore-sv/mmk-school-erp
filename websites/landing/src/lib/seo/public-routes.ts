@@ -28,6 +28,8 @@ const staticPaths = [
   "/terms",
   "/faq",
   "/resources",
+  "/showcase",
+  "/changelog",
 ] as const
 
 const catalogPaths = [

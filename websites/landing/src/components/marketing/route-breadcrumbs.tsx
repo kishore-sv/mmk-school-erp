@@ -32,6 +32,8 @@ const staticCrumbs: Record<string, Crumb[]> = {
   "/terms": [home, { label: "Terms" }],
   "/security": [home, { label: "Security" }],
   "/resources": [home, { label: "Resources" }],
+  "/showcase": [home, { label: "Resources", href: "/resources" }, { label: "Showcase" }],
+  "/changelog": [home, { label: "Resources", href: "/resources" }, { label: "Changelog" }],
   "/book-demo": [home, { label: "Book a demo" }],
   "/mobile-app": [home, { label: "Mobile app" }],
   "/admissions-website": [home, { label: "Admissions website" }],
