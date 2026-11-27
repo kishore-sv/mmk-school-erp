@@ -137,10 +137,6 @@ export function rootLayoutMetadata(): Metadata {
       description: siteConfig.description,
       images: [defaultOgImage.url],
     },
-    icons: {
-      icon: [{ url: siteConfig.logo.appIcon, type: "image/png" }],
-      apple: [{ url: siteConfig.logo.appIcon, type: "image/png" }],
-    },
     manifest: "/manifest.webmanifest",
   }
 }

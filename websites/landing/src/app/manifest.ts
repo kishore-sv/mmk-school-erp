@@ -16,16 +16,21 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["education", "business"],
     icons: [
       {
-        src: siteConfig.logo.appIcon,
+        src: "/icon.png",
         type: "image/png",
         sizes: "512x512",
         purpose: "any",
       },
       {
-        src: siteConfig.logo.appIcon,
+        src: "/apple-icon.png",
         type: "image/png",
-        sizes: "512x512",
-        purpose: "maskable",
+        sizes: "180x180",
+        purpose: "any",
+      },
+      {
+        src: "/favicon.ico",
+        sizes: "48x48",
+        type: "image/x-icon",
       },
     ],
   }

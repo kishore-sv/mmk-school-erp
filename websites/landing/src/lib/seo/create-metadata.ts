@@ -110,10 +110,6 @@ export function rootLayoutMetadata(): Metadata {
       description: seoDefaults.description,
       images: [ogImage],
     },
-    icons: {
-      icon: [{ url: siteConfig.logo.appIcon, type: "image/png" }],
-      apple: [{ url: siteConfig.logo.appIcon, type: "image/png" }],
-    },
     manifest: "/manifest.webmanifest",
     ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   }
