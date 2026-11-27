@@ -65,9 +65,9 @@ export function rootLayoutMetadata(): Metadata {
     title: { default: seoDefaults.title, template: `%s | ${siteConfig.name}` },
     description: seoDefaults.description,
     applicationName: siteConfig.name,
-    authors: [{ name: siteConfig.name, url: siteUrl }],
-    creator: siteConfig.name,
-    publisher: siteConfig.name,
+    authors: [{ name: siteConfig.organizationName, url: siteUrl }],
+    creator: siteConfig.organizationName,
+    publisher: siteConfig.organizationName,
     formatDetection: {
       email: false,
       address: false,
@@ -76,6 +76,14 @@ export function rootLayoutMetadata(): Metadata {
     alternates: {
       canonical: siteUrl,
       languages: { "en-IN": siteUrl },
+      types: {
+        "application/rss+xml": [
+          {
+            title: "MMK School ERP Blog",
+            url: `${siteConfig.blogUrl}/rss.xml`,
+          },
+        ],
+      },
     },
     robots: {
       index: true,

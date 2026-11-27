@@ -14,14 +14,21 @@ export function createMetadata({
   description,
   path,
   noIndex = false,
+  article,
 }: {
   title: string
   description: string
   path: string
   noIndex?: boolean
+  article?: {
+    publishedTime: Date
+    modifiedTime?: Date
+    authors: string[]
+  }
 }): Metadata {
   const url = absoluteUrl(path)
   const robots = noIndex ? { index: false, follow: false } : { index: true, follow: true }
+  const openGraphType = article ? "article" : "website"
 
   return {
     title,
@@ -51,9 +58,25 @@ export function createMetadata({
       url,
       siteName: siteConfig.name,
       locale: "en_IN",
-      type: "article",
+      type: openGraphType,
       images: [defaultOgImage],
+      ...(article
+        ? {
+            publishedTime: article.publishedTime.toISOString(),
+            modifiedTime: (article.modifiedTime ?? article.publishedTime).toISOString(),
+            authors: article.authors,
+            section: "School ERP",
+          }
+        : {}),
     },
+    ...(article
+      ? {
+          authors: article.authors.map((name) => ({
+            name,
+            url: siteConfig.mainSiteUrl,
+          })),
+        }
+      : {}),
     twitter: {
       card: "summary_large_image",
       title,

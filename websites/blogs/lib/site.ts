@@ -1,4 +1,7 @@
 export const CANONICAL_BLOG_URL = "https://blogs.mmkerp.com"
+export const CANONICAL_MAIN_SITE_URL = "https://www.mmkerp.com" as const
+export const MAIN_SITE_ORGANIZATION_ID = `${CANONICAL_MAIN_SITE_URL}/#organization`
+export const MAIN_SITE_WEBSITE_ID = `${CANONICAL_MAIN_SITE_URL}/#website`
 
 export function resolveBlogUrl() {
   const fromEnv = process.env.NEXT_PUBLIC_BLOG_URL?.trim()
@@ -14,7 +17,7 @@ export const siteConfig = {
   shortName: "MMK Blog",
   organizationName: "MMK School ERP",
   productionUrl: CANONICAL_BLOG_URL,
-  mainSiteUrl: "https://mmkerp.com",
+  mainSiteUrl: CANONICAL_MAIN_SITE_URL,
   mainSiteLabel: "mmkerp.com",
   email: "mmkerp@gmail.com",
   youtubechannelUrl:"https://www.youtube.com/@mmktechsolutions",

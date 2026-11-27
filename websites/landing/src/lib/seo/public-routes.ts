@@ -39,11 +39,33 @@ const catalogPaths = [
   ...solutions.map((item) => `/solutions/${item.slug}`),
 ]
 
+const highPriorityPaths = new Set([
+  "",
+  "/platform",
+  "/modules",
+  "/pricing",
+  "/book-demo",
+  "/contact",
+  "/faq",
+  "/about",
+])
+
 export function buildSitemap(): MetadataRoute.Sitemap {
   const paths = [...staticPaths, ...catalogPaths]
+  const lastModified = new Date()
 
   return paths.map((path) => ({
     url: absoluteUrl(path || "/"),
+    lastModified,
+    changeFrequency: (path === "" ? "weekly" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
+    priority:
+      path === ""
+        ? 1
+        : highPriorityPaths.has(path)
+          ? 0.9
+          : path.split("/").filter(Boolean).length >= 2
+            ? 0.7
+            : 0.8,
   }))
 }
 

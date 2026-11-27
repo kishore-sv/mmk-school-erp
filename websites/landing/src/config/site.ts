@@ -5,7 +5,7 @@ export const siteConfig = {
   shortName: "MMK",
   brandSubtitle: "School ERP",
   websiteName: "MMK School ERP",
-  organizationName: "MMK School",
+  organizationName: "MMK School ERP",
   /** Resolved at build/runtime for metadata and links. */
   get url() {
     return resolveSiteUrl()

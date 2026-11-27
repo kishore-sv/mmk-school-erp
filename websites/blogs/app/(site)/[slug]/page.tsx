@@ -2,6 +2,7 @@ import { Feedback } from "@/components/feedback/client"
 import { getMDXComponents } from "@/components/mdx"
 import { onPageFeedbackAction } from "@/lib/actions/feedback"
 import { createMetadata } from "@/lib/seo/create-metadata"
+import { blogPostingJsonLd, JsonLd } from "@/lib/seo/schema"
 import { siteConfig } from "@/lib/site"
 import { source } from "@/lib/source"
 import { InlineTOC } from "fumadocs-ui/components/inline-toc"
@@ -23,8 +24,23 @@ export default async function BlogPostPage(props: PageProps<"/[slug]">) {
 
   const MDX = page.data.body
   const published = page.data.date ?? page.data.lastModified
+  const modified = page.data.lastModified ?? published
+  const author = page.data.author ?? siteConfig.organizationName
 
   return (
+    <>
+      {published ? (
+        <JsonLd
+          data={blogPostingJsonLd({
+            headline: page.data.title,
+            description: page.data.description ?? siteConfig.description,
+            path: page.url,
+            datePublished: published,
+            dateModified: modified,
+            author,
+          })}
+        />
+      ) : null}
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       <Link
         className="text-sm group text-muted-foreground flex items-center transition-colors hover:text-foreground"
@@ -61,6 +77,7 @@ export default async function BlogPostPage(props: PageProps<"/[slug]">) {
       </article>
       <Feedback onSendAction={onPageFeedbackAction} />
     </main>
+    </>
   )
 }
 
@@ -77,9 +94,22 @@ export async function generateMetadata(
   const page = source.getPage([slug])
   if (!page) notFound()
 
+  const published = page.data.date ?? page.data.lastModified
+  const modified = page.data.lastModified ?? published
+  const author = page.data.author ?? siteConfig.organizationName
+
   return createMetadata({
     title: page.data.title,
     description: page.data.description ?? siteConfig.description,
     path: page.url,
+    ...(published
+      ? {
+          article: {
+            publishedTime: published,
+            modifiedTime: modified,
+            authors: [author],
+          },
+        }
+      : {}),
   })
 }

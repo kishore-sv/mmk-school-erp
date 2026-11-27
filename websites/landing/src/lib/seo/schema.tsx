@@ -1,18 +1,31 @@
+import { modules } from "@/data/modules"
 import { siteConfig } from "@/config/site"
 import { absoluteUrl } from "@/lib/seo/site-url"
 
+export const ORGANIZATION_ENTITY_ID = `${siteConfig.productionUrl}/#organization`
+export const WEBSITE_ENTITY_ID = `${siteConfig.productionUrl}/#website`
+export const SOFTWARE_ENTITY_ID = `${siteConfig.productionUrl}/#software`
+
 export function organizationJsonLd() {
-  const logoUrl = absoluteUrl(siteConfig.logo.wordmarkPng)
+  const logoUrl = absoluteUrl(siteConfig.logo.wordmarkPng, siteConfig.productionUrl)
   const sameAs = [siteConfig.social.youtube, siteConfig.social.blog].filter(Boolean)
 
   return {
-    "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": ORGANIZATION_ENTITY_ID,
     name: siteConfig.organizationName,
-    alternateName: siteConfig.name,
-    url: siteConfig.url,
+    alternateName: [siteConfig.name, "MMK ERP", "MMKERP"],
+    url: siteConfig.productionUrl,
     logo: logoUrl,
     email: siteConfig.email,
+    description: siteConfig.description,
+    areaServed: { "@type": "Country", name: siteConfig.country },
+    knowsAbout: [
+      "School management software",
+      "School ERP software",
+      "School administration",
+      "Indian K-12 schools",
+    ],
     sameAs,
     contactPoint: siteConfig.phones.map((telephone) => ({
       "@type": "ContactPoint",
@@ -26,33 +39,46 @@ export function organizationJsonLd() {
 
 export function websiteJsonLd() {
   return {
-    "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": WEBSITE_ENTITY_ID,
     name: siteConfig.websiteName,
-    url: siteConfig.url,
+    alternateName: [siteConfig.name, "mmkerp.com"],
+    url: siteConfig.productionUrl,
     inLanguage: siteConfig.locale,
-    publisher: {
-      "@type": "Organization",
-      name: siteConfig.organizationName,
-      url: siteConfig.url,
-    },
+    description: siteConfig.description,
+    publisher: { "@id": ORGANIZATION_ENTITY_ID },
+    about: { "@id": SOFTWARE_ENTITY_ID },
   }
 }
 
 export function softwareJsonLd() {
   return {
-    "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    "@id": SOFTWARE_ENTITY_ID,
     name: siteConfig.name,
-    applicationCategory: "BusinessApplication",
-    operatingSystem: "Web",
-    url: siteConfig.url,
+    alternateName: ["MMKERP", "MMK ERP"],
+    applicationCategory: "EducationalApplication",
+    applicationSubCategory: "School Management Software",
+    operatingSystem: "Web, Android, iOS",
+    url: siteConfig.productionUrl,
     description: siteConfig.description,
-    publisher: {
-      "@type": "Organization",
-      name: siteConfig.organizationName,
-      url: siteConfig.url,
+    featureList: modules.map((item) => item.title),
+    audience: {
+      "@type": "EducationalAudience",
+      educationalRole: "school administrator",
+      geographicArea: { "@type": "Country", name: siteConfig.country },
     },
+    countriesSupported: "IN",
+    inLanguage: siteConfig.locale,
+    isPartOf: { "@id": WEBSITE_ENTITY_ID },
+    publisher: { "@id": ORGANIZATION_ENTITY_ID },
+  }
+}
+
+export function globalSiteGraphJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [organizationJsonLd(), websiteJsonLd(), softwareJsonLd()],
   }
 }
 

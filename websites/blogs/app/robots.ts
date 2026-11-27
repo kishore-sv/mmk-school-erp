@@ -19,8 +19,22 @@ export default function robots(): MetadataRoute.Robots {
     }
   }
 
+  const searchCrawlers = [
+    "Googlebot",
+    "Google-Extended",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "PerplexityBot",
+    "Applebot-Extended",
+    "anthropic-ai",
+    "ClaudeBot",
+  ] as const
+
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: [
+      { userAgent: "*", allow: "/" },
+      ...searchCrawlers.map((userAgent) => ({ userAgent, allow: "/" as const })),
+    ],
     sitemap,
     host: siteConfig.url,
   }
