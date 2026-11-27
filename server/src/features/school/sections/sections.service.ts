@@ -1,11 +1,11 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, ne } from "drizzle-orm"
 
 import { getDb } from "../../../db"
 import { academicYears, grades, sections } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
-import type { SectionCreate, SectionUpdate } from "./sections.schemas"
+import type { SectionCopyFromYear, SectionCreate, SectionUpdate } from "./sections.schemas"
 
 type Row = typeof sections.$inferSelect
 
@@ -176,6 +176,135 @@ export async function updateSection(
     correlationId: meta.correlationId,
   })
   return toPublic(row)
+}
+
+async function resolvePreviousYearId(schoolId: string, targetYearId: string) {
+  const db = getDb()
+  const all = await db
+    .select({ id: academicYears.id, name: academicYears.name, startDate: academicYears.startDate })
+    .from(academicYears)
+    .where(eq(academicYears.schoolId, schoolId))
+    .orderBy(asc(academicYears.startDate))
+  const index = all.findIndex((row) => row.id === targetYearId)
+  if (index <= 0) {
+    throw new ApiError(400, "VALIDATION_ERROR", "There is no earlier academic year to copy from.")
+  }
+  return all[index - 1]!
+}
+
+export async function copySectionsFromPreviousYear(
+  school: ResolvedSchool,
+  actorId: string,
+  body: SectionCopyFromYear,
+  meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
+) {
+  const db = getDb()
+  const [targetYear] = await db
+    .select()
+    .from(academicYears)
+    .where(and(eq(academicYears.schoolId, school.id), eq(academicYears.id, body.targetAcademicYearId)))
+    .limit(1)
+  if (!targetYear) {
+    throw new ApiError(404, "NOT_FOUND", "The target academic year was not found.")
+  }
+  if (targetYear.status === "archived") {
+    throw new ApiError(400, "VALIDATION_ERROR", "Cannot copy sections into an archived academic year.")
+  }
+
+  let sourceYear: { id: string; name: string }
+  if (body.sourceAcademicYearId) {
+    const [source] = await db
+      .select({ id: academicYears.id, name: academicYears.name })
+      .from(academicYears)
+      .where(and(eq(academicYears.schoolId, school.id), eq(academicYears.id, body.sourceAcademicYearId)))
+      .limit(1)
+    if (!source) {
+      throw new ApiError(404, "NOT_FOUND", "The source academic year was not found.")
+    }
+    if (source.id === targetYear.id) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Source and target academic years must differ.")
+    }
+    sourceYear = source
+  } else {
+    sourceYear = await resolvePreviousYearId(school.id, targetYear.id)
+  }
+
+  const sourceSections = await db
+    .select()
+    .from(sections)
+    .where(
+      and(
+        eq(sections.schoolId, school.id),
+        eq(sections.academicYearId, sourceYear.id),
+        eq(sections.status, "active"),
+      ),
+    )
+
+  if (sourceSections.length === 0) {
+    throw new ApiError(400, "VALIDATION_ERROR", `No sections found in ${sourceYear.name}.`)
+  }
+
+  const existing = await db
+    .select({ gradeId: sections.gradeId, code: sections.code })
+    .from(sections)
+    .where(and(eq(sections.schoolId, school.id), eq(sections.academicYearId, targetYear.id)))
+
+  const existingKeys = new Set(existing.map((row) => `${row.gradeId}:${row.code.toLowerCase()}`))
+
+  let created = 0
+  let skipped = 0
+
+  await db.transaction(async (tx) => {
+    for (const section of sourceSections) {
+      const key = `${section.gradeId}:${section.code.toLowerCase()}`
+      if (existingKeys.has(key)) {
+        skipped += 1
+        continue
+      }
+      const [row] = await tx
+        .insert(sections)
+        .values({
+          schoolId: school.id,
+          academicYearId: targetYear.id,
+          gradeId: section.gradeId,
+          name: section.name,
+          code: section.code,
+          studentCapacity: section.studentCapacity,
+          description: section.description,
+          status: "active",
+        })
+        .returning()
+      if (row) {
+        existingKeys.add(key)
+        created += 1
+      }
+    }
+
+    await insertSchoolAudit(tx as unknown as import("../../../db").Database, {
+      schoolId: school.id,
+      actorAdminId: actorId,
+      action: "school.sections_copied_from_year",
+      entityType: "academic_year",
+      entityId: targetYear.id,
+      afterData: {
+        sourceAcademicYearId: sourceYear.id,
+        sourceYearName: sourceYear.name,
+        created,
+        skipped,
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      correlationId: meta.correlationId,
+    })
+  })
+
+  return {
+    sourceAcademicYearId: sourceYear.id,
+    sourceYearName: sourceYear.name,
+    targetAcademicYearId: targetYear.id,
+    created,
+    skipped,
+  }
 }
 
 export async function deleteSection(

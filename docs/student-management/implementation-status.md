@@ -3,7 +3,8 @@
 ## Scope (this milestone)
 
 - **Implemented:** Student directory (table + grid), Add Student sheet with server drafts, student profile, portal account provisioning foundation, direct admin student creation (no admissions workflow).
-- **Not implemented:** Enrollment management page, admissions portal, student portal login UI, combobox-heavy polish, full automated test matrix from the spec.
+- **Implemented (promotion):** Single Promotion page (`/student-management/promotion`), batch workflow, overview cards, server-side filters, bulk actions, section/roll suggestions, preview, transactional execution, history tab, academic history on student profile.
+- **Not implemented:** Enrollment management page, admissions portal, student portal login UI, examination-linked result column, full integration test matrix for promotion, combobox-heavy polish.
 
 ## Data model
 
@@ -50,11 +51,13 @@ See `student-portal-account-management.md`.
 - `/student-management` → redirects to directory
 - `/student-management/directory`
 - `/student-management/directory/[studentId]`
-- `/student-management/enrollment` - future feature message
+- `/student-management/promotion` - academic year promotion workflow
+- `/student-management/enrollment` - future feature message (unchanged)
 
 ## Tests run
 
 - `bun test src/features/school/students/student-credentials.test.ts` - pass
+- `bun test src/features/school/students/promotion.progression.test.ts` - pass
 
 Integration tests for full create/directory flow: add under `students.test.ts` when CI DB is available.
 

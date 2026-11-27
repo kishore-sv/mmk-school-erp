@@ -16,6 +16,7 @@ import * as sections from "./sections/sections.controller"
 import * as subjects from "./subjects/subjects.controller"
 import * as grading from "./grading/grading.controller"
 import * as studentHandlers from "./students/students.controller"
+import * as promotionHandlers from "./students/promotion.controller"
 import * as departmentHandlers from "./departments/departments.controller"
 import * as teacherHandlers from "./teachers/teachers.controller"
 import * as parentHandlers from "./parents/parents.controller"
@@ -67,6 +68,12 @@ protectedRouter.get("/grades", grades.listGrades)
 protectedRouter.post("/grades", requireSchoolOrigin, requireSchoolCsrf, grades.createGrade)
 protectedRouter.patch("/grades/:id", requireSchoolOrigin, requireSchoolCsrf, grades.updateGrade)
 protectedRouter.get("/sections", sections.listSections)
+protectedRouter.post(
+  "/sections/copy-from-year",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  sections.copySectionsFromYear,
+)
 protectedRouter.post("/sections", requireSchoolOrigin, requireSchoolCsrf, sections.createSection)
 protectedRouter.patch("/sections/:id", requireSchoolOrigin, requireSchoolCsrf, sections.updateSection)
 protectedRouter.delete("/sections/:id", requireSchoolOrigin, requireSchoolCsrf, sections.deleteSection)
@@ -123,6 +130,48 @@ protectedRouter.post(
   requireSchoolOrigin,
   requireSchoolCsrf,
   studentHandlers.resetAccount,
+)
+protectedRouter.post(
+  "/student-promotions/batches",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.createOrOpenBatch,
+)
+protectedRouter.get("/student-promotions/batches/history", promotionHandlers.listHistory)
+protectedRouter.get("/student-promotions/batches/:batchId", promotionHandlers.getBatch)
+protectedRouter.get("/student-promotions/batches/:batchId/overview", promotionHandlers.getOverview)
+protectedRouter.get("/student-promotions/batches/:batchId/students", promotionHandlers.listStudents)
+protectedRouter.patch(
+  "/student-promotions/batches/:batchId/students/bulk",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.bulkPatchStudents,
+)
+protectedRouter.patch(
+  "/student-promotions/batches/:batchId/students/:studentId",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.patchStudent,
+)
+protectedRouter.post(
+  "/student-promotions/batches/:batchId/suggest-sections",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.suggestSections,
+)
+protectedRouter.post(
+  "/student-promotions/batches/:batchId/suggest-roll-numbers",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.suggestRolls,
+)
+protectedRouter.get("/student-promotions/batches/:batchId/preview", promotionHandlers.previewBatch)
+protectedRouter.get("/student-promotions/batches/:batchId/section-stats", promotionHandlers.sectionStats)
+protectedRouter.post(
+  "/student-promotions/batches/:batchId/execute",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.executeBatch,
 )
 protectedRouter.get("/departments", departmentHandlers.listDepartments)
 protectedRouter.post("/departments", requireSchoolOrigin, requireSchoolCsrf, departmentHandlers.createDepartment)

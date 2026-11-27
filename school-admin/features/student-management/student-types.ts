@@ -55,6 +55,17 @@ export type GuardianRow = {
   occupation: string | null
 }
 
+export type AcademicHistoryRow = {
+  academicYearId: string
+  academicYearName: string
+  academicYearStatus: string
+  gradeName: string | null
+  sectionName: string | null
+  rollNumber: string
+  enrollmentStatus: string
+  outcome: string | null
+}
+
 export type StudentDetail = {
   id: string
   studentNumber: string

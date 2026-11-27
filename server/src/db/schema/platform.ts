@@ -848,6 +848,34 @@ export const students = pgTable(
   ],
 )
 
+export const studentYearEndOutcome = pgEnum("student_year_end_outcome", [
+  "promoted",
+  "retained",
+  "completed",
+  "withdrawn",
+])
+
+export const studentPromotionDecision = pgEnum("student_promotion_decision", [
+  "pending",
+  "promoted",
+  "retained",
+  "completed",
+  "leaving_school",
+])
+
+export const studentPromotionItemStatus = pgEnum("student_promotion_item_status", [
+  "pending",
+  "ready",
+  "completed",
+  "skipped",
+])
+
+export const studentPromotionBatchStatus = pgEnum("student_promotion_batch_status", [
+  "preparing",
+  "completed",
+  "failed",
+])
+
 export const studentEnrollments = pgTable(
   "student_enrollments",
   {
@@ -871,6 +899,7 @@ export const studentEnrollments = pgTable(
     enrolledOn: date("enrolled_on").notNull().default(sql`CURRENT_DATE`),
     status: studentEnrollmentStatus("status").notNull().default("active"),
     previousEnrollmentId: uuid("previous_enrollment_id"),
+    yearEndOutcome: studentYearEndOutcome("year_end_outcome"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -999,6 +1028,81 @@ export const studentRegistrationDrafts = pgTable(
       .on(table.schoolId, table.adminAccountId)
       .where(sql`status = 'draft'`),
     index("student_drafts_expires_idx").on(table.expiresAt),
+  ],
+)
+
+export const studentPromotionBatches = pgTable(
+  "student_promotion_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    sourceAcademicYearId: uuid("source_academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "restrict" }),
+    destinationAcademicYearId: uuid("destination_academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "restrict" }),
+    status: studentPromotionBatchStatus("status").notNull().default("preparing"),
+    executeIdempotencyKey: text("execute_idempotency_key"),
+    executedByAdminId: uuid("executed_by_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    executedAt: timestamp("executed_at", { withTimezone: true }),
+    failureMessage: text("failure_message"),
+    totalStudents: integer("total_students").notNull().default(0),
+    countPromoted: integer("count_promoted").notNull().default(0),
+    countRetained: integer("count_retained").notNull().default(0),
+    countCompleted: integer("count_completed").notNull().default(0),
+    countLeaving: integer("count_leaving").notNull().default(0),
+    countPending: integer("count_pending").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_promotion_batches_preparing_pair_key")
+      .on(table.schoolId, table.sourceAcademicYearId, table.destinationAcademicYearId)
+      .where(sql`status = 'preparing'`),
+    uniqueIndex("student_promotion_batches_idempotency_key")
+      .on(table.schoolId, table.executeIdempotencyKey)
+      .where(sql`execute_idempotency_key IS NOT NULL`),
+    index("student_promotion_batches_school_status_idx").on(table.schoolId, table.status, table.executedAt),
+  ],
+)
+
+export const studentPromotionItems = pgTable(
+  "student_promotion_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => studentPromotionBatches.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    sourceEnrollmentId: uuid("source_enrollment_id")
+      .notNull()
+      .references(() => studentEnrollments.id, { onDelete: "restrict" }),
+    decision: studentPromotionDecision("decision").notNull().default("pending"),
+    destinationGradeId: uuid("destination_grade_id").references(() => grades.id, { onDelete: "set null" }),
+    destinationSectionId: uuid("destination_section_id").references(() => sections.id, { onDelete: "set null" }),
+    destinationRollNumber: text("destination_roll_number"),
+    reason: text("reason"),
+    itemStatus: studentPromotionItemStatus("item_status").notNull().default("pending"),
+    validationErrors: jsonb("validation_errors"),
+    destinationEnrollmentId: uuid("destination_enrollment_id").references(() => studentEnrollments.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_promotion_items_batch_student_key").on(table.batchId, table.studentId),
+    index("student_promotion_items_batch_status_idx").on(table.batchId, table.itemStatus, table.decision),
   ],
 )
 
@@ -1140,6 +1244,8 @@ export const platformTables = {
   guardianRelationships,
   studentAccounts,
   studentRegistrationDrafts,
+  studentPromotionBatches,
+  studentPromotionItems,
   storageUploads,
   emailJobs,
   emailJobAttempts,

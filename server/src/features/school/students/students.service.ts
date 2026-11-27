@@ -359,6 +359,46 @@ export async function getStudentDetail(school: ResolvedSchool, id: string, inclu
       ])
     : [null, null, null]
 
+  const historyRows = await db
+    .select({
+      enrollment: studentEnrollments,
+      yearName: academicYears.name,
+      yearStatus: academicYears.status,
+      gradeName: grades.name,
+      sectionName: sections.name,
+    })
+    .from(studentEnrollments)
+    .innerJoin(academicYears, eq(academicYears.id, studentEnrollments.academicYearId))
+    .leftJoin(grades, eq(grades.id, studentEnrollments.gradeId))
+    .leftJoin(sections, eq(sections.id, studentEnrollments.sectionId))
+    .where(and(eq(studentEnrollments.schoolId, school.id), eq(studentEnrollments.studentId, id)))
+    .orderBy(desc(academicYears.startDate), desc(studentEnrollments.createdAt))
+
+  const activeYear = await db
+    .select({ id: academicYears.id })
+    .from(academicYears)
+    .where(and(eq(academicYears.schoolId, school.id), eq(academicYears.status, "active")))
+    .limit(1)
+    .then((r) => r[0]?.id ?? null)
+
+  const academicHistory = historyRows.map((item) => {
+    const outcome =
+      item.enrollment.yearEndOutcome ??
+      (activeYear === item.enrollment.academicYearId && item.enrollment.status === "active"
+        ? "current"
+        : null)
+    return {
+      academicYearId: item.enrollment.academicYearId,
+      academicYearName: item.yearName,
+      academicYearStatus: item.yearStatus,
+      gradeName: item.gradeName,
+      sectionName: item.sectionName,
+      rollNumber: item.enrollment.rollNumber,
+      enrollmentStatus: item.enrollment.status,
+      outcome,
+    }
+  })
+
   return {
   student: {
       ...studentPublic(row, enrollment ?? null),
@@ -406,6 +446,7 @@ export async function getStudentDetail(school: ResolvedSchool, id: string, inclu
           provisionedAt: account.provisionedAt.toISOString(),
         }
       : null,
+    academicHistory,
   }
 }
 

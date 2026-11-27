@@ -57,7 +57,7 @@ export const navigation: NavSection[] = [
       {
         title: "Classes and sections",
         href: "/academic-management/classes",
-        description: "Define grades (classes) and sections for the active academic year.",
+        description: "Define school-wide grades (classes) and year-specific sections; copy sections from the previous year when setting up a new one.",
       },
       {
         title: "Subjects",
@@ -81,6 +81,11 @@ export const navigation: NavSection[] = [
         title: "Student directory",
         href: "/student-management/directory",
         description: "Search and filter enrolled students, add new registrations, and open individual profiles.",
+      },
+      {
+        title: "Promotion",
+        href: "/student-management/promotion",
+        description: "Move students to the next academic year with class, section, and roll number assignments.",
       },
       {
         title: "Enrollment",

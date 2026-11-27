@@ -1,7 +1,12 @@
 import type { RequestHandler } from "express"
 
 import { ApiError } from "../../platform/errors"
-import { sectionCreateSchema, sectionListQuerySchema, sectionUpdateSchema } from "./sections.schemas"
+import {
+  sectionCopyFromYearSchema,
+  sectionCreateSchema,
+  sectionListQuerySchema,
+  sectionUpdateSchema,
+} from "./sections.schemas"
 import * as sections from "./sections.service"
 
 function meta(req: Parameters<RequestHandler>[0]) {
@@ -21,6 +26,20 @@ export const listSections: RequestHandler = async (req, res, next) => {
     res.status(200).json({
       sections: await sections.listSections(req.school, query.academicYearId, query.gradeId),
     })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const copySectionsFromYear: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const body = sectionCopyFromYearSchema.parse(req.body)
+    res.status(200).json(
+      await sections.copySectionsFromPreviousYear(req.school, req.schoolAdmin.id, body, meta(req)),
+    )
   } catch (error) {
     next(error)
   }

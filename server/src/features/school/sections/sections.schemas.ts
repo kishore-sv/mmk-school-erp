@@ -29,5 +29,11 @@ export const sectionListQuerySchema = z.object({
   gradeId: z.string().uuid().optional(),
 })
 
+export const sectionCopyFromYearSchema = z.object({
+  targetAcademicYearId: z.string().uuid(),
+  sourceAcademicYearId: z.string().uuid().optional(),
+})
+
 export type SectionCreate = z.infer<typeof sectionCreateSchema>
+export type SectionCopyFromYear = z.infer<typeof sectionCopyFromYearSchema>
 export type SectionUpdate = z.infer<typeof sectionUpdateSchema>

@@ -12,8 +12,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
+import { IconCopy } from "@tabler/icons-react"
 
-type AcademicYear = { id: string; name: string; code: string; status: string }
+type AcademicYear = { id: string; name: string; code: string; status: string; startDate: string }
 type Grade = {
   id: string
   name: string
@@ -70,8 +71,32 @@ export function ClassesManager() {
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null)
   const [sectionForm, setSectionForm] = useState(emptySection)
   const [removeSectionId, setRemoveSectionId] = useState<string | null>(null)
+  const [selectedYearId, setSelectedYearId] = useState("")
+  const [copyConfirmOpen, setCopyConfirmOpen] = useState(false)
 
-  const activeYear = useMemo(() => years.find((year) => year.status === "active"), [years])
+  const selectedYear = useMemo(
+    () => years.find((year) => year.id === selectedYearId) ?? null,
+    [years, selectedYearId],
+  )
+
+  const manageableYears = useMemo(
+    () => [...years].filter((year) => year.status !== "archived").sort((a, b) => b.startDate.localeCompare(a.startDate)),
+    [years],
+  )
+
+  const previousYear = useMemo(() => {
+    if (!selectedYearId) {
+      return null
+    }
+    const sorted = [...years].sort((a, b) => a.startDate.localeCompare(b.startDate))
+    const index = sorted.findIndex((year) => year.id === selectedYearId)
+    if (index <= 0) {
+      return null
+    }
+    return sorted[index - 1] ?? null
+  }, [years, selectedYearId])
+
+  const canManageSections = selectedYear != null && selectedYear.status !== "archived"
 
   async function loadYearsAndGrades() {
     const [yearsResult, gradesResult] = await Promise.all([
@@ -99,10 +124,13 @@ export function ClassesManager() {
       setYears(yearsResult.academicYears)
       setGrades(gradesResult.grades)
       const active = yearsResult.academicYears.find((year) => year.status === "active")
-      if (active) {
-        await loadSections(active.id)
+      const defaultYear =
+        active ?? yearsResult.academicYears.find((year) => year.status !== "archived") ?? null
+      if (defaultYear) {
+        setSelectedYearId((current) => current || defaultYear.id)
       } else {
         setSections([])
+        setSelectedYearId("")
       }
     } catch (caught) {
       notifyApiFailure(caught, "Classes could not be loaded")
@@ -114,6 +142,22 @@ export function ClassesManager() {
   useEffect(() => {
     void loadAll()
   }, [])
+
+  useEffect(() => {
+    if (!selectedYearId) {
+      return
+    }
+    void (async () => {
+      setLoading(true)
+      try {
+        await loadSections(selectedYearId)
+      } catch (caught) {
+        notifyApiFailure(caught, "Sections could not be loaded")
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [selectedYearId])
 
   function resetGrade() {
     setEditingGradeId(null)
@@ -176,13 +220,13 @@ export function ClassesManager() {
 
   async function saveSection(event: React.FormEvent) {
     event.preventDefault()
-    if (!activeYear) {
+    if (!selectedYear || !canManageSections) {
       return
     }
     setPending(true)
     const capacity = sectionForm.studentCapacity.trim()
     const body = {
-      academicYearId: activeYear.id,
+      academicYearId: selectedYear.id,
       gradeId: sectionForm.gradeId,
       name: sectionForm.name.trim(),
       code: sectionForm.code.trim(),
@@ -204,7 +248,7 @@ export function ClassesManager() {
         notifySuccess("Section created")
       }
       resetSection()
-      await loadSections(activeYear.id)
+      await loadSections(selectedYear.id)
     } catch (caught) {
       notifyApiFailure(caught, editingSectionId ? "Section was not updated" : "Section was not created")
     } finally {
@@ -213,7 +257,7 @@ export function ClassesManager() {
   }
 
   async function confirmRemoveSection() {
-    if (!activeYear || !removeSectionId) {
+    if (!selectedYear || !removeSectionId) {
       return
     }
     const id = removeSectionId
@@ -225,9 +269,39 @@ export function ClassesManager() {
       if (editingSectionId === id) {
         resetSection()
       }
-      await loadSections(activeYear.id)
+      await loadSections(selectedYear.id)
     } catch (caught) {
       notifyApiFailure(caught, "Section was not removed")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function confirmCopySections() {
+    if (!selectedYear) {
+      return
+    }
+    setPending(true)
+    try {
+      const result = await api<{
+        created: number
+        skipped: number
+        sourceYearName: string
+      }>("/sections/copy-from-year", {
+        method: "POST",
+        body: JSON.stringify({
+          targetAcademicYearId: selectedYear.id,
+          sourceAcademicYearId: previousYear?.id,
+        }),
+      })
+      notifySuccess(
+        `Copied ${result.created} section(s) from ${result.sourceYearName}` +
+          (result.skipped > 0 ? ` (${result.skipped} already existed)` : ""),
+      )
+      setCopyConfirmOpen(false)
+      await loadSections(selectedYear.id)
+    } catch (caught) {
+      notifyApiFailure(caught, "Sections could not be copied")
     } finally {
       setPending(false)
     }
@@ -248,23 +322,59 @@ export function ClassesManager() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      {!loading && !activeYear ? (
+      {!loading && manageableYears.length === 0 ? (
         <div className="border-amber-500/40 bg-amber-500/10 rounded-lg border p-4 text-sm">
-          <p className="font-medium">No active academic year</p>
+          <p className="font-medium">No academic years</p>
           <p className="text-muted-foreground mt-1">
-            Sections are created for the active academic year.{" "}
             <Link href="/school-setup/academic-years" className="text-primary underline-offset-4 hover:underline">
-              Activate an academic year
+              Create an academic year
             </Link>{" "}
-            in School setup before adding sections. You can still define grades (classes) below.
+            before adding sections. Grades (classes) are school-wide and can be defined below anytime.
           </p>
         </div>
       ) : null}
-      {activeYear ? (
-        <p className="text-muted-foreground text-sm">
-          Sections apply to <span className="text-foreground font-medium">{activeYear.name}</span> ({activeYear.code}
-          ).
-        </p>
+
+      {manageableYears.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Academic year for sections</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="flex min-w-56 flex-1 flex-col gap-2">
+              <Label htmlFor="section-academic-year">Academic year</Label>
+              <select
+                id="section-academic-year"
+                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                value={selectedYearId}
+                onChange={(event) => {
+                  setSelectedYearId(event.target.value)
+                  resetSection()
+                }}
+              >
+                {manageableYears.map((year) => (
+                  <option key={year.id} value={year.id}>
+                    {year.name} ({year.status})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {selectedYear ? (
+              <p className="text-muted-foreground flex-1 text-sm">
+                Sections below apply to <span className="text-foreground font-medium">{selectedYear.name}</span>.
+                Grades are shared across all years.
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending || !canManageSections || !previousYear}
+              onClick={() => setCopyConfirmOpen(true)}
+            >
+              <IconCopy className="size-4" data-icon="inline-start" />
+              Copy previous year sections
+            </Button>
+          </CardContent>
+        </Card>
       ) : null}
 
       <Card>
@@ -343,7 +453,7 @@ export function ClassesManager() {
                 <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => beginEditGrade(grade)}>
                   Edit grade
                 </Button>
-                {activeYear ? (
+                {canManageSections ? (
                   <Button
                     type="button"
                     size="sm"
@@ -399,7 +509,7 @@ export function ClassesManager() {
         ))}
       </div>
 
-      {activeYear && (sectionForm.gradeId || editingSectionId) ? (
+      {canManageSections && (sectionForm.gradeId || editingSectionId) ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{editingSectionId ? "Edit section" : "Add section"}</CardTitle>
@@ -458,6 +568,25 @@ export function ClassesManager() {
           </CardContent>
         </Card>
       ) : null}
+
+      <ConfirmDialog
+        open={copyConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setCopyConfirmOpen(false)
+          }
+        }}
+        title="Copy sections from previous year?"
+        description={
+          previousYear && selectedYear
+            ? `Copy all active sections from ${previousYear.name} into ${selectedYear.name}. Existing sections with the same grade and code are skipped.`
+            : "Copy sections from the previous academic year."
+        }
+        confirmLabel="Copy sections"
+        destructive={false}
+        pending={pending}
+        onConfirm={confirmCopySections}
+      />
 
       <ConfirmDialog
         open={removeSectionId !== null}

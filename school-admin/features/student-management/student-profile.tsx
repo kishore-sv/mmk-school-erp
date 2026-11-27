@@ -14,7 +14,15 @@ import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconArrowLeft } from "@tabler/icons-react"
 
 import { AddStudentSheet } from "./add-student-sheet"
-import type { GuardianRow, PortalAccount, StudentDetail } from "./student-types"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import type { AcademicHistoryRow, GuardianRow, PortalAccount, StudentDetail } from "./student-types"
 
 function initials(name: string) {
   return name
@@ -54,6 +62,7 @@ export function StudentProfile({ studentId }: { studentId: string }) {
   const [student, setStudent] = useState<StudentDetail | null>(null)
   const [guardians, setGuardians] = useState<GuardianRow[]>([])
   const [portalAccount, setPortalAccount] = useState<PortalAccount | null>(null)
+  const [academicHistory, setAcademicHistory] = useState<AcademicHistoryRow[]>([])
   const [loading, setLoading] = useState(true)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -68,10 +77,12 @@ export function StudentProfile({ studentId }: { studentId: string }) {
         student: StudentDetail
         guardians: GuardianRow[]
         portalAccount: PortalAccount | null
+        academicHistory: AcademicHistoryRow[]
       }>(`/students/${studentId}`)
       setStudent(result.student)
       setGuardians(result.guardians)
       setPortalAccount(result.portalAccount)
+      setAcademicHistory(result.academicHistory ?? [])
     } catch (caught) {
       notifyApiFailure(caught, "Student profile could not be loaded")
     } finally {
@@ -277,6 +288,39 @@ export function StudentProfile({ studentId }: { studentId: string }) {
               </dl>
             </CardContent>
           </Card>
+          {academicHistory.length > 0 ? (
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle className="text-base">Academic history</CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Academic year</TableHead>
+                      <TableHead>Class</TableHead>
+                      <TableHead>Section</TableHead>
+                      <TableHead>Roll no.</TableHead>
+                      <TableHead>Outcome</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {academicHistory.map((row) => (
+                      <TableRow key={row.academicYearId + row.rollNumber}>
+                        <TableCell>{row.academicYearName}</TableCell>
+                        <TableCell>{row.gradeName ?? "-"}</TableCell>
+                        <TableCell>{row.sectionName ?? "-"}</TableCell>
+                        <TableCell>{row.rollNumber}</TableCell>
+                        <TableCell>
+                          <StatusBadge value={row.outcome ?? row.enrollmentStatus} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          ) : null}
         </TabsContent>
 
         <TabsContent value="guardians" className="mt-4">
