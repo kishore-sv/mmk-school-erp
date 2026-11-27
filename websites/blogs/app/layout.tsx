@@ -25,6 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full antialiased", geistSans.variable, geistMono.variable)}
       style={{ colorScheme: "light" }}
     >
+      <head>
+      <meta name="google-site-verification" content="PDY4TJAlgVB6sFspWCp3wrB6MK474PSOvvnznHg7hoc" />
+      </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <RootProvider>{children}</RootProvider>
       </body>

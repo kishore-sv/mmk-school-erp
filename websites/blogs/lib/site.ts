@@ -17,6 +17,7 @@ export const siteConfig = {
   mainSiteUrl: "https://mmkerp.com",
   mainSiteLabel: "mmkerp.com",
   email: "mmkerp@gmail.com",
+  youtubechannelUrl:"https://www.youtube.com/@mmktechsolutions",
   locale: "en-IN",
   get url() {
     return resolveBlogUrl()

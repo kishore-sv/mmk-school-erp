@@ -93,7 +93,7 @@ export function Feedback({
       onOpenChange={(v) => {
         if (!v) setOpinion(null);
       }}
-      className="border-y py-3"
+      className="border-t border-dashed pt-3 mt-4"
     >
       <div className="flex flex-row items-center gap-2">
         <p className="text-sm font-medium pe-2">Was this article helpful?</p>
