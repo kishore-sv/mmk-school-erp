@@ -13,6 +13,7 @@ const entryBase = {
   allDay: z.boolean().optional(),
   startTime: zodTime12hInputOptional(),
   endTime: zodTime12hInputOptional(),
+  timetableResolution: z.enum(["acknowledge"]).optional(),
 }
 
 export const calendarEntryCreateSchema = z
@@ -41,6 +42,7 @@ export const calendarEntryUpdateSchema = z
 
 export const calendarSettingsSchema = z.object({
   useDefaultIndianHolidays: z.boolean(),
+  timetableResolution: z.enum(["acknowledge"]).optional(),
 })
 
 export const calendarDefaultOverrideSchema = z.object({
@@ -50,6 +52,7 @@ export const calendarDefaultOverrideSchema = z.object({
   title: z.string().trim().min(2).max(200).optional(),
   description: z.string().trim().max(2000).optional(),
   overrideDate: isoDate.optional(),
+  timetableResolution: z.enum(["acknowledge"]).optional(),
 })
 
 export const calendarMonthQuerySchema = z.object({

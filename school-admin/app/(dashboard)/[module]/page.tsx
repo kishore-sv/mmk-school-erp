@@ -11,6 +11,10 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
     notFound()
   }
 
+  if (section.href === "/timetable-management") {
+    redirect("/timetable-management")
+  }
+
   if (section.href === "/dashboard") {
     return (
       <ModuleScreen

@@ -8,4 +8,6 @@ The browser calls `/api/v1/school/*` on the school hostname. Next.js rewrites th
 
 School rows stay in the shared PostgreSQL database created by Platform Admin. This milestone does not add a database per school.
 
+UI patterns for School Admin (including section select labels) are documented in [ui-conventions.md](./ui-conventions.md).
+
 Multi-factor authentication is required by the product direction and is **not implemented**. Login does not claim that a second factor was checked.

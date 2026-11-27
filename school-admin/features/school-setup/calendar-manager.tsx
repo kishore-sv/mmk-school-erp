@@ -17,7 +17,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Time12Field } from "@/components/time-12-field"
-import { api } from "@/lib/api"
+import { api, type ApiFailure } from "@/lib/api"
+import { formatApiFailureDescription } from "@/lib/format-api-error"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { defaultTime12h, formatTime12h } from "@/lib/time"
 import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight } from "@tabler/icons-react"
@@ -88,6 +89,11 @@ export function CalendarManager() {
   const [editorKind, setEditorKind] = useState<"holiday" | "event">("holiday")
   const [confirmRemoveEntry, setConfirmRemoveEntry] = useState(false)
   const [confirmHideDefault, setConfirmHideDefault] = useState(false)
+  const [holidayConflict, setHolidayConflict] = useState<{
+    title: string
+    description: string
+    retry: "entry" | "defaults"
+  } | null>(null)
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -149,13 +155,16 @@ export function CalendarManager() {
     setYear(nextYear)
   }
 
-  async function toggleDefaults() {
+  async function toggleDefaults(acknowledgeTimetable = false) {
     const next = !settings.useDefaultIndianHolidays
     setPending(true)
     try {
       const result = await api<{ settings: CalendarSettings }>("/calendar/settings", {
         method: "PATCH",
-        body: JSON.stringify({ useDefaultIndianHolidays: next }),
+        body: JSON.stringify({
+          useDefaultIndianHolidays: next,
+          timetableResolution: acknowledgeTimetable ? "acknowledge" : undefined,
+        }),
       })
       setSettings(result.settings)
       notifySuccess(
@@ -164,8 +173,18 @@ export function CalendarManager() {
           ? "National holidays appear automatically. You can still edit or hide individual dates."
           : "Only your custom holidays and events will appear on the calendar.",
       )
+      setHolidayConflict(null)
       await load()
     } catch (caught) {
+      const failure = caught as ApiFailure
+      if (failure.code === "HOLIDAY_TIMETABLE_CONFLICT") {
+        setHolidayConflict({
+          title: failure.message ?? "National holidays overlap with scheduled classes.",
+          description: formatApiFailureDescription(caught),
+          retry: "defaults",
+        })
+        return
+      }
       notifyApiFailure(caught, "Calendar settings were not updated")
     } finally {
       setPending(false)
@@ -210,7 +229,7 @@ export function CalendarManager() {
     setEditorOpen(true)
   }
 
-  async function saveEntry() {
+  async function saveEntry(acknowledgeTimetable = false) {
     setPending(true)
     const payload = {
       kind: editorKind,
@@ -221,6 +240,7 @@ export function CalendarManager() {
       allDay: form.allDay,
       startTime: form.allDay ? undefined : form.startTime,
       endTime: form.allDay ? undefined : form.endTime,
+      timetableResolution: acknowledgeTimetable ? ("acknowledge" as const) : undefined,
     }
     try {
       if (selected?.source === "default_indian" && selected.defaultKey) {
@@ -233,6 +253,7 @@ export function CalendarManager() {
             description: payload.description,
             overrideDate: payload.startDate,
             hidden: form.hidden,
+            timetableResolution: payload.timetableResolution,
           }),
         })
         notifySuccess(form.hidden ? "Default holiday hidden" : "Default holiday updated")
@@ -245,8 +266,18 @@ export function CalendarManager() {
       }
       setEditorOpen(false)
       setSelected(null)
+      setHolidayConflict(null)
       await load()
     } catch (caught) {
+      const failure = caught as ApiFailure
+      if (failure.code === "HOLIDAY_TIMETABLE_CONFLICT") {
+        setHolidayConflict({
+          title: failure.message ?? "Classes are already scheduled on this holiday.",
+          description: formatApiFailureDescription(caught),
+          retry: "entry",
+        })
+        return
+      }
       notifyApiFailure(caught, "Calendar entry was not saved")
     } finally {
       setPending(false)
@@ -530,6 +561,30 @@ export function CalendarManager() {
         confirmLabel="Hide holiday"
         pending={pending}
         onConfirm={hideDefault}
+      />
+
+      <ConfirmDialog
+        open={holidayConflict !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setHolidayConflict(null)
+          }
+        }}
+        title={holidayConflict?.title ?? "Holiday affects the timetable"}
+        description={
+          holidayConflict?.description ??
+          "Classes are already scheduled on this date. The timetable will show a full-day holiday and keep those classes on record."
+        }
+        confirmLabel="Keep holiday and acknowledge classes"
+        destructive={false}
+        pending={pending}
+        onConfirm={() => {
+          if (holidayConflict?.retry === "defaults") {
+            void toggleDefaults(true)
+          } else {
+            void saveEntry(true)
+          }
+        }}
       />
     </div>
   )

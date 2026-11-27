@@ -23,10 +23,21 @@ The sidebar has 17 top-level modules. Modules with sub-pages **do not** have a s
 | `/teacher-management/departments` | Departments list and management |
 | `/parent-management/directory` | Parent directory, Add Parent sheet, parent profile |
 
+**Timetable management:**
+
+| Route | Purpose |
+| --- | --- |
+| `/timetable-management/rooms` | Classrooms list and management |
+| `/timetable-management` | Tabs: by section, by teacher, periods (`?tab=section\|teacher\|periods`) |
+
+Legacy paths such as `/timetable-management/periods` redirect to the tab query on the main timetable page.
+
+See `docs/timetable-management/overview.md`.
+
 **Placeholder modules** (shell copy on leaf pages until APIs exist):
 
 - `/admission-management/*`
-- `/timetable-management/*`, `/attendance-management/*`, `/examination-assessment/*`, `/learning-classroom/*`
+- `/attendance-management/*`, `/examination-assessment/*`, `/learning-classroom/*`
 - `/fee-management/*`, `/transport-management/*`, `/calendar-events/*`
 - `/notifications-communication/*`, `/reports-analytics/*`, `/settings-permissions/*`
 

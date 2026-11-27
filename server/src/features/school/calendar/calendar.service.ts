@@ -1,8 +1,10 @@
 import { and, eq, gte, lte } from "drizzle-orm"
 
 import { formatTime12h } from "../../../lib/time-12h"
+import { eachDate } from "../../../lib/school-dates"
 import { getDb } from "../../../db"
 import {
+  academicYears,
   schoolCalendarDefaultOverrides,
   schoolCalendarEntries,
   schoolCalendarSettings,
@@ -11,6 +13,10 @@ import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
 import { listIndianHolidaysForYear } from "./indian-national-holidays"
+import {
+  assertHolidayTimetableAcknowledgement,
+  recordHolidayAcknowledgement,
+} from "../timetable/holiday-impact"
 import type {
   CalendarDefaultOverride,
   CalendarEntryCreate,
@@ -98,6 +104,37 @@ export async function updateCalendarSettings(
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
 ) {
   const before = await getCalendarSettings(school)
+  if (body.useDefaultIndianHolidays) {
+    const years = await getDb()
+      .select({ startDate: academicYears.startDate, endDate: academicYears.endDate })
+      .from(academicYears)
+      .where(eq(academicYears.schoolId, school.id))
+    if (years.length > 0) {
+      const start = years.reduce((min, year) => (year.startDate < min ? year.startDate : min), years[0]!.startDate)
+      const end = years.reduce((max, year) => (year.endDate > max ? year.endDate : max), years[0]!.endDate)
+      const dates: string[] = []
+      const firstYear = Number(start.slice(0, 4))
+      const lastYear = Number(end.slice(0, 4))
+      for (let year = firstYear; year <= lastYear; year += 1) {
+        for (const holiday of listIndianHolidaysForYear(year)) {
+          if (holiday.date >= start && holiday.date <= end) {
+            dates.push(holiday.date)
+          }
+        }
+      }
+      const impact = await assertHolidayTimetableAcknowledgement(
+        school.id,
+        dates,
+        body.timetableResolution === "acknowledge",
+      )
+      await recordHolidayAcknowledgement(school.id, actorId, {
+        defaultKey: "indian-defaults",
+        startDate: start,
+        endDate: end,
+        affectedCount: impact.affectedCount,
+      })
+    }
+  }
   const db = getDb()
   await ensureSettings(school.id)
   const [row] = await db
@@ -229,6 +266,14 @@ export async function createCalendarEntry(
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
 ) {
   const allDay = body.allDay ?? true
+  let impact = { affectedCount: 0 }
+  if (body.kind === "holiday") {
+    impact = await assertHolidayTimetableAcknowledgement(
+      school.id,
+      eachDate(body.startDate, body.endDate),
+      body.timetableResolution === "acknowledge",
+    )
+  }
   const db = getDb()
   const [row] = await db
     .insert(schoolCalendarEntries)
@@ -258,6 +303,12 @@ export async function createCalendarEntry(
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
+  await recordHolidayAcknowledgement(school.id, actorId, {
+    calendarEntryId: row.id,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    affectedCount: impact.affectedCount,
+  })
   return toCustomPublic(row)
 }
 
@@ -283,6 +334,14 @@ export async function updateCalendarEntry(
   if (next.startDate > next.endDate) {
     throw new ApiError(400, "VALIDATION_ERROR", "End date must be on or after start date.")
   }
+  let impact = { affectedCount: 0 }
+  if (next.kind === "holiday") {
+    impact = await assertHolidayTimetableAcknowledgement(
+      school.id,
+      eachDate(next.startDate, next.endDate),
+      body.timetableResolution === "acknowledge",
+    )
+  }
   const db = getDb()
   const [row] = await db
     .update(schoolCalendarEntries)
@@ -304,6 +363,12 @@ export async function updateCalendarEntry(
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
+  await recordHolidayAcknowledgement(school.id, actorId, {
+    calendarEntryId: row.id,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    affectedCount: impact.affectedCount,
+  })
   return toCustomPublic(row)
 }
 
@@ -312,8 +377,22 @@ export async function deleteCalendarEntry(
   actorId: string,
   id: string,
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
+  options?: { confirmRestore?: boolean },
 ) {
   const current = await getCustomEntry(school.id, id)
+  if (current.kind === "holiday") {
+    const { datesForCalendarRange, holidayRemovalImpact } = await import("../timetable/holiday-impact")
+    const dates = datesForCalendarRange(current.startDate, current.endDate)
+    const impact = await holidayRemovalImpact(school.id, dates)
+    if (impact.affectedCount > 0 && !options?.confirmRestore) {
+      throw new ApiError(
+        409,
+        "HOLIDAY_REMOVE_CONFLICT",
+        `Removing this holiday would restore ${impact.affectedCount} scheduling conflict${impact.affectedCount === 1 ? "" : "s"}. Review the timetable and confirm to delete the holiday.`,
+        impact.entries,
+      )
+    }
+  }
   await getDb()
     .delete(schoolCalendarEntries)
     .where(and(eq(schoolCalendarEntries.id, id), eq(schoolCalendarEntries.schoolId, school.id)))
@@ -336,8 +415,8 @@ export async function upsertDefaultOverride(
   body: CalendarDefaultOverride,
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
 ) {
-  const known = listIndianHolidaysForYear(body.calendarYear).some((row) => row.key === body.defaultKey)
-  if (!known) {
+  const knownHoliday = listIndianHolidaysForYear(body.calendarYear).find((row) => row.key === body.defaultKey)
+  if (!knownHoliday) {
     throw new ApiError(404, "NOT_FOUND", "That default holiday is not defined for this year.")
   }
   const db = getDb()
@@ -358,6 +437,20 @@ export async function upsertDefaultOverride(
     description:
       body.description !== undefined ? body.description?.trim() || null : (existing?.description ?? null),
     overrideDate: body.overrideDate !== undefined ? body.overrideDate ?? null : (existing?.overrideDate ?? null),
+  }
+  const holidayDate = merged.overrideDate ?? knownHoliday.date
+  if (!merged.hidden) {
+    const impact = await assertHolidayTimetableAcknowledgement(
+      school.id,
+      [holidayDate],
+      body.timetableResolution === "acknowledge",
+    )
+    await recordHolidayAcknowledgement(school.id, actorId, {
+      defaultKey: body.defaultKey,
+      startDate: holidayDate,
+      endDate: holidayDate,
+      affectedCount: impact.affectedCount,
+    })
   }
   let rowId: string
   if (existing) {

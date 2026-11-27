@@ -112,6 +112,21 @@ export type SectionAssignmentInput = {
   sectionId: string
 }
 
+export type ClassTeacherAssignment = {
+  id: string
+  academicYearId: string
+  gradeId: string
+  sectionId: string
+  status: string
+  createdAt: string
+}
+
+export type ClassTeacherAssignmentInput = {
+  academicYearId: string
+  gradeId: string
+  sectionId: string
+}
+
 export type TeacherDraftPayload = Record<string, unknown>
 
 export type { PortalAccount }

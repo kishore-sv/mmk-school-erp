@@ -136,8 +136,16 @@ export const navigation: NavSection[] = [
     icon: IconClock,
     description: "Class, section, and teacher timetables built from shifts, periods, and rooms.",
     items: [
-      { title: "Timetables", href: "/timetable-management/timetables", description: "Timetable drafts and publication will be managed here." },
-      { title: "Rooms", href: "/timetable-management/rooms", description: "Classrooms and period structure will be managed here." },
+      {
+        title: "Rooms",
+        href: "/timetable-management/rooms",
+        description: "Classrooms used when scheduling periods on the timetable.",
+      },
+      {
+        title: "Timetable",
+        href: "/timetable-management",
+        description: "Weekly section and teacher timetables, periods, and bell schedule - use tabs to switch views.",
+      },
     ],
   },
   {

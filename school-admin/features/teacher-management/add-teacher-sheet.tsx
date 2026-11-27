@@ -22,6 +22,8 @@ import { IconPlus, IconTrash } from "@tabler/icons-react"
 import type { AcademicYear, Grade, Section } from "../student-management/student-types"
 import { sectionSelectLabel } from "../student-management/student-types"
 import type {
+  ClassTeacherAssignment,
+  ClassTeacherAssignmentInput,
   Department,
   SectionAssignmentInput,
   SubjectAssignmentInput,
@@ -76,6 +78,7 @@ type TeacherForm = {
   internalNotes: string
   subjectAssignments: SubjectAssignmentInput[]
   sectionAssignments: SectionAssignmentInput[]
+  classTeacherAssignments: ClassTeacherAssignmentInput[]
   enablePortalAccount: boolean
   photoUploadId: string | null
   photoPreviewUrl: string | null
@@ -90,6 +93,12 @@ const emptyAssignment = (): SubjectAssignmentInput => ({
 })
 
 const emptySectionAssignment = (): SectionAssignmentInput => ({
+  academicYearId: "",
+  gradeId: "",
+  sectionId: "",
+})
+
+const emptyClassTeacherAssignment = (): ClassTeacherAssignmentInput => ({
   academicYearId: "",
   gradeId: "",
   sectionId: "",
@@ -129,6 +138,7 @@ const emptyForm = (country = "India"): TeacherForm => ({
   internalNotes: "",
   subjectAssignments: [],
   sectionAssignments: [],
+  classTeacherAssignments: [],
   enablePortalAccount: true,
   photoUploadId: null,
   photoPreviewUrl: null,
@@ -141,6 +151,9 @@ function formFromDraft(payload: TeacherDraftPayload, defaults: TeacherForm): Tea
   const sectionAssignments = Array.isArray(payload.sectionAssignments)
     ? (payload.sectionAssignments as SectionAssignmentInput[])
     : defaults.sectionAssignments
+  const classTeacherAssignments = Array.isArray(payload.classTeacherAssignments)
+    ? (payload.classTeacherAssignments as ClassTeacherAssignmentInput[])
+    : defaults.classTeacherAssignments
   return {
     ...defaults,
     employeeId: (payload.employeeId as string) ?? defaults.employeeId,
@@ -178,6 +191,7 @@ function formFromDraft(payload: TeacherDraftPayload, defaults: TeacherForm): Tea
     internalNotes: (payload.internalNotes as string) ?? defaults.internalNotes,
     subjectAssignments,
     sectionAssignments,
+    classTeacherAssignments,
     enablePortalAccount: (payload.enablePortalAccount as boolean) ?? defaults.enablePortalAccount,
     photoUploadId: (payload.photoUploadId as string) ?? defaults.photoUploadId,
     photoPreviewUrl: defaults.photoPreviewUrl,
@@ -197,6 +211,9 @@ function formToDraftPayload(form: TeacherForm): TeacherDraftPayload {
     photoUploadId: rest.photoUploadId ?? undefined,
     subjectAssignments: form.subjectAssignments.filter((a) => a.academicYearId && a.subjectId),
     sectionAssignments: form.sectionAssignments.filter((a) => a.academicYearId && a.gradeId && a.sectionId),
+    classTeacherAssignments: form.classTeacherAssignments.filter(
+      (a) => a.academicYearId && a.gradeId && a.sectionId,
+    ),
   }
 }
 
@@ -245,6 +262,9 @@ function formToCreateBody(form: TeacherForm, draftId: string | null) {
         isPrimary: a.isPrimary,
       })),
     sectionAssignments: form.sectionAssignments.filter((a) => a.academicYearId && a.gradeId && a.sectionId),
+    classTeacherAssignments: form.classTeacherAssignments.filter(
+      (a) => a.academicYearId && a.gradeId && a.sectionId,
+    ),
     enablePortalAccount: form.enablePortalAccount,
     draftId: draftId ?? undefined,
     clientSubmitKey: crypto.randomUUID(),
@@ -264,6 +284,7 @@ function formFromTeacher(
   teacher: TeacherDetail,
   subjectAssignments: SubjectAssignment[],
   sectionAssignments: SectionAssignment[],
+  classTeacherAssignments: ClassTeacherAssignment[],
   defaults: TeacherForm,
 ): TeacherForm {
   return {
@@ -315,6 +336,22 @@ function formFromTeacher(
         gradeId: a.gradeId,
         sectionId: a.sectionId,
       })),
+    classTeacherAssignments:
+      classTeacherAssignments.length > 0
+        ? classTeacherAssignments
+            .filter((a) => a.status === "active")
+            .map((a) => ({
+              academicYearId: a.academicYearId,
+              gradeId: a.gradeId,
+              sectionId: a.sectionId,
+            }))
+        : sectionAssignments
+            .filter((a) => a.status === "active")
+            .map((a) => ({
+              academicYearId: a.academicYearId,
+              gradeId: a.gradeId,
+              sectionId: a.sectionId,
+            })),
     enablePortalAccount: false,
     photoUploadId: null,
     photoPreviewUrl: teacher.photoUrl,
@@ -401,6 +438,7 @@ export function AddTeacherSheet({
             teacher: TeacherDetail
             subjectAssignments: SubjectAssignment[]
             sectionAssignments: SectionAssignment[]
+            classTeacherAssignments: ClassTeacherAssignment[]
           }>(`/teachers/${teacherId}`)
           if (cancelled) return
           skipAutosave.current = true
@@ -410,6 +448,7 @@ export function AddTeacherSheet({
               detail.teacher,
               detail.subjectAssignments,
               detail.sectionAssignments,
+              detail.classTeacherAssignments ?? [],
               emptyForm(),
             ),
           )
@@ -433,14 +472,18 @@ export function AddTeacherSheet({
   }, [open, isEdit, loadDraft, loadLookups, teacherId])
 
   useEffect(() => {
-    const yearId = form.subjectAssignments[0]?.academicYearId || form.sectionAssignments[0]?.academicYearId || activeYear?.id
+    const yearId =
+      form.subjectAssignments[0]?.academicYearId ||
+      form.classTeacherAssignments[0]?.academicYearId ||
+      form.sectionAssignments[0]?.academicYearId ||
+      activeYear?.id
     if (!open || !yearId) {
       return
     }
     void api<{ sections: Section[] }>(`/sections?academicYearId=${encodeURIComponent(yearId)}`)
       .then((result) => setSections(result.sections))
       .catch(() => undefined)
-  }, [open, activeYear?.id, form.subjectAssignments, form.sectionAssignments])
+  }, [open, activeYear?.id, form.subjectAssignments, form.sectionAssignments, form.classTeacherAssignments])
 
   useEffect(() => {
     if (!open || isEdit || !draftId || skipAutosave.current) {
@@ -687,7 +730,13 @@ export function AddTeacherSheet({
 
                 <FieldSet>
                   <FieldLegend variant="legend">Academic assignments (optional)</FieldLegend>
-                  <p className="text-sm text-muted-foreground">Subject and homeroom assignments can also be adjusted later on the profile.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Assign subjects this teacher teaches, sections they are linked to, and class-teacher roles for parent
+                    portal contact. You can add more than one class teacher to the same section.
+                  </p>
+                  <FieldLegend variant="label" className="mt-2">
+                    Subject teaching
+                  </FieldLegend>
                   {form.subjectAssignments.map((row, index) => (
                     <AssignmentRow key={`subject-${index}`} title={`Subject assignment ${index + 1}`}>
                       <SelectField
@@ -774,12 +823,15 @@ export function AddTeacherSheet({
                     <IconPlus data-icon="inline-start" />
                     Add subject assignment
                   </Button>
-                </FieldSet>
 
-                <FieldSet>
-                  <FieldLegend variant="legend">Section assignments (optional)</FieldLegend>
+                  <FieldLegend variant="label" className="mt-6">
+                    Section link
+                  </FieldLegend>
+                  <FieldDescription>
+                    Associate this teacher with a grade and section (for example timetable or attendance context).
+                  </FieldDescription>
                   {form.sectionAssignments.map((row, index) => (
-                    <AssignmentRow key={`section-${index}`} title={`Section assignment ${index + 1}`}>
+                    <AssignmentRow key={`section-${index}`} title={`Section link ${index + 1}`}>
                       <SelectField
                         label="Academic year"
                         value={row.academicYearId}
@@ -838,7 +890,84 @@ export function AddTeacherSheet({
                     }
                   >
                     <IconPlus data-icon="inline-start" />
-                    Add section assignment
+                    Add section link
+                  </Button>
+
+                  <FieldLegend variant="label" className="mt-6">
+                    Class teacher
+                  </FieldLegend>
+                  <FieldDescription>
+                    Mark sections where this teacher is a class teacher. Parents will be able to reach class teachers
+                    from the parent portal (coming later). Multiple teachers can be class teachers for one section.
+                  </FieldDescription>
+                  {form.classTeacherAssignments.map((row, index) => (
+                    <AssignmentRow key={`class-teacher-${index}`} title={`Class teacher ${index + 1}`}>
+                      <SelectField
+                        label="Academic year"
+                        value={row.academicYearId}
+                        onChange={(v) => {
+                          const next = [...form.classTeacherAssignments]
+                          next[index] = { ...row, academicYearId: v }
+                          patch("classTeacherAssignments", next)
+                        }}
+                        options={{ "": "Select year", ...Object.fromEntries(years.map((y) => [y.id, y.name])) }}
+                      />
+                      <SelectField
+                        label="Grade"
+                        value={row.gradeId}
+                        onChange={(v) => {
+                          const next = [...form.classTeacherAssignments]
+                          next[index] = { ...row, gradeId: v, sectionId: "" }
+                          patch("classTeacherAssignments", next)
+                        }}
+                        options={{ "": "Select grade", ...Object.fromEntries(grades.map((g) => [g.id, g.name])) }}
+                      />
+                      <SelectField
+                        label="Section"
+                        value={row.sectionId}
+                        onChange={(v) => {
+                          const next = [...form.classTeacherAssignments]
+                          next[index] = { ...row, sectionId: v }
+                          patch("classTeacherAssignments", next)
+                        }}
+                        options={{
+                          "": "Select section",
+                          ...Object.fromEntries(
+                            sections
+                              .filter((s) => s.gradeId === row.gradeId)
+                              .map((s) => [s.id, sectionSelectLabel(s, grades)]),
+                          ),
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          patch(
+                            "classTeacherAssignments",
+                            form.classTeacherAssignments.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        <IconTrash className="size-4" />
+                        Remove
+                      </Button>
+                    </AssignmentRow>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      patch("classTeacherAssignments", [
+                        ...form.classTeacherAssignments,
+                        { ...emptyClassTeacherAssignment(), academicYearId: activeYear?.id ?? "" },
+                      ])
+                    }
+                  >
+                    <IconPlus data-icon="inline-start" />
+                    Add class teacher role
                   </Button>
                 </FieldSet>
 

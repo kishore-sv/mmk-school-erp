@@ -18,6 +18,7 @@ import type { AcademicYear, Grade, Section } from "../student-management/student
 import { sectionSelectLabel } from "../student-management/student-types"
 import { AddTeacherSheet } from "./add-teacher-sheet"
 import type {
+  ClassTeacherAssignment,
   PortalAccount,
   SectionAssignment,
   SubjectAssignment,
@@ -49,6 +50,7 @@ export function TeacherProfile({ teacherId }: { teacherId: string }) {
   const [teacher, setTeacher] = useState<TeacherDetail | null>(null)
   const [subjectAssignments, setSubjectAssignments] = useState<SubjectAssignment[]>([])
   const [sectionAssignments, setSectionAssignments] = useState<SectionAssignment[]>([])
+  const [classTeacherAssignments, setClassTeacherAssignments] = useState<ClassTeacherAssignment[]>([])
   const [portalAccount, setPortalAccount] = useState<PortalAccount | null>(null)
   const [years, setYears] = useState<AcademicYear[]>([])
   const [grades, setGrades] = useState<Grade[]>([])
@@ -74,6 +76,7 @@ export function TeacherProfile({ teacherId }: { teacherId: string }) {
           teacher: TeacherDetail
           subjectAssignments: SubjectAssignment[]
           sectionAssignments: SectionAssignment[]
+          classTeacherAssignments: ClassTeacherAssignment[]
           portalAccount: PortalAccount | null
         }>(`/teachers/${teacherId}`),
         api<{ academicYears: AcademicYear[] }>("/academic-years"),
@@ -83,6 +86,7 @@ export function TeacherProfile({ teacherId }: { teacherId: string }) {
       setTeacher(detail.teacher)
       setSubjectAssignments(detail.subjectAssignments)
       setSectionAssignments(detail.sectionAssignments)
+      setClassTeacherAssignments(detail.classTeacherAssignments ?? [])
       setPortalAccount(detail.portalAccount)
       setYears(yearsResult.academicYears)
       setGrades(gradesResult.grades)
@@ -90,6 +94,7 @@ export function TeacherProfile({ teacherId }: { teacherId: string }) {
       const yearIds = new Set([
         ...detail.subjectAssignments.map((a) => a.academicYearId),
         ...detail.sectionAssignments.map((a) => a.academicYearId),
+        ...(detail.classTeacherAssignments ?? []).map((a) => a.academicYearId),
       ])
       const sectionLists = await Promise.all(
         [...yearIds].map((yearId) =>
@@ -338,23 +343,44 @@ export function TeacherProfile({ teacherId }: { teacherId: string }) {
           </Card>
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Section assignments</CardTitle>
+              <CardTitle className="text-base">Section links</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {sectionAssignments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No section assignments recorded.</p>
+              {sectionAssignments.filter((r) => r.status === "active").length === 0 ? (
+                <p className="text-sm text-muted-foreground">No section links recorded.</p>
               ) : (
-                sectionAssignments.map((row) => (
-                  <div key={row.id} className="rounded-md border p-3 text-sm">
-                    <p className="font-medium">
-                      {yearMap.get(row.academicYearId) ?? "Year"} · {gradeMap.get(row.gradeId) ?? "Grade"} ·{" "}
-                      {sectionMap.get(row.sectionId) ?? "Section"}
-                    </p>
-                    <p className="text-muted-foreground">
-                      Status: <StatusBadge value={row.status} />
-                    </p>
-                  </div>
-                ))
+                sectionAssignments
+                  .filter((r) => r.status === "active")
+                  .map((row) => (
+                    <div key={row.id} className="rounded-md border p-3 text-sm">
+                      <p className="font-medium">
+                        {yearMap.get(row.academicYearId) ?? "Year"} · {gradeMap.get(row.gradeId) ?? "Grade"} ·{" "}
+                        {sectionMap.get(row.sectionId) ?? "Section"}
+                      </p>
+                    </div>
+                  ))
+              )}
+            </CardContent>
+          </Card>
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Class teacher</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {classTeacherAssignments.filter((r) => r.status === "active").length === 0 ? (
+                <p className="text-sm text-muted-foreground">No class teacher roles recorded.</p>
+              ) : (
+                classTeacherAssignments
+                  .filter((r) => r.status === "active")
+                  .map((row) => (
+                    <div key={row.id} className="rounded-md border p-3 text-sm">
+                      <p className="font-medium">
+                        {yearMap.get(row.academicYearId) ?? "Year"} · {gradeMap.get(row.gradeId) ?? "Grade"} ·{" "}
+                        {sectionMap.get(row.sectionId) ?? "Section"}
+                      </p>
+                      <p className="text-muted-foreground">Class teacher for this section</p>
+                    </div>
+                  ))
               )}
             </CardContent>
           </Card>

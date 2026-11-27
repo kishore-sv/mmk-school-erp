@@ -96,7 +96,8 @@ export const deleteCalendarEntry: RequestHandler = async (req, res, next) => {
     if (!id) {
       throw new ApiError(400, "VALIDATION_ERROR", "The entry id is required.")
     }
-    await calendar.deleteCalendarEntry(req.school, req.schoolAdmin.id, id, meta(req))
+    const confirmRestore = [req.query.confirmRestore].flat()[0] === "true"
+    await calendar.deleteCalendarEntry(req.school, req.schoolAdmin.id, id, meta(req), { confirmRestore })
     res.status(204).end()
   } catch (error) {
     next(error)

@@ -31,6 +31,12 @@ const sectionAssignmentInput = z.object({
   sectionId: z.string().uuid(),
 })
 
+const classTeacherAssignmentInput = z.object({
+  academicYearId: z.string().uuid(),
+  gradeId: z.string().uuid(),
+  sectionId: z.string().uuid(),
+})
+
 const teacherCoreFields = {
   employeeId: z.string().trim().min(1).max(64).optional(),
   firstName: z.string().trim().min(1).max(80),
@@ -66,6 +72,7 @@ const teacherCoreFields = {
   internalNotes: z.string().trim().max(4000).optional(),
   subjectAssignments: z.array(subjectAssignmentInput).optional(),
   sectionAssignments: z.array(sectionAssignmentInput).optional(),
+  classTeacherAssignments: z.array(classTeacherAssignmentInput).optional(),
   enablePortalAccount: z.boolean().optional(),
   draftId: z.string().uuid().optional(),
   clientSubmitKey: z.string().trim().min(8).max(128).optional(),
@@ -109,6 +116,7 @@ export const teacherUpdateSchema = z.object({
   status: z.enum(["active", "inactive", "archived"]).optional(),
   subjectAssignments: z.array(subjectAssignmentInput).optional(),
   sectionAssignments: z.array(sectionAssignmentInput).optional(),
+  classTeacherAssignments: z.array(classTeacherAssignmentInput).optional(),
 })
 
 export const teacherDirectoryQuerySchema = z.object({
@@ -158,6 +166,7 @@ const teacherDraftFields = {
   internalNotes: teacherCoreFields.internalNotes,
   subjectAssignments: z.array(subjectAssignmentInput).optional(),
   sectionAssignments: z.array(sectionAssignmentInput).optional(),
+  classTeacherAssignments: z.array(classTeacherAssignmentInput).optional(),
   enablePortalAccount: teacherCoreFields.enablePortalAccount,
   draftId: teacherCoreFields.draftId,
   clientSubmitKey: teacherCoreFields.clientSubmitKey,
@@ -175,3 +184,4 @@ export type TeacherDirectoryQuery = z.infer<typeof teacherDirectoryQuerySchema>
 export type TeacherDraftPayload = z.infer<typeof teacherDraftPayloadSchema>
 export type SubjectAssignmentInput = z.infer<typeof subjectAssignmentInput>
 export type SectionAssignmentInput = z.infer<typeof sectionAssignmentInput>
+export type ClassTeacherAssignmentInput = z.infer<typeof classTeacherAssignmentInput>

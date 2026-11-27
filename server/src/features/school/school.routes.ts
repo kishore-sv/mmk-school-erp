@@ -19,6 +19,7 @@ import * as studentHandlers from "./students/students.controller"
 import * as departmentHandlers from "./departments/departments.controller"
 import * as teacherHandlers from "./teachers/teachers.controller"
 import * as parentHandlers from "./parents/parents.controller"
+import * as timetable from "./timetable/timetable.controller"
 
 export const schoolRouter = Router()
 
@@ -270,6 +271,33 @@ protectedRouter.post(
   requireSchoolCsrf,
   parentHandlers.resetAccount,
 )
+
+const timetableWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
+protectedRouter.get("/timetable/options", timetable.options)
+protectedRouter.get("/timetable/effective", timetable.effective)
+protectedRouter.get("/timetable/holiday-impact", timetable.holidayImpact)
+protectedRouter.post("/timetable/bell-schedule/preview", ...timetableWrite, timetable.previewBellSchedule)
+protectedRouter.post("/timetable/bell-schedule/apply", ...timetableWrite, timetable.applyBellSchedule)
+protectedRouter.get("/timetable/periods", timetable.periods)
+protectedRouter.post("/timetable/periods", ...timetableWrite, timetable.createPeriod)
+protectedRouter.patch("/timetable/periods/:id", ...timetableWrite, timetable.updatePeriod)
+protectedRouter.post("/timetable/periods/reorder", ...timetableWrite, timetable.reorderPeriods)
+protectedRouter.post("/timetable/periods/:id/archive", ...timetableWrite, timetable.archivePeriod)
+protectedRouter.post("/timetable/periods/:id/suspend", ...timetableWrite, timetable.suspendPeriod)
+protectedRouter.post("/timetable/periods/:id/restore", ...timetableWrite, timetable.restorePeriod)
+protectedRouter.post("/timetable/periods/:id/suspend-date", ...timetableWrite, timetable.suspendPeriodDate)
+protectedRouter.post("/timetable/periods/:id/restore-date", ...timetableWrite, timetable.restorePeriodDate)
+protectedRouter.get("/timetable/rooms", timetable.rooms)
+protectedRouter.post("/timetable/rooms", ...timetableWrite, timetable.createRoom)
+protectedRouter.patch("/timetable/rooms/:id", ...timetableWrite, timetable.updateRoom)
+protectedRouter.post("/timetable/rooms/:id/archive", ...timetableWrite, timetable.archiveRoom)
+protectedRouter.post("/timetable/entries", ...timetableWrite, timetable.createEntry)
+protectedRouter.patch("/timetable/entries/:id", ...timetableWrite, timetable.updateEntry)
+protectedRouter.post("/timetable/entries/:id/archive", ...timetableWrite, timetable.archiveEntry)
+protectedRouter.post("/timetable/entries/:id/move", ...timetableWrite, timetable.moveEntry)
+protectedRouter.post("/timetable/entries/:id/suspend", ...timetableWrite, timetable.suspendEntry)
+protectedRouter.post("/timetable/entries/:id/restore", ...timetableWrite, timetable.restoreEntry)
+protectedRouter.get("/timetable/entries/:id/history", timetable.history)
 
 const branding = brandingHandlers(
   (req) => {

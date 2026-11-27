@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { ModuleScreen } from "@/components/module-screen"
 import { AcademicYearsManager } from "@/features/school-setup/academic-years-manager"
@@ -16,12 +16,21 @@ import { TeacherDirectory } from "@/features/teacher-management/teacher-director
 import { StudentDirectory } from "@/features/student-management/student-directory"
 import { navigation } from "@/lib/navigation"
 
+const timetableLegacyTabs: Record<string, string> = {
+  section: "section",
+  teacher: "teacher",
+  periods: "periods",
+}
+
 export default async function SectionPage({
   params,
 }: {
   params: Promise<{ module: string; section: string }>
 }) {
   const { module, section } = await params
+  if (module === "timetable-management" && timetableLegacyTabs[section]) {
+    redirect(`/timetable-management?tab=${timetableLegacyTabs[section]}`)
+  }
   const group = navigation.find((item) => item.href === `/${module}`)
   const item = group?.items.find((entry) => entry.href === `/${module}/${section}`)
   if (!group || !item) {

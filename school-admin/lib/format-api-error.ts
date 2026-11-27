@@ -10,6 +10,10 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_DOB: "Enter a valid date of birth (YYYY-MM-DD).",
   UNAUTHENTICATED: "Your session expired. Sign in again to continue.",
   NOT_FOUND: "That item could not be found. It may have been removed.",
+  HOLIDAY_TIMETABLE_CONFLICT: "Classes are already scheduled on this holiday date.",
+  TIMETABLE_CONFLICT: "This change conflicts with another scheduled class.",
+  STALE_REVISION: "The timetable changed while you were editing. Reload and try again.",
+  PERIOD_IN_USE: "This period or room is still used by scheduled classes.",
   INTERNAL_ERROR:
     "Something went wrong on our side. Try again in a moment, or contact support if it keeps happening.",
 }
@@ -73,6 +77,18 @@ const FIELD_LABELS: Record<string, string> = {
   parentNumber: "Parent number",
   occupation: "Occupation",
   headStaffId: "Department head",
+  shortBreakAfterPeriods: "Short breaks after periods",
+  lunchAfterPeriod: "Lunch after period",
+  schoolStartTime: "School start",
+  teachingPeriodCount: "Teaching periods",
+  teachingDurationMinutes: "Period duration",
+  shortBreakMinutes: "Short break",
+  lunchMinutes: "Lunch",
+  periodId: "Period",
+  targetDate: "Destination date",
+  targetPeriodId: "Destination period",
+  occurrenceDate: "Occurrence date",
+  changeScope: "Change scope",
 }
 
 function labelForPath(path: string) {

@@ -117,10 +117,4 @@ export type GuardianInput = {
 
 export type DraftPayload = Record<string, unknown>
 
-/** Section labels in selects: `{grade}-{section}` so duplicate section names across grades stay distinct. */
-export function sectionSelectLabel(section: Section, grades: Grade[]): string {
-  const grade = grades.find((item) => item.id === section.gradeId)
-  const gradeLabel = grade?.name.trim() || grade?.code || "Grade"
-  const sectionLabel = section.name.trim() || section.code
-  return `${gradeLabel}-${sectionLabel}`
-}
+export { sectionSelectLabel } from "@/lib/section-select-label"

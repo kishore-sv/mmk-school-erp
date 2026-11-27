@@ -13,7 +13,7 @@ export function ModuleScreen({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <PageHeader title={title} description={description} crumbs={crumbs} />
       {children ?? (
         <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">

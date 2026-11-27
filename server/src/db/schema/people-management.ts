@@ -227,6 +227,35 @@ export const teacherSectionAssignments = pgTable(
   ],
 )
 
+export const classTeacherAssignments = pgTable(
+  "class_teacher_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffProfiles.id, { onDelete: "cascade" }),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "cascade" }),
+    gradeId: uuid("grade_id")
+      .notNull()
+      .references(() => grades.id, { onDelete: "cascade" }),
+    sectionId: uuid("section_id")
+      .notNull()
+      .references(() => sections.id, { onDelete: "cascade" }),
+    status: assignmentStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("class_teacher_assignments_staff_year_idx").on(table.schoolId, table.staffId, table.academicYearId),
+    index("class_teacher_assignments_section_year_idx").on(table.schoolId, table.sectionId, table.academicYearId),
+  ],
+)
+
 export const parentRegistrationDrafts = pgTable("parent_registration_drafts", {
   id: uuid("id").primaryKey().defaultRandom(),
   schoolId: uuid("school_id")
@@ -276,6 +305,7 @@ export const peopleManagementTables = {
   staffAccounts,
   teacherSubjectAssignments,
   teacherSectionAssignments,
+  classTeacherAssignments,
   parentRegistrationDrafts,
   parentAccounts,
 }

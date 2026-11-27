@@ -10,6 +10,7 @@ import {
   staffAccounts,
   staffProfiles,
   subjects,
+  classTeacherAssignments,
   teacherSectionAssignments,
   teacherSubjectAssignments,
 } from "../../../db/schema"
@@ -23,6 +24,7 @@ import { createTeacherPortalPassword, normalizeTeacherLoginUsername } from "./te
 import { markDraftSubmitted } from "./teacher-drafts.service"
 import { verifyTeacherPhotoUpload } from "./teacher-photos.service"
 import type {
+  ClassTeacherAssignmentInput,
   SectionAssignmentInput,
   SubjectAssignmentInput,
   TeacherCreate,
@@ -277,6 +279,44 @@ async function replaceSectionAssignments(
   }
 }
 
+async function replaceClassTeacherAssignments(
+  tx: Tx,
+  schoolId: string,
+  staffId: string,
+  items: ClassTeacherAssignmentInput[] | undefined,
+) {
+  if (!items) {
+    return
+  }
+  for (const item of items) {
+    await validateSectionAssignment(schoolId, item)
+  }
+  const yearIds = [...new Set(items.map((i) => i.academicYearId))]
+  if (yearIds.length) {
+    await tx
+      .update(classTeacherAssignments)
+      .set({ status: "archived", updatedAt: new Date() })
+      .where(
+        and(
+          eq(classTeacherAssignments.schoolId, schoolId),
+          eq(classTeacherAssignments.staffId, staffId),
+          eq(classTeacherAssignments.status, "active"),
+          inArray(classTeacherAssignments.academicYearId, yearIds),
+        ),
+      )
+  }
+  for (const item of items) {
+    await tx.insert(classTeacherAssignments).values({
+      schoolId,
+      staffId,
+      academicYearId: item.academicYearId,
+      gradeId: item.gradeId,
+      sectionId: item.sectionId,
+      status: "active",
+    })
+  }
+}
+
 function teacherListItem(row: typeof staffProfiles.$inferSelect, departmentName: string | null) {
   return {
     id: row.id,
@@ -397,6 +437,12 @@ export async function getTeacherDetail(school: ResolvedSchool, id: string, inclu
     )
     .orderBy(desc(teacherSectionAssignments.createdAt))
 
+  const classTeacherRows = await db
+    .select()
+    .from(classTeacherAssignments)
+    .where(and(eq(classTeacherAssignments.schoolId, school.id), eq(classTeacherAssignments.staffId, id)))
+    .orderBy(desc(classTeacherAssignments.createdAt))
+
   const [account] = await db
     .select({
       id: staffAccounts.id,
@@ -469,6 +515,14 @@ export async function getTeacherDetail(school: ResolvedSchool, id: string, inclu
       createdAt: a.createdAt.toISOString(),
     })),
     sectionAssignments: sectionAssignments.map((a) => ({
+      id: a.id,
+      academicYearId: a.academicYearId,
+      gradeId: a.gradeId,
+      sectionId: a.sectionId,
+      status: a.status,
+      createdAt: a.createdAt.toISOString(),
+    })),
+    classTeacherAssignments: classTeacherRows.map((a) => ({
       id: a.id,
       academicYearId: a.academicYearId,
       gradeId: a.gradeId,
@@ -557,6 +611,7 @@ export async function createTeacher(
 
       await replaceSubjectAssignments(tx, school.id, staff.id, body.subjectAssignments)
       await replaceSectionAssignments(tx, school.id, staff.id, body.sectionAssignments)
+      await replaceClassTeacherAssignments(tx, school.id, staff.id, body.classTeacherAssignments)
 
       if (body.enablePortalAccount ?? true) {
         const creds = await createTeacherPortalPassword()
@@ -696,6 +751,7 @@ export async function updateTeacher(
 
       await replaceSubjectAssignments(tx, school.id, id, body.subjectAssignments)
       await replaceSectionAssignments(tx, school.id, id, body.sectionAssignments)
+      await replaceClassTeacherAssignments(tx, school.id, id, body.classTeacherAssignments)
 
       const [account] = await tx
         .select({ loginUsername: staffAccounts.loginUsername })
@@ -764,6 +820,16 @@ export async function archiveTeacher(school: ResolvedSchool, adminId: string, id
         eq(teacherSectionAssignments.staffId, id),
         eq(teacherSectionAssignments.schoolId, school.id),
         eq(teacherSectionAssignments.status, "active"),
+      ),
+    )
+  await db
+    .update(classTeacherAssignments)
+    .set({ status: "archived", updatedAt: new Date() })
+    .where(
+      and(
+        eq(classTeacherAssignments.staffId, id),
+        eq(classTeacherAssignments.schoolId, school.id),
+        eq(classTeacherAssignments.status, "active"),
       ),
     )
   await db
