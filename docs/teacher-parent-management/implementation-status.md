@@ -1,4 +1,4 @@
-# Teacher & Parent Management — Implementation Status
+# Teacher & Parent Management - Implementation Status
 
 ## Summary
 
@@ -42,7 +42,7 @@ Legacy `/staff-management/*` redirects to `/teacher-management/*` (see `school-a
 
 | Role | Login | Initial password | Delivery |
 |------|-------|------------------|----------|
-| Teacher | Work email (normalized) | Random secure temp | **Not implemented** — `DEV_CREDENTIAL_LOGGING=true` + non-production only |
+| Teacher | Work email (normalized) | Random secure temp | **Not implemented** - `DEV_CREDENTIAL_LOGGING=true` + non-production only |
 | Parent | Normalized mobile (E.164) | Random secure temp | **Not implemented** (SMS/WhatsApp future) |
 | Student | Roll number | DOB DDMMYYYY | Existing student flow |
 
@@ -74,6 +74,6 @@ Run: `cd server && NODE_ENV=test bun test` (targeted files above pass).
 
 ## Related docs
 
-- `docs/teacher-management/` — directory, creation, profile, departments (stubs linked from module docs)
-- `docs/parent-management/` — directory, creation, profile, relationships, portal (stubs)
-- `docs/student-management/parent-guardian-relationships.md` — guardian links from student create remain supported
+- `docs/teacher-management/` - directory, creation, profile, departments (stubs linked from module docs)
+- `docs/parent-management/` - directory, creation, profile, relationships, portal (stubs)
+- `docs/student-management/parent-guardian-relationships.md` - guardian links from student create remain supported

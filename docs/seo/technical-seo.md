@@ -1,4 +1,4 @@
-# Technical SEO — MMK landing site
+# Technical SEO - MMK landing site
 
 App: `websites/landing` (Next.js 16 App Router).
 
@@ -33,7 +33,7 @@ Rules:
 
 ## Canonical host enforcement
 
-- `src/proxy.ts` — legacy marketing hosts and apex `mmkerp.com` → `www.mmkerp.com`
+- `src/proxy.ts` - legacy marketing hosts and apex `mmkerp.com` → `www.mmkerp.com`
 
 ## Structured data (JSON-LD)
 

@@ -1,0 +1,42 @@
+export const CANONICAL_BLOG_URL = "https://blogs.mmkerp.com"
+
+export function resolveBlogUrl() {
+  const fromEnv = process.env.NEXT_PUBLIC_BLOG_URL?.trim()
+  if (fromEnv) return fromEnv.replace(/\/$/, "")
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`
+  }
+  return CANONICAL_BLOG_URL
+}
+
+export const siteConfig = {
+  name: "MMK School ERP Blog",
+  shortName: "MMK Blog",
+  organizationName: "MMK School ERP",
+  productionUrl: CANONICAL_BLOG_URL,
+  mainSiteUrl: "https://mmkerp.com",
+  mainSiteLabel: "mmkerp.com",
+  email: "mmkerp@gmail.com",
+  locale: "en-IN",
+  get url() {
+    return resolveBlogUrl()
+  },
+  description:
+    "Practical articles on school ERP software, administration, and choosing the right school management platform for Indian schools.",
+  logo: {
+    wordmark: "/logo/mmk-wordmark.svg",
+    appIcon: "/app-logo.png",
+    squareLogo: "/app-square-logo.png",
+  },
+  social: {
+    youtube: "https://www.youtube.com/@mmktechsolutions",
+  },
+  rss: {
+    title: "MMK School ERP Blog",
+    path: "/rss.xml",
+  },
+}
+
+export function copyrightLine(year: number) {
+  return `© ${year} ${siteConfig.organizationName}. All rights reserved.`
+}

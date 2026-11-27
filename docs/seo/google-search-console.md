@@ -1,4 +1,4 @@
-# Google Search Console — MMK landing site
+# Google Search Console - MMK landing site
 
 ## Prerequisites
 

@@ -4,7 +4,7 @@ import { createMetadata } from "@/lib/seo/create-metadata"
 export const metadata = createMetadata({
   title: "About MMK School | School ERP Software",
   description:
-    "Learn about MMK School ERP—school management software for Indian schools that connects administration, teachers, students, and parents on one platform.",
+    "Learn about MMK School ERP-school management software for Indian schools that connects administration, teachers, students, and parents on one platform.",
   path: "/about",
 })
 

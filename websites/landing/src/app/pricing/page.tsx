@@ -8,7 +8,7 @@ import { JsonLd, faqJsonLd } from "@/lib/seo/schema"
 export const metadata = createMetadata({
   title: "School ERP Pricing | MMK School",
   description:
-    "Request a quotation for MMK School ERP. Pricing is based on student strength and the modules your school needs—no published per-student rates on this page.",
+    "Request a quotation for MMK School ERP. Pricing is based on student strength and the modules your school needs-no published per-student rates on this page.",
   path: "/pricing",
 })
 

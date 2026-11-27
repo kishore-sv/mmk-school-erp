@@ -1,8 +1,8 @@
-# On-page SEO — MMK landing site
+# On-page SEO - MMK landing site
 
 ## Primary keyword focus
 
-**School ERP Software** — supported by natural use of related terms in existing page copy and metadata (not keyword stuffing).
+**School ERP Software** - supported by natural use of related terms in existing page copy and metadata (not keyword stuffing).
 
 Secondary terms used in titles/descriptions where accurate: school management software, school management system, school administration software, school ERP in India, online school management.
 

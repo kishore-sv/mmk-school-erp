@@ -1,4 +1,4 @@
-# Production SEO checklist — MMK landing
+# Production SEO checklist - MMK landing
 
 ## Domain and TLS
 
@@ -16,8 +16,8 @@
 
 ## Metadata spot-check (view source)
 
-- [ ] `/` — title, description, canonical, `og:url`, Twitter card
-- [ ] `/modules`, `/pricing`, `/contact`, `/faq` — unique titles/descriptions
+- [ ] `/` - title, description, canonical, `og:url`, Twitter card
+- [ ] `/modules`, `/pricing`, `/contact`, `/faq` - unique titles/descriptions
 - [ ] No `localhost` or `mmkerp.tech` in canonical or Open Graph URLs
 
 ## Structured data
@@ -44,7 +44,7 @@ bun run build
 
 ## Related operational domains (not this deploy)
 
-- School portals: `{school}.mmkerp.com`, school admin: `{school}.admin.mmkerp.com` — see `docs/school-admin/tenant-domains.md`
+- School portals: `{school}.mmkerp.com`, school admin: `{school}.admin.mmkerp.com` - see `docs/school-admin/tenant-domains.md`
 - Blog: `blogs.mmkerp.com`
 - Admissions demo: `demo.admissions.mmkerp.com`
 - Transactional email from `@mmkerp.com` (SPF/DKIM on `mmkerp.com`)
