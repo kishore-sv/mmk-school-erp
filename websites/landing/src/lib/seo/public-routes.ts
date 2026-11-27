@@ -3,6 +3,7 @@ import { features } from "@/data/features"
 import { integrations } from "@/data/integrations"
 import { modules } from "@/data/modules"
 import { solutions } from "@/data/solutions"
+import { lastModifiedForRoute } from "@/lib/seo/route-lastmod"
 import { absoluteUrl } from "@/lib/seo/site-url"
 
 /** Paths for static marketing pages. Keep in sync with routes under `app`. */
@@ -52,11 +53,10 @@ const highPriorityPaths = new Set([
 
 export function buildSitemap(): MetadataRoute.Sitemap {
   const paths = [...staticPaths, ...catalogPaths]
-  const lastModified = new Date()
 
   return paths.map((path) => ({
     url: absoluteUrl(path || "/"),
-    lastModified,
+    lastModified: lastModifiedForRoute(path),
     changeFrequency: (path === "" ? "weekly" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
     priority:
       path === ""

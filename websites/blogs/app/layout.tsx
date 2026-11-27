@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = rootLayoutMetadata()
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children, structuredData }: LayoutProps<"/">) {
   return (
     <html
       lang="en-IN"
@@ -29,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <meta name="google-site-verification" content="PDY4TJAlgVB6sFspWCp3wrB6MK474PSOvvnznHg7hoc" />
         <JsonLd data={blogGraphJsonLd()} />
+        {structuredData}
       </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <RootProvider>{children}</RootProvider>

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { siteConfig } from "@/config/site"
+import { productionIndexingRules } from "@/lib/seo/robots-policy"
 import { absoluteUrl } from "@/lib/seo/site-url"
 
 function indexingAllowed() {
@@ -19,22 +20,8 @@ export default function robots(): MetadataRoute.Robots {
     }
   }
 
-  const searchCrawlers = [
-    "Googlebot",
-    "Google-Extended",
-    "OAI-SearchBot",
-    "ChatGPT-User",
-    "PerplexityBot",
-    "Applebot-Extended",
-    "anthropic-ai",
-    "ClaudeBot",
-  ] as const
-
   return {
-    rules: [
-      { userAgent: "*", allow: "/" },
-      ...searchCrawlers.map((userAgent) => ({ userAgent, allow: "/" as const })),
-    ],
+    rules: productionIndexingRules(),
     sitemap,
     host: siteConfig.url,
   }
