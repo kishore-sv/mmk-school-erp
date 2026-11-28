@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { StatusBadge } from "@/components/status-badge"
+import { academicYearSelectLabel } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { defaultTime12h } from "@/lib/time"
@@ -242,7 +243,7 @@ export function PeriodsManager({ onStructureChange }: { onStructureChange?: () =
           >
             {(options?.academicYears ?? []).map((year) => (
               <option key={year.id} value={year.id}>
-                {year.name}
+                {academicYearSelectLabel(year)}
               </option>
             ))}
           </select>

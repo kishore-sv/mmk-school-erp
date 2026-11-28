@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
+import { academicYearSelectLabel } from "@/lib/academic-year-select-label"
 import { sortGrades } from "@/lib/grade-order"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconCopy } from "@tabler/icons-react"
@@ -372,7 +373,7 @@ export function ClassesManager() {
               >
                 {manageableYears.map((year) => (
                   <option key={year.id} value={year.id}>
-                    {year.name} ({year.status})
+                    {academicYearSelectLabel(year)}
                   </option>
                 ))}
               </select>

@@ -24,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { academicYearSelectLabel, academicYearSelectOptions } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { sectionSelectOptions } from "@/lib/section-select-label"
 import { formatDisplayDate, formatDisplayDateLong, formatWeekRangeLong } from "@/lib/format-display-date"
@@ -492,7 +493,7 @@ export function TimetableBoard({
     <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
-          {year ? `Academic year ${year.name}` : "Choose an academic year"}
+          {year ? `Academic year ${"status" in year ? academicYearSelectLabel(year) : year.name}` : "Choose an academic year"}
         </p>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => shiftWeek(-7)}>
@@ -550,7 +551,7 @@ export function TimetableBoard({
       </div>
 
       <div className="hidden flex-wrap gap-3 md:grid md:grid-cols-4">
-        <Field label="Academic year" value={yearId} onChange={setYearId} options={(options?.academicYears ?? []).map((item) => ({ value: item.id, label: item.name }))} />
+        <Field label="Academic year" value={yearId} onChange={setYearId} options={academicYearSelectOptions(options?.academicYears ?? [])} />
         {view === "section" ? (
           <>
             <Field label="Class" value={gradeId} onChange={(value) => { setGradeId(value); setSectionId("") }} options={(options?.grades ?? []).map((item) => ({ value: item.id, label: item.name }))} />
@@ -668,7 +669,7 @@ export function TimetableBoard({
             <SheetDescription>Narrow the week without leaving the timetable.</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-3 px-4">
-            <Field label="Academic year" value={yearId} onChange={setYearId} options={(options?.academicYears ?? []).map((item) => ({ value: item.id, label: item.name }))} />
+            <Field label="Academic year" value={yearId} onChange={setYearId} options={academicYearSelectOptions(options?.academicYears ?? [])} />
             {view === "section" ? (
               <>
                 <Field label="Class" value={gradeId} onChange={(value) => { setGradeId(value); setSectionId("") }} options={(options?.grades ?? []).map((item) => ({ value: item.id, label: item.name }))} />

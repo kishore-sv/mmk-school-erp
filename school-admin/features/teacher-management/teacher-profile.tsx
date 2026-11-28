@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { academicYearSelectLabel } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { formatDisplayDate } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
@@ -63,7 +64,7 @@ export function TeacherProfile({ teacherId }: { teacherId: string }) {
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false)
   const [pending, setPending] = useState(false)
 
-  const yearMap = useMemo(() => new Map(years.map((y) => [y.id, y.name])), [years])
+  const yearMap = useMemo(() => new Map(years.map((y) => [y.id, academicYearSelectLabel(y)])), [years])
   const gradeMap = useMemo(() => new Map(grades.map((g) => [g.id, g.name])), [grades])
   const sectionMap = useMemo(() => new Map(sections.map((s) => [s.id, sectionSelectLabel(s, grades)])), [sections, grades])
   const subjectMap = useMemo(() => new Map(subjects.map((s) => [s.id, s.name])), [subjects])

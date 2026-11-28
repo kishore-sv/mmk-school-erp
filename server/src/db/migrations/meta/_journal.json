@@ -113,6 +113,20 @@
       "when": 1795272200000,
       "tag": "0015_portal_login_usernames",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795874003210,
+      "tag": "0016_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795875000000,
+      "tag": "0017_attendance_no_school_day_mode",
+      "breakpoints": true
     }
   ]
 }

@@ -157,10 +157,18 @@ export const navigation: NavSection[] = [
     title: "Attendance Management",
     href: "/attendance-management",
     icon: IconClipboardCheck,
-    description: "Student and staff attendance, including late arrival, leave, and corrections.",
+    description: "Daily student and teacher attendance, including full-day, half-day, late, and leave marks.",
     items: [
-      { title: "Student attendance", href: "/attendance-management/students", description: "Class attendance will be recorded here." },
-      { title: "Staff attendance", href: "/attendance-management/staff", description: "Staff attendance will be recorded here." },
+      {
+        title: "Student attendance",
+        href: "/attendance-management/students",
+        description: "Mark daily attendance by class and section, including full or half day present.",
+      },
+      {
+        title: "Teacher attendance",
+        href: "/attendance-management/teachers",
+        description: "Mark daily teacher attendance, including full or half day present.",
+      },
     ],
   },
   {

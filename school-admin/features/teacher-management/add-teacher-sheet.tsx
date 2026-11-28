@@ -15,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { academicYearSelectRecord } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
@@ -747,7 +748,7 @@ export function AddTeacherSheet({
                           next[index] = { ...row, academicYearId: v }
                           patch("subjectAssignments", next)
                         }}
-                        options={{ "": "Select year", ...Object.fromEntries(years.map((y) => [y.id, y.name])) }}
+                        options={{ "": "Select year", ...academicYearSelectRecord(years) }}
                       />
                       <SelectField
                         label="Subject"
@@ -840,7 +841,7 @@ export function AddTeacherSheet({
                           next[index] = { ...row, academicYearId: v }
                           patch("sectionAssignments", next)
                         }}
-                        options={{ "": "Select year", ...Object.fromEntries(years.map((y) => [y.id, y.name])) }}
+                        options={{ "": "Select year", ...academicYearSelectRecord(years) }}
                       />
                       <SelectField
                         label="Grade"
@@ -910,7 +911,7 @@ export function AddTeacherSheet({
                           next[index] = { ...row, academicYearId: v }
                           patch("classTeacherAssignments", next)
                         }}
-                        options={{ "": "Select year", ...Object.fromEntries(years.map((y) => [y.id, y.name])) }}
+                        options={{ "": "Select year", ...academicYearSelectRecord(years) }}
                       />
                       <SelectField
                         label="Grade"

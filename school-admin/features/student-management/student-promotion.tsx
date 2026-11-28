@@ -37,6 +37,7 @@ import { cn } from "cn"
 import { api } from "@/lib/api"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
+import { academicYearSelectOptions } from "@/lib/academic-year-select-label"
 import { suggestNextGradeId, sortGrades } from "@/lib/grade-order"
 import { sectionSelectLabel } from "@/lib/section-select-label"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -609,7 +610,7 @@ export function StudentPromotion() {
     }
   }
 
-  const yearOptions = years.map((y) => ({ value: y.id, label: `${y.name} (${y.status})` }))
+  const yearOptions = academicYearSelectOptions(years)
   const gradeOptions = grades.map((g) => ({ value: g.id, label: g.name }))
   const sourceSectionOptions = sourceSections
     .filter((s) => !filters.sourceGradeId || s.gradeId === filters.sourceGradeId)

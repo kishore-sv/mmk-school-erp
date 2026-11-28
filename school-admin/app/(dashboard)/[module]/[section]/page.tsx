@@ -15,6 +15,8 @@ import { ParentDirectory } from "@/features/parent-management/parent-directory"
 import { DepartmentsManager } from "@/features/teacher-management/departments-manager"
 import { TeacherDirectory } from "@/features/teacher-management/teacher-directory"
 import { StudentDirectory } from "@/features/student-management/student-directory"
+import { StudentAttendanceRegister } from "@/features/attendance/student-attendance-register"
+import { TeacherAttendanceRegister } from "@/features/attendance/teacher-attendance-register"
 import { navigation } from "@/lib/navigation"
 
 const timetableLegacyTabs: Record<string, string> = {
@@ -31,6 +33,12 @@ export default async function SectionPage({
   const { module, section } = await params
   if (module === "timetable-management" && timetableLegacyTabs[section]) {
     redirect(`/timetable-management?tab=${timetableLegacyTabs[section]}`)
+  }
+  if (module === "attendance-management" && section === "staff") {
+    redirect("/attendance-management/teachers")
+  }
+  if (module === "attendance-management" && section === "school-days") {
+    redirect("/attendance-management/students")
   }
   const group = navigation.find((item) => item.href === `/${module}`)
   const item = group?.items.find((entry) => entry.href === `/${module}/${section}`)
@@ -61,6 +69,8 @@ export default async function SectionPage({
       {item.href === "/teacher-management/directory" ? <TeacherDirectory /> : null}
       {item.href === "/teacher-management/departments" ? <DepartmentsManager /> : null}
       {item.href === "/parent-management/directory" ? <ParentDirectory /> : null}
+      {item.href === "/attendance-management/students" ? <StudentAttendanceRegister /> : null}
+      {item.href === "/attendance-management/teachers" ? <TeacherAttendanceRegister /> : null}
     </ModuleScreen>
   )
 }

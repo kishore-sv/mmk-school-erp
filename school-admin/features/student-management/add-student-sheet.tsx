@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/sheet"
 import { cn } from "cn"
 import { api } from "@/lib/api"
+import { academicYearSelectRecord } from "@/lib/academic-year-select-label"
 import { dobPasswordExample, schoolPortalUsernameExample } from "@/lib/portal-account-hints"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 import { IconChevronDown, IconPlus, IconTrash } from "@tabler/icons-react"
@@ -684,7 +685,7 @@ export function AddStudentSheet({
                       label="Academic year"
                       value={form.academicYearId}
                       onChange={(v) => patch("academicYearId", v)}
-                      options={Object.fromEntries(years.map((y) => [y.id, y.name]))}
+                      options={academicYearSelectRecord(years)}
                       required
                     />
                     <SelectField

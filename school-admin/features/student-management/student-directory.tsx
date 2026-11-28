@@ -27,7 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { academicYearSelectLabel } from "@/lib/academic-year-select-label"
+import { academicYearSelectRecord } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
@@ -223,7 +223,7 @@ export function StudentDirectory() {
             setGradeId("")
             setSectionId("")
           }}
-          options={Object.fromEntries(years.map((y) => [y.id, academicYearSelectLabel(y)]))}
+          options={academicYearSelectRecord(years)}
         />
         <FilterSelect
           label="Grade"

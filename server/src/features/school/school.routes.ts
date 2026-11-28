@@ -21,6 +21,7 @@ import * as departmentHandlers from "./departments/departments.controller"
 import * as teacherHandlers from "./teachers/teachers.controller"
 import * as parentHandlers from "./parents/parents.controller"
 import * as timetable from "./timetable/timetable.controller"
+import * as attendance from "./attendance/attendance.controller"
 
 export const schoolRouter = Router()
 
@@ -353,6 +354,33 @@ protectedRouter.post("/timetable/entries/:id/move", ...timetableWrite, timetable
 protectedRouter.post("/timetable/entries/:id/suspend", ...timetableWrite, timetable.suspendEntry)
 protectedRouter.post("/timetable/entries/:id/restore", ...timetableWrite, timetable.restoreEntry)
 protectedRouter.get("/timetable/entries/:id/history", timetable.history)
+protectedRouter.get("/attendance/day-context", attendance.dayContext)
+protectedRouter.get("/attendance/students/register", attendance.getStudentRegister)
+protectedRouter.put(
+  "/attendance/students/register",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  attendance.saveStudentRegister,
+)
+protectedRouter.post(
+  "/attendance/students/register/submit",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  attendance.submitStudentRegister,
+)
+protectedRouter.get("/attendance/teachers/register", attendance.getTeacherRegister)
+protectedRouter.put(
+  "/attendance/teachers/register",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  attendance.saveTeacherRegister,
+)
+protectedRouter.post(
+  "/attendance/teachers/register/submit",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  attendance.submitTeacherRegister,
+)
 
 const branding = brandingHandlers(
   (req) => {
