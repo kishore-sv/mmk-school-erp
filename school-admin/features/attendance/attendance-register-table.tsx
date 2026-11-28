@@ -1,6 +1,6 @@
 "use client"
 
-import { StatusBadge } from "@/components/status-badge"
+import { AttendanceStatusBadge } from "@/components/attendance-status-badge"
 import {
   Table,
   TableBody,
@@ -67,7 +67,7 @@ export function AttendanceRegisterTable({ rows, disabled, onStatusChange }: Atte
                 ))}
               </select>
               <div className="mt-1">
-                <StatusBadge value={row.status} />
+                <AttendanceStatusBadge value={row.status} />
               </div>
             </TableCell>
           </TableRow>
