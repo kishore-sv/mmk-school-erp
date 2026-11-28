@@ -708,7 +708,7 @@ export function StudentPromotion() {
             <SheetTitle>{editStudent?.displayName}</SheetTitle>
           </SheetHeader>
           {editStudent ? (
-            <div className="flex flex-col gap-3 py-4">
+            <div className="flex flex-col gap-3 px-4 py-4">
               <p className="text-sm text-muted-foreground">
                 Current: {editStudent.sourceGradeName} · {editStudent.sourceSectionName} · Roll{" "}
                 {editStudent.sourceRollNumber}
@@ -822,7 +822,7 @@ export function StudentPromotion() {
             <SheetTitle>Promotion preview</SheetTitle>
           </SheetHeader>
           {preview ? (
-            <div className="flex flex-col gap-4 py-4">
+            <div className="flex flex-col gap-4 px-4 py-4">
               <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                 <span>Promoted: {preview.summary.promoted}</span>
                 <span>Retained: {preview.summary.retained}</span>
@@ -887,7 +887,7 @@ export function StudentPromotion() {
             <SheetTitle>Promotion batch</SheetTitle>
           </SheetHeader>
           {historyDetail ? (
-            <div className="flex flex-col gap-3 py-4 text-sm">
+            <div className="flex flex-col gap-3 px-4 py-4 text-sm">
               <p>
                 {historyDetail.sourceYearName} → {historyDetail.destinationYearName}
               </p>

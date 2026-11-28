@@ -5,6 +5,7 @@ import { grades } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
+import { compareGrades, inferDisplayOrder } from "./grade-order"
 import type { GradeCreate, GradeUpdate } from "./grades.schemas"
 
 type Row = typeof grades.$inferSelect
@@ -40,8 +41,8 @@ export async function listGrades(school: ResolvedSchool) {
     .select()
     .from(grades)
     .where(eq(grades.schoolId, school.id))
-    .orderBy(asc(grades.displayOrder), asc(grades.name))
-  return rows.map(toPublic)
+    .orderBy(asc(grades.displayOrder), asc(grades.id))
+  return [...rows].sort(compareGrades).map(toPublic)
 }
 
 export async function createGrade(
@@ -51,6 +52,19 @@ export async function createGrade(
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
 ) {
   const db = getDb()
+  let displayOrder = body.displayOrder ?? 0
+  if (displayOrder === 0) {
+    const inferred = inferDisplayOrder(body.name, body.code)
+    if (inferred != null) {
+      displayOrder = inferred
+    } else {
+      const existing = await db
+        .select({ displayOrder: grades.displayOrder })
+        .from(grades)
+        .where(eq(grades.schoolId, school.id))
+      displayOrder = existing.reduce((max, row) => Math.max(max, row.displayOrder), 0) + 1
+    }
+  }
   try {
     const [row] = await db
       .insert(grades)
@@ -58,7 +72,7 @@ export async function createGrade(
         schoolId: school.id,
         name: body.name,
         code: body.code,
-        displayOrder: body.displayOrder ?? 0,
+        displayOrder,
         levelCategory: body.levelCategory ?? "primary",
         description: body.description?.trim() || null,
         status: body.status ?? "active",

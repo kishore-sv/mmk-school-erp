@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
@@ -31,6 +32,9 @@ type AcademicYear = {
   description: string | null
 }
 
+const STATUS_OPTIONS = ["draft", "upcoming", "active", "completed"] as const
+type AcademicYearStatus = (typeof STATUS_OPTIONS)[number]
+
 type FormState = {
   name: string
   code: string
@@ -39,6 +43,7 @@ type FormState = {
   admissionStartDate: string
   admissionEndDate: string
   description: string
+  status: AcademicYearStatus
   allowOverlap: boolean
 }
 
@@ -50,7 +55,15 @@ const emptyForm: FormState = {
   admissionStartDate: "",
   admissionEndDate: "",
   description: "",
+  status: "draft",
   allowOverlap: false,
+}
+
+function parseYearStatus(value: string): AcademicYearStatus {
+  if (STATUS_OPTIONS.includes(value as AcademicYearStatus)) {
+    return value as AcademicYearStatus
+  }
+  return "draft"
 }
 
 function formatRange(start: string, end: string) {
@@ -62,10 +75,14 @@ export function AcademicYearsManager() {
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [editingStatus, setEditingStatus] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
+  const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false)
 
-  const editingActive = editingStatus === "active"
+  const editingActive = form.status === "active"
+  const editingYear = useMemo(
+    () => (editingId ? years.find((year) => year.id === editingId) : undefined),
+    [editingId, years],
+  )
 
   async function load() {
     setLoading(true)
@@ -87,13 +104,11 @@ export function AcademicYearsManager() {
 
   function resetForm() {
     setEditingId(null)
-    setEditingStatus(null)
     setForm(emptyForm)
   }
 
   function beginEdit(year: AcademicYear) {
     setEditingId(year.id)
-    setEditingStatus(year.status)
     setForm({
       name: year.name,
       code: year.code,
@@ -102,6 +117,7 @@ export function AcademicYearsManager() {
       admissionStartDate: year.admissionStartDate ?? "",
       admissionEndDate: year.admissionEndDate ?? "",
       description: year.description ?? "",
+      status: parseYearStatus(year.status),
       allowOverlap: false,
     })
   }
@@ -109,6 +125,7 @@ export function AcademicYearsManager() {
   function payloadFromForm() {
     const shared = {
       name: form.name.trim(),
+      status: form.status,
       admissionStartDate: form.admissionStartDate || undefined,
       admissionEndDate: form.admissionEndDate || undefined,
       description: form.description.trim() || undefined,
@@ -125,8 +142,17 @@ export function AcademicYearsManager() {
     }
   }
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault()
+  function savesAsNewlyCompleted() {
+    if (form.status !== "completed") {
+      return false
+    }
+    if (!editingId) {
+      return true
+    }
+    return editingYear?.status !== "completed"
+  }
+
+  async function persistSave() {
     setPending(true)
     try {
       if (editingId) {
@@ -151,6 +177,20 @@ export function AcademicYearsManager() {
     }
   }
 
+  function save(event: React.FormEvent) {
+    event.preventDefault()
+    if (savesAsNewlyCompleted()) {
+      setCompleteConfirmOpen(true)
+      return
+    }
+    void persistSave()
+  }
+
+  async function confirmCompletedSave() {
+    setCompleteConfirmOpen(false)
+    await persistSave()
+  }
+
   async function activate(id: string) {
     setPending(true)
     try {
@@ -170,7 +210,7 @@ export function AcademicYearsManager() {
       await api(`/academic-years/${id}/deactivate`, { method: "POST", body: "{}" })
       notifySuccess("Academic year deactivated", "You can edit dates or activate again when ready.")
       if (editingId === id) {
-        setEditingStatus("upcoming")
+        setForm((current) => ({ ...current, status: "upcoming" }))
       }
       await load()
     } catch (caught) {
@@ -225,7 +265,7 @@ export function AcademicYearsManager() {
           <CardTitle className="text-base">{editingId ? "Edit academic year" : "Add academic year"}</CardTitle>
           <CardDescription>
             {editingActive
-              ? "While this year is active you can change the name, description, and admission dates. Deactivate it to change code or term dates."
+              ? "While status is active you can change the name, description, and admission dates. Pick another status to change code or term dates."
               : "Each school defines its own years and date ranges. Overlapping ranges are blocked unless you confirm overlap."}
           </CardDescription>
         </CardHeader>
@@ -238,6 +278,10 @@ export function AcademicYearsManager() {
                 value={form.code}
                 disabled={editingActive}
                 onChange={(value) => setForm((c) => ({ ...c, code: value }))}
+              />
+              <StatusField
+                value={form.status}
+                onChange={(value) => setForm((c) => ({ ...c, status: value }))}
               />
               <Field
                 label="Start date"
@@ -254,13 +298,13 @@ export function AcademicYearsManager() {
                 onChange={(value) => setForm((c) => ({ ...c, endDate: value }))}
               />
               <Field
-                label="Admission start (optional)"
+                label="Admission start"
                 type="date"
                 value={form.admissionStartDate}
                 onChange={(value) => setForm((c) => ({ ...c, admissionStartDate: value }))}
               />
               <Field
-                label="Admission end (optional)"
+                label="Admission end"
                 type="date"
                 value={form.admissionEndDate}
                 onChange={(value) => setForm((c) => ({ ...c, admissionEndDate: value }))}
@@ -369,6 +413,16 @@ export function AcademicYearsManager() {
         ) : null}
       </div>
 
+      <ConfirmDialog
+        open={completeConfirmOpen}
+        onOpenChange={setCompleteConfirmOpen}
+        title="Mark this academic year as completed?"
+        description="After you save, this year cannot be edited and its status cannot be changed again. Make sure the name, dates, and other details are correct before continuing."
+        confirmLabel="Save as completed"
+        destructive={false}
+        pending={pending}
+        onConfirm={() => void confirmCompletedSave()}
+      />
     </div>
   )
 }
@@ -400,6 +454,32 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         required={required && !disabled}
       />
+    </div>
+  )
+}
+
+function StatusField({
+  value,
+  onChange,
+}: {
+  value: AcademicYearStatus
+  onChange: (value: AcademicYearStatus) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="academic-year-status">Status</Label>
+      <select
+        id="academic-year-status"
+        className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
+        value={value}
+        onChange={(event) => onChange(parseYearStatus(event.target.value))}
+      >
+        {STATUS_OPTIONS.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

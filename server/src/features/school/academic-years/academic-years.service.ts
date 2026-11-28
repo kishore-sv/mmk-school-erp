@@ -8,6 +8,34 @@ import { insertSchoolAudit } from "../audit"
 import type { AcademicYearCreate, AcademicYearUpdate } from "./academic-years.schemas"
 
 type YearRow = typeof academicYears.$inferSelect
+type EditableStatus = "draft" | "upcoming" | "active" | "completed"
+
+async function completeOtherActiveYears(
+  schoolId: string,
+  excludeId: string | null,
+  tx: Pick<ReturnType<typeof getDb>, "update">,
+) {
+  const statusFilter = and(eq(academicYears.schoolId, schoolId), eq(academicYears.status, "active"))
+  await tx
+    .update(academicYears)
+    .set({ status: "completed", updatedAt: new Date() })
+    .where(excludeId ? and(statusFilter, ne(academicYears.id, excludeId)) : statusFilter)
+}
+
+function assertStatusTransition(current: string, next: EditableStatus) {
+  if (current === next) {
+    return
+  }
+  if (current === "archived") {
+    throw new ApiError(409, "ACADEMIC_YEAR_LOCKED", "Archived academic years cannot change status.")
+  }
+  if (current === "completed" && next !== "completed") {
+    throw new ApiError(409, "ACADEMIC_YEAR_LOCKED", "Completed academic years cannot change status.")
+  }
+  if (next === "active" && current !== "draft" && current !== "upcoming" && current !== "active") {
+    throw new ApiError(409, "ACADEMIC_YEAR_LOCKED", "Only draft or upcoming academic years can be set active.")
+  }
+}
 
 function blankToNull(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? ""
@@ -107,23 +135,29 @@ export async function createAcademicYear(
     null,
     body.allowOverlap ?? false,
   )
+  const nextStatus = body.status ?? "draft"
   const db = getDb()
   try {
-    const [row] = await db
-      .insert(academicYears)
-      .values({
-        schoolId: school.id,
-        name: body.name,
-        code: body.code,
-        startDate: body.startDate,
-        endDate: body.endDate,
-        admissionStartDate: body.admissionStartDate ?? null,
-        admissionEndDate: body.admissionEndDate ?? null,
-        status: body.status ?? "draft",
-        description: blankToNull(body.description),
-        createdByAdminId: actorId,
-      })
-      .returning()
+    const [row] = await db.transaction(async (tx) => {
+      if (nextStatus === "active") {
+        await completeOtherActiveYears(school.id, null, tx)
+      }
+      return tx
+        .insert(academicYears)
+        .values({
+          schoolId: school.id,
+          name: body.name,
+          code: body.code,
+          startDate: body.startDate,
+          endDate: body.endDate,
+          admissionStartDate: body.admissionStartDate ?? null,
+          admissionEndDate: body.admissionEndDate ?? null,
+          status: nextStatus,
+          description: blankToNull(body.description),
+          createdByAdminId: actorId,
+        })
+        .returning()
+    })
     if (!row) {
       throw new ApiError(500, "INTERNAL_ERROR", "The academic year could not be created.")
     }
@@ -162,7 +196,10 @@ export async function updateAcademicYear(
   if (current.status === "completed" || current.status === "archived") {
     throw new ApiError(409, "ACADEMIC_YEAR_LOCKED", "Completed or archived academic years cannot be edited.")
   }
-  if (current.status === "active") {
+  const requestedStatus = (body.status ?? current.status) as EditableStatus
+  assertStatusTransition(current.status, requestedStatus)
+  const activeFieldLocks = current.status === "active" && requestedStatus === "active"
+  if (activeFieldLocks) {
     if (body.code !== undefined || body.startDate !== undefined || body.endDate !== undefined || body.allowOverlap) {
       throw new ApiError(
         409,
@@ -181,7 +218,7 @@ export async function updateAcademicYear(
     admissionEndDate:
       body.admissionEndDate !== undefined ? body.admissionEndDate || null : current.admissionEndDate,
     description: body.description !== undefined ? blankToNull(body.description) : current.description,
-    status: current.status,
+    status: requestedStatus,
   }
   if (next.admissionStartDate && next.admissionEndDate && next.admissionStartDate > next.admissionEndDate) {
     throw new ApiError(400, "VALIDATION_ERROR", "Admission end must be on or after admission start.")
@@ -189,24 +226,29 @@ export async function updateAcademicYear(
   if (next.startDate > next.endDate) {
     throw new ApiError(400, "VALIDATION_ERROR", "The end date must be on or after the start date.")
   }
-  if (current.status !== "active") {
+  if (requestedStatus !== "active") {
     await assertNoOverlap(school.id, next.startDate, next.endDate, id, body.allowOverlap ?? false)
   }
-  const [row] = await getDb()
-    .update(academicYears)
-    .set({
-      name: next.name,
-      code: next.code,
-      startDate: next.startDate,
-      endDate: next.endDate,
-      admissionStartDate: next.admissionStartDate ?? null,
-      admissionEndDate: next.admissionEndDate ?? null,
-      status: next.status,
-      description: next.description,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(academicYears.id, id), eq(academicYears.schoolId, school.id)))
-    .returning()
+  const [row] = await getDb().transaction(async (tx) => {
+    if (requestedStatus === "active") {
+      await completeOtherActiveYears(school.id, id, tx)
+    }
+    return tx
+      .update(academicYears)
+      .set({
+        name: next.name,
+        code: next.code,
+        startDate: next.startDate,
+        endDate: next.endDate,
+        admissionStartDate: next.admissionStartDate ?? null,
+        admissionEndDate: next.admissionEndDate ?? null,
+        status: next.status,
+        description: next.description,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(academicYears.id, id), eq(academicYears.schoolId, school.id)))
+      .returning()
+  })
   if (!row) {
     throw new ApiError(404, "NOT_FOUND", "The academic year was not found.")
   }

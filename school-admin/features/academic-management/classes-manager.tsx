@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
+import { sortGrades } from "@/lib/grade-order"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconCopy } from "@tabler/icons-react"
 
@@ -97,6 +98,8 @@ export function ClassesManager() {
   }, [years, selectedYearId])
 
   const canManageSections = selectedYear != null && selectedYear.status !== "archived"
+
+  const sortedGrades = useMemo(() => sortGrades(grades), [grades])
 
   async function loadYearsAndGrades() {
     const [yearsResult, gradesResult] = await Promise.all([
@@ -438,7 +441,7 @@ export function ClassesManager() {
             illustrationSrc="/illustrations/classes_empty.png"
           />
         ) : null}
-        {grades.map((grade) => (
+        {sortedGrades.map((grade) => (
           <Card key={grade.id}>
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -529,7 +532,7 @@ export function ClassesManager() {
                     <option value="" disabled>
                       Select grade
                     </option>
-                    {grades.map((grade) => (
+                    {sortedGrades.map((grade) => (
                       <option key={grade.id} value={grade.id}>
                         {grade.name}
                       </option>

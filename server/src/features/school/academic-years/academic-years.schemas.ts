@@ -2,6 +2,8 @@ import { z } from "zod"
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date in YYYY-MM-DD format.")
 
+export const academicYearEditableStatus = ["draft", "upcoming", "active", "completed"] as const
+
 const baseFields = {
   name: z.string().trim().min(2).max(120),
   code: z
@@ -21,7 +23,7 @@ const baseFields = {
 export const academicYearCreateSchema = z
   .object({
     ...baseFields,
-    status: z.enum(["draft", "upcoming"]).optional(),
+    status: z.enum(academicYearEditableStatus).optional(),
   })
   .superRefine((body, ctx) => {
     if (body.startDate > body.endDate) {
@@ -46,6 +48,7 @@ export const academicYearUpdateSchema = z
     admissionEndDate: baseFields.admissionEndDate,
     description: baseFields.description,
     allowOverlap: baseFields.allowOverlap,
+    status: z.enum(academicYearEditableStatus).optional(),
   })
   .refine(
     (body) => !body.startDate || !body.endDate || body.startDate <= body.endDate,

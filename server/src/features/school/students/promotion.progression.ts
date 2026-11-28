@@ -1,11 +1,10 @@
 import type { grades as gradesTable } from "../../../db/schema"
+import { compareGrades } from "../grades/grade-order"
 
 type GradeRow = typeof gradesTable.$inferSelect
 
 export function orderedActiveGrades(rows: GradeRow[]) {
-  return rows
-    .filter((row) => row.status === "active")
-    .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name))
+  return rows.filter((row) => row.status === "active").sort(compareGrades)
 }
 
 export function suggestNextGradeId(currentGradeId: string, grades: GradeRow[]): string | null {
