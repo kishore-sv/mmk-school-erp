@@ -428,7 +428,8 @@ export function StudentProfile({ studentId }: { studentId: string }) {
               ) : (
                 <>
                   <p className="text-sm text-muted-foreground">
-                    No portal login exists for this student. Provisioning creates a username from their active roll number.
+                    No portal login exists for this student. Provisioning assigns a permanent school login username (for example
+                    GW-000241).
                   </p>
                   <Button disabled={pending || archived || !student.placement} onClick={() => void provisionAccount()}>
                     Provision portal account
@@ -473,7 +474,7 @@ export function StudentProfile({ studentId }: { studentId: string }) {
           }
         }}
         title="Enable portal account?"
-        description={`Allow ${student.displayName} to sign in to the student portal with username ${portalAccount?.loginUsername ?? "their roll number"}.`}
+        description={`Allow ${student.displayName} to sign in to the student portal with username ${portalAccount?.loginUsername ?? "their school portal username"}.`}
         confirmLabel="Enable account"
         destructive={false}
         pending={pending}

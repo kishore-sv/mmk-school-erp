@@ -225,7 +225,9 @@ export function ParentDirectory() {
                         </Avatar>
                         <span>
                           {parent.fullName}
-                          <span className="block text-xs font-normal text-muted-foreground">{parent.parentNumber}</span>
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {parent.portalLoginUsername ?? "No portal login"}
+                          </span>
                         </span>
                       </Link>
                     </TableCell>
@@ -295,7 +297,9 @@ export function ParentDirectory() {
                       </Avatar>
                       <div>
                         <p className="font-medium">{parent.fullName}</p>
-                        <p className="text-xs text-muted-foreground">{parent.parentNumber}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {parent.portalLoginUsername ?? "No portal login"}
+                        </p>
                       </div>
                     </Link>
                     <p className="text-sm text-muted-foreground">{parent.phone}</p>

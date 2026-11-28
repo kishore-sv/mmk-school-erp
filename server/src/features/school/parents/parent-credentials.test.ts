@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 
-import { parentLoginUsernameFromPhone } from "./parent-credentials"
+import { initialParentPasswordPlaintextFromChildDob } from "./parent-credentials"
 
-test("parent login uses normalized phone", () => {
-  expect(parentLoginUsernameFromPhone("9876543210")).toBe("+919876543210")
+test("parent initial password uses first linked child DOB as DDMMYYYY", () => {
+  expect(initialParentPasswordPlaintextFromChildDob("2018-06-15")).toBe("15062018")
 })

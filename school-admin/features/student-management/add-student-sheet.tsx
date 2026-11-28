@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/sheet"
 import { cn } from "cn"
 import { api } from "@/lib/api"
+import { dobPasswordExample, schoolPortalUsernameExample } from "@/lib/portal-account-hints"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 import { IconChevronDown, IconPlus, IconTrash } from "@tabler/icons-react"
 
@@ -329,6 +331,7 @@ export function AddStudentSheet({
   const [years, setYears] = useState<AcademicYear[]>([])
   const [grades, setGrades] = useState<Grade[]>([])
   const [sections, setSections] = useState<Section[]>([])
+  const [schoolCode, setSchoolCode] = useState<string | null>(null)
   const [form, setForm] = useState<StudentForm>(emptyForm())
   const [draftId, setDraftId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -343,14 +346,22 @@ export function AddStudentSheet({
     () => sections.filter((s) => (!form.gradeId ? true : s.gradeId === form.gradeId)),
     [sections, form.gradeId],
   )
+  const sectionsForSelectedGrade = useMemo(
+    () => (form.gradeId ? filteredSections : []),
+    [filteredSections, form.gradeId],
+  )
+  const sectionRequired = sectionsForSelectedGrade.length > 0
 
-  const portalUsernamePreview = form.rollNumber.trim() || "-"
+  const portalUsernameExample = schoolPortalUsernameExample(schoolCode)
+  const portalPasswordExample = dobPasswordExample(form.dateOfBirth)
 
   const loadLookups = useCallback(async () => {
-    const [yearsResult, gradesResult] = await Promise.all([
+    const [yearsResult, gradesResult, profileResult] = await Promise.all([
       api<{ academicYears: AcademicYear[] }>("/academic-years"),
       api<{ grades: Grade[] }>("/grades"),
+      api<{ school: { schoolCode: string } }>("/profile").catch(() => ({ school: { schoolCode: "" } })),
     ])
+    setSchoolCode(profileResult.school.schoolCode || null)
     setYears(yearsResult.academicYears)
     setGrades(gradesResult.grades)
     const year = yearsResult.academicYears.find((y) => y.status === "active")
@@ -430,6 +441,16 @@ export function AddStudentSheet({
       .then((result) => setSections(result.sections))
       .catch(() => undefined)
   }, [open, form.academicYearId])
+
+  useEffect(() => {
+    if (!form.sectionId || !form.gradeId) {
+      return
+    }
+    const stillValid = sectionsForSelectedGrade.some((section) => section.id === form.sectionId)
+    if (!stillValid) {
+      setForm((current) => ({ ...current, sectionId: "" }))
+    }
+  }, [form.gradeId, form.sectionId, sectionsForSelectedGrade])
 
   useEffect(() => {
     if (!open || isEdit || !draftId || skipAutosave.current) {
@@ -528,6 +549,17 @@ export function AddStudentSheet({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    if (form.gradeId && !sectionRequired) {
+      notifyError(
+        "Section required for enrollment",
+        "This class has no sections for the selected academic year. Add a section under Academic Management → Classes and sections, then return here.",
+      )
+      return
+    }
+    if (sectionRequired && !form.sectionId.trim()) {
+      notifyError("Section required", "Choose a section for the selected class.")
+      return
+    }
     setSubmitting(true)
     try {
       if (isEdit && studentId) {
@@ -658,7 +690,7 @@ export function AddStudentSheet({
                     <SelectField
                       label="Grade"
                       value={form.gradeId}
-                      onChange={(v) => patch("gradeId", v)}
+                      onChange={(v) => setForm((current) => ({ ...current, gradeId: v, sectionId: "" }))}
                       options={{ "": "Select grade", ...Object.fromEntries(grades.map((g) => [g.id, g.name])) }}
                       required
                     />
@@ -666,11 +698,34 @@ export function AddStudentSheet({
                       label="Section"
                       value={form.sectionId}
                       onChange={(v) => patch("sectionId", v)}
-                      options={{
-                        "": "Select section",
-                        ...Object.fromEntries(filteredSections.map((s) => [s.id, sectionSelectLabel(s, grades)])),
-                      }}
-                      required
+                      options={
+                        !form.gradeId
+                          ? { "": "Select a class first" }
+                          : sectionRequired
+                            ? {
+                                "": "Select section",
+                                ...Object.fromEntries(
+                                  sectionsForSelectedGrade.map((s) => [s.id, sectionSelectLabel(s, grades)]),
+                                ),
+                              }
+                            : { "": "No sections for this class" }
+                      }
+                      required={sectionRequired}
+                      disabled={!form.gradeId || !sectionRequired}
+                      description={
+                        form.gradeId && !sectionRequired ? (
+                          <span>
+                            Add a section for this class in{" "}
+                            <Link
+                              href="/academic-management/classes"
+                              className="text-primary underline-offset-4 hover:underline"
+                            >
+                              Classes and sections
+                            </Link>{" "}
+                            before enrolling a student.
+                          </span>
+                        ) : undefined
+                      }
                     />
                     <TextField label="Roll number" value={form.rollNumber} onChange={(v) => patch("rollNumber", v)} required />
                   </div>
@@ -837,14 +892,24 @@ export function AddStudentSheet({
                       Create a portal login when this student is saved
                     </label>
                     {form.enablePortalAccount ? (
-                      <div className="mt-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                      <div className="mt-2 space-y-1 rounded-md border bg-muted/40 px-3 py-2 text-sm">
                         <p>
-                          Username: <span className="font-medium text-foreground">{portalUsernamePreview}</span> (roll
-                          number)
+                          Username:{" "}
+                          <span className="font-medium text-foreground">{portalUsernameExample}</span>
+                          <span className="text-muted-foreground"> (assigned when saved)</span>
                         </p>
-                        <FieldDescription className="mt-1">
-                          The first sign-in password is the student&apos;s date of birth formatted as DDMMYYYY. The password
-                          is not shown here after save; share the format with the student or parent/guardian.
+                        <FieldDescription>
+                          Initial password: student&apos;s date of birth as DDMMYYYY
+                          {portalPasswordExample ? (
+                            <>
+                              {" "}
+                              (e.g. <span className="font-medium text-foreground">{portalPasswordExample}</span>)
+                            </>
+                          ) : (
+                            ". Enter date of birth above to preview the format"
+                          )}
+                          . The password is temporary and must be changed on first login. It is never shown again after
+                          save.
                         </FieldDescription>
                       </div>
                     ) : null}
@@ -865,7 +930,10 @@ export function AddStudentSheet({
             <Button type="button" variant="outline" onClick={closeExplicit} disabled={submitting}>
               Cancel
             </Button>
-            <Button type="submit" disabled={loading || submitting}>
+            <Button
+              type="submit"
+              disabled={loading || submitting || (Boolean(form.gradeId) && !sectionRequired)}
+            >
               {submitting ? (isEdit ? "Saving…" : "Creating…") : isEdit ? "Save changes" : "Create student"}
             </Button>
           </SheetFooter>
@@ -908,12 +976,16 @@ function SelectField({
   onChange,
   options,
   required,
+  disabled,
+  description,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   options: Record<string, string>
   required?: boolean
+  disabled?: boolean
+  description?: React.ReactNode
 }) {
   const id = label.replace(/\s+/g, "-").toLowerCase()
   return (
@@ -924,9 +996,10 @@ function SelectField({
       </Label>
       <select
         id={id}
-        className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+        className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm disabled:opacity-60"
         value={value}
         required={required}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       >
         {Object.entries(options).map(([key, text]) => (
@@ -935,6 +1008,7 @@ function SelectField({
           </option>
         ))}
       </select>
+      {description ? <FieldDescription>{description}</FieldDescription> : null}
     </FormField>
   )
 }

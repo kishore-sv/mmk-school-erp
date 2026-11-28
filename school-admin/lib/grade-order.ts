@@ -1,4 +1,6 @@
 type GradeSortable = {
+  id?: string
+  status?: string
   displayOrder: number
   name: string
   code: string
@@ -21,4 +23,16 @@ export function compareGrades(left: GradeSortable, right: GradeSortable) {
 
 export function sortGrades<T extends GradeSortable>(list: T[]): T[] {
   return [...list].sort(compareGrades)
+}
+
+export function suggestNextGradeId<T extends GradeSortable & { id: string }>(
+  currentGradeId: string,
+  grades: T[],
+): string | null {
+  const ordered = sortGrades(grades.filter((row) => row.status === "active" || row.status === undefined))
+  const index = ordered.findIndex((g) => g.id === currentGradeId)
+  if (index < 0) {
+    return null
+  }
+  return ordered[index + 1]?.id ?? null
 }

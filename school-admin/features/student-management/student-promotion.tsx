@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog"
 import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -33,11 +33,14 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { cn } from "cn"
 import { api } from "@/lib/api"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
+import { suggestNextGradeId, sortGrades } from "@/lib/grade-order"
 import { sectionSelectLabel } from "@/lib/section-select-label"
-import { IconPlayerPlay, IconSparkles, IconWand } from "@tabler/icons-react"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { IconChevronDown, IconPlayerPlay, IconSparkles, IconWand } from "@tabler/icons-react"
 
 import type { AcademicYear, Grade, Section } from "./student-types"
 import type {
@@ -147,6 +150,18 @@ export function StudentPromotion() {
   })
   const [sectionStats, setSectionStats] = useState<SectionStat[]>([])
 
+  const [sectionFlow, setSectionFlow] = useState({
+    sourceGradeId: "",
+    sourceSectionId: "",
+    destinationSectionId: "",
+  })
+  const [sectionStudentCount, setSectionStudentCount] = useState<number | null>(null)
+  const [sectionFlowPending, setSectionFlowPending] = useState(false)
+  const [executeSectionScope, setExecuteSectionScope] = useState<{
+    sourceGradeId: string
+    sourceSectionId: string
+  } | null>(null)
+
   const [previewOpen, setPreviewOpen] = useState(false)
   const [preview, setPreview] = useState<PromotionPreview | null>(null)
   const [executeOpen, setExecuteOpen] = useState(false)
@@ -167,6 +182,16 @@ export function StudentPromotion() {
   }, [debouncedSearch, filters, sourceYearId, destYearId])
 
   useEffect(() => {
+    if (sectionFlow.sourceGradeId && sectionFlow.sourceSectionId) {
+      setFilters((filtersState) => ({
+        ...filtersState,
+        sourceGradeId: sectionFlow.sourceGradeId,
+        sourceSectionId: sectionFlow.sourceSectionId,
+      }))
+    }
+  }, [sectionFlow.sourceGradeId, sectionFlow.sourceSectionId])
+
+  useEffect(() => {
     void (async () => {
       try {
         const [yearsResult, gradesResult] = await Promise.all([
@@ -175,9 +200,15 @@ export function StudentPromotion() {
         ])
         setYears(yearsResult.academicYears)
         setGrades(gradesResult.grades)
-        const active = yearsResult.academicYears.find((y) => y.status === "active")
+        const sortedYears = [...yearsResult.academicYears].sort((a, b) => a.name.localeCompare(b.name))
+        const active = sortedYears.find((y) => y.status === "active")
         if (active) {
           setSourceYearId(active.id)
+          const activeIndex = sortedYears.findIndex((y) => y.id === active.id)
+          const nextYear = sortedYears[activeIndex + 1]
+          if (nextYear && nextYear.status !== "archived" && nextYear.status !== "completed") {
+            setDestYearId(nextYear.id)
+          }
         }
       } catch (caught) {
         notifyApiFailure(caught, "Academic years could not be loaded")
@@ -312,6 +343,56 @@ export function StudentPromotion() {
     return destSections.filter((s) => s.gradeId === editForm.destinationGradeId)
   }, [destSections, editForm.destinationGradeId])
 
+  const orderedGrades = useMemo(() => sortGrades(grades), [grades])
+
+  const sectionFlowNextGradeId = useMemo(
+    () => (sectionFlow.sourceGradeId ? suggestNextGradeId(sectionFlow.sourceGradeId, grades) : null),
+    [sectionFlow.sourceGradeId, grades],
+  )
+
+  const sectionFlowNextGradeName = useMemo(
+    () => (sectionFlowNextGradeId ? grades.find((g) => g.id === sectionFlowNextGradeId)?.name ?? null : null),
+    [sectionFlowNextGradeId, grades],
+  )
+
+  const sectionFlowSourceSections = useMemo(
+    () =>
+      sourceSections.filter(
+        (s) => s.status === "active" && (!sectionFlow.sourceGradeId || s.gradeId === sectionFlow.sourceGradeId),
+      ),
+    [sourceSections, sectionFlow.sourceGradeId],
+  )
+
+  const sectionFlowDestSections = useMemo(
+    () =>
+      destSections.filter(
+        (s) => s.status === "active" && sectionFlowNextGradeId && s.gradeId === sectionFlowNextGradeId,
+      ),
+    [destSections, sectionFlowNextGradeId],
+  )
+
+  useEffect(() => {
+    if (!batch?.id || !sectionFlow.sourceGradeId || !sectionFlow.sourceSectionId) {
+      setSectionStudentCount(null)
+      return
+    }
+    void (async () => {
+      try {
+        const params = new URLSearchParams()
+        params.set("page", "1")
+        params.set("pageSize", "1")
+        params.set("sourceGradeId", sectionFlow.sourceGradeId)
+        params.set("sourceSectionId", sectionFlow.sourceSectionId)
+        const result = await api<{ pagination: { total: number } }>(
+          `/student-promotions/batches/${batch.id}/students?${params.toString()}`,
+        )
+        setSectionStudentCount(result.pagination.total)
+      } catch {
+        setSectionStudentCount(null)
+      }
+    })()
+  }, [batch?.id, sectionFlow.sourceGradeId, sectionFlow.sourceSectionId])
+
   async function refreshAfterMutation() {
     await loadStudents()
   }
@@ -365,16 +446,70 @@ export function StudentPromotion() {
     }
   }
 
-  async function openPreview() {
+  async function openPreview(scope?: { sourceGradeId: string; sourceSectionId: string }) {
     if (!batch?.id) {
       return
     }
     try {
-      const result = await api<PromotionPreview>(`/student-promotions/batches/${batch.id}/preview`)
+      const params = new URLSearchParams()
+      if (scope) {
+        params.set("sourceGradeId", scope.sourceGradeId)
+        params.set("sourceSectionId", scope.sourceSectionId)
+      }
+      const query = params.toString()
+      const result = await api<PromotionPreview>(
+        `/student-promotions/batches/${batch.id}/preview${query ? `?${query}` : ""}`,
+      )
       setPreview(result)
+      setExecuteSectionScope(scope ?? null)
       setPreviewOpen(true)
     } catch (caught) {
       notifyApiFailure(caught, "Preview could not be loaded")
+    }
+  }
+
+  async function prepareSectionFlow() {
+    if (
+      !batch?.id ||
+      !sectionFlow.sourceGradeId ||
+      !sectionFlow.sourceSectionId ||
+      !sectionFlow.destinationSectionId ||
+      !sectionFlowNextGradeId
+    ) {
+      return
+    }
+    setSectionFlowPending(true)
+    try {
+      const prepare = await api<{ prepared: number }>(
+        `/student-promotions/batches/${batch.id}/prepare-section`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            sourceGradeId: sectionFlow.sourceGradeId,
+            sourceSectionId: sectionFlow.sourceSectionId,
+            destinationGradeId: sectionFlowNextGradeId,
+            destinationSectionId: sectionFlow.destinationSectionId,
+          }),
+        },
+      )
+      setFilters({
+        sourceGradeId: sectionFlow.sourceGradeId,
+        sourceSectionId: sectionFlow.sourceSectionId,
+        decision: "",
+        destinationGradeId: sectionFlowNextGradeId,
+        destinationSectionId: sectionFlow.destinationSectionId,
+        itemStatus: "",
+      })
+      notifySuccess(`Prepared ${prepare.prepared} student(s) for promotion`)
+      await openPreview({
+        sourceGradeId: sectionFlow.sourceGradeId,
+        sourceSectionId: sectionFlow.sourceSectionId,
+      })
+      await refreshAfterMutation()
+    } catch (caught) {
+      notifyApiFailure(caught, "Section could not be prepared for promotion")
+    } finally {
+      setSectionFlowPending(false)
     }
   }
 
@@ -386,12 +521,15 @@ export function StudentPromotion() {
     try {
       await api(`/student-promotions/batches/${batch.id}/execute`, {
         method: "POST",
-        body: "{}",
+        body: JSON.stringify(executeSectionScope ? { section: executeSectionScope } : {}),
         headers: { "Idempotency-Key": crypto.randomUUID() },
       })
-      notifySuccess("Promotion executed successfully")
+      notifySuccess(
+        executeSectionScope ? "This section was promoted successfully" : "Promotion executed successfully",
+      )
       setExecuteOpen(false)
       setPreviewOpen(false)
+      setExecuteSectionScope(null)
       await openBatch()
       await loadHistory()
     } catch (caught) {
@@ -501,7 +639,9 @@ export function StudentPromotion() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Academic years</CardTitle>
-            <CardDescription>Choose the source year students are leaving and the destination year for new placements.</CardDescription>
+            <CardDescription>
+              Pick the year students are leaving and the next school year. Example: 2026–27 → 2027–28.
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 lg:flex-row">
             <SearchableSelect
@@ -510,6 +650,7 @@ export function StudentPromotion() {
               onChange={(value) => {
                 setSourceYearId(value)
                 setFilters((f) => ({ ...f, sourceGradeId: "", sourceSectionId: "" }))
+                setSectionFlow({ sourceGradeId: "", sourceSectionId: "", destinationSectionId: "" })
               }}
               options={yearOptions}
               placeholder="Source year"
@@ -517,108 +658,126 @@ export function StudentPromotion() {
             <SearchableSelect
               label="To academic year"
               value={destYearId}
-              onChange={setDestYearId}
+              onChange={(value) => {
+                setDestYearId(value)
+                setSectionFlow((flow) => ({ ...flow, destinationSectionId: "" }))
+              }}
               options={yearOptions.filter((y) => y.value !== sourceYearId)}
               placeholder="Destination year"
             />
           </CardContent>
         </Card>
 
-        {overview ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <OverviewCard title="Total in source year" value={overview.totalStudents} />
-            <OverviewCard title="Suggested for promotion" value={overview.suggestedForPromotion} />
-            <OverviewCard title="Retained" value={overview.retained} />
-            <OverviewCard title="Pending decision" value={overview.pendingDecision} />
-            <OverviewCard title="Ready to execute" value={overview.readyToExecute} />
-          </div>
-        ) : null}
-
-        {batch && canEdit ? (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => void runBulk({ decision: "promoted" })} disabled={selected.size === 0}>
-              Set promoted ({selected.size})
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => void runBulk({ decision: "retained" })} disabled={selected.size === 0}>
-              Set retained
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => void autoAllocateSections()}>
-              <IconWand className="size-4" />
-              Suggest sections
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => void autoRollNumbers()}>
-              <IconSparkles className="size-4" />
-              Suggest roll numbers
-            </Button>
-            <Button type="button" size="sm" onClick={() => void openPreview()}>
-              Preview & execute
-            </Button>
-          </div>
-        ) : null}
-
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Student promotion</CardTitle>
+          <CardHeader>
+            <CardTitle className="text-base">Promote a class section</CardTitle>
+            <CardDescription>
+              Move every student in one section to the next class in the destination year. Students keep their school
+              identity; only the academic year, class, section, and roll number change.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-              <FilterField label="Search">
-                <Input
-                  placeholder="Name, ID, or roll number"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </FilterField>
-              <FilterSelect
-                label="Source class"
-                value={filters.sourceGradeId}
-                onChange={(value) =>
-                  setFilters((f) => ({ ...f, sourceGradeId: value, sourceSectionId: "" }))
-                }
-                options={{ "": "All classes", ...Object.fromEntries(gradeOptions.map((g) => [g.value, g.label])) }}
-              />
-              <FilterSelect
-                label="Source section"
-                value={filters.sourceSectionId}
-                onChange={(value) => setFilters((f) => ({ ...f, sourceSectionId: value }))}
-                options={{
-                  "": "All sections",
-                  ...Object.fromEntries(sourceSectionOptions.map((s) => [s.value, s.label])),
-                }}
-              />
-              <FilterSelect
-                label="Decision"
-                value={filters.decision}
-                onChange={(value) => setFilters((f) => ({ ...f, decision: value }))}
-                options={{
-                  "": "All decisions",
-                  ...Object.fromEntries(DECISIONS.map((d) => [d.value, d.label])),
-                }}
-              />
-              <FilterSelect
-                label="Destination class"
-                value={filters.destinationGradeId}
-                onChange={(value) =>
-                  setFilters((f) => ({ ...f, destinationGradeId: value, destinationSectionId: "" }))
-                }
-                options={{ "": "All classes", ...Object.fromEntries(gradeOptions.map((g) => [g.value, g.label])) }}
-              />
-              <FilterSelect
-                label="Destination section"
-                value={filters.destinationSectionId}
-                onChange={(value) => setFilters((f) => ({ ...f, destinationSectionId: value }))}
-                options={{
-                  "": "All sections",
-                  ...Object.fromEntries(destSectionOptions.map((s) => [s.value, s.label])),
-                }}
-              />
-            </div>
-
-            {loading && students.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Loading students…</p>
-            ) : students.length === 0 ? (
-              <ListEmptyState title="No students" description="Choose academic years or adjust filters." />
+          <CardContent className="flex flex-col gap-4">
+            {!sourceYearId || !destYearId ? (
+              <p className="text-muted-foreground text-sm">Select both academic years to continue.</p>
             ) : (
+              <>
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                  <FilterSelect
+                    label="Source class"
+                    value={sectionFlow.sourceGradeId}
+                    onChange={(value) =>
+                      setSectionFlow({
+                        sourceGradeId: value,
+                        sourceSectionId: "",
+                        destinationSectionId: "",
+                      })
+                    }
+                    options={{
+                      "": "Choose class",
+                      ...Object.fromEntries(
+                        orderedGrades
+                          .filter((g) => g.status === "active")
+                          .map((g) => [g.id, g.name]),
+                      ),
+                    }}
+                  />
+                  <FilterSelect
+                    label="Source section"
+                    value={sectionFlow.sourceSectionId}
+                    onChange={(value) =>
+                      setSectionFlow((flow) => ({ ...flow, sourceSectionId: value, destinationSectionId: "" }))
+                    }
+                    options={{
+                      "": "Choose section",
+                      ...Object.fromEntries(
+                        sectionFlowSourceSections.map((s) => [s.id, sectionSelectLabel(s, grades)]),
+                      ),
+                    }}
+                  />
+                  <div className="flex flex-col gap-2">
+                    <Label>Next class (automatic)</Label>
+                    <div className="border-input bg-muted/40 flex h-9 items-center rounded-md border px-3 text-sm">
+                      {sectionFlowNextGradeName ?? "Select a source class first"}
+                    </div>
+                  </div>
+                  <FilterSelect
+                    label="Destination section"
+                    value={sectionFlow.destinationSectionId}
+                    onChange={(value) =>
+                      setSectionFlow((flow) => ({ ...flow, destinationSectionId: value }))
+                    }
+                    options={{
+                      "": sectionFlowNextGradeId ? "Choose section" : "Set source class first",
+                      ...Object.fromEntries(
+                        sectionFlowDestSections.map((s) => [s.id, sectionSelectLabel(s, grades)]),
+                      ),
+                    }}
+                  />
+                </div>
+
+                {sectionStudentCount !== null && sectionFlow.sourceSectionId ? (
+                  <p className="text-muted-foreground text-sm">
+                    {sectionStudentCount} student{sectionStudentCount === 1 ? "" : "s"} in this section will move to{" "}
+                    {sectionFlowNextGradeName ?? "the next class"}.
+                  </p>
+                ) : null}
+
+                {batch && canEdit ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      disabled={
+                        sectionFlowPending ||
+                        !sectionFlow.sourceGradeId ||
+                        !sectionFlow.sourceSectionId ||
+                        !sectionFlow.destinationSectionId ||
+                        !sectionFlowNextGradeId ||
+                        sectionStudentCount === 0
+                      }
+                      onClick={() => void prepareSectionFlow()}
+                    >
+                      Review & promote this section
+                    </Button>
+                  </div>
+                ) : null}
+
+                {!sectionFlowNextGradeId && sectionFlow.sourceGradeId ? (
+                  <p className="text-destructive text-sm">
+                    This class has no next class configured. Update class order in Academic Management.
+                  </p>
+                ) : null}
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {sectionFlow.sourceSectionId && students.length > 0 ? (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Students in this section</CardTitle>
+              <CardDescription>Roll numbers in the destination section are assigned automatically.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
               <PromotionStudentTable
                 students={students}
                 selected={selected}
@@ -626,33 +785,164 @@ export function StudentPromotion() {
                 canEdit={!!canEdit}
                 onEdit={openEdit}
               />
-            )}
+              {pagination.totalPages > 1 ? (
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        disabled={page <= 1 || loading}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <span className="px-2 text-sm text-muted-foreground">
+                        Page {pagination.page} of {pagination.totalPages}
+                      </span>
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext
+                        disabled={page >= pagination.totalPages || loading}
+                        onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
 
-            {pagination.totalPages > 1 ? (
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      disabled={page <= 1 || loading}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+        <Collapsible>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <div>
+                <CardTitle className="text-base">Advanced options</CardTitle>
+                <CardDescription>
+                  Individual decisions, retention, leavers, and school-wide promotion tools.
+                </CardDescription>
+              </div>
+              <CollapsibleTrigger
+                type="button"
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")}
+              >
+                Show
+                <IconChevronDown className="size-4" />
+              </CollapsibleTrigger>
+            </CardHeader>
+            <CollapsibleContent>
+              <CardContent className="flex flex-col gap-3 border-t pt-4">
+                {overview ? (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <OverviewCard title="Total in source year" value={overview.totalStudents} />
+                    <OverviewCard title="Suggested for promotion" value={overview.suggestedForPromotion} />
+                    <OverviewCard title="Retained" value={overview.retained} />
+                    <OverviewCard title="Pending decision" value={overview.pendingDecision} />
+                    <OverviewCard title="Ready to execute" value={overview.readyToExecute} />
+                  </div>
+                ) : null}
+
+                {batch && canEdit ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void runBulk({ decision: "promoted" })}
+                      disabled={selected.size === 0}
+                    >
+                      Set promoted ({selected.size})
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void runBulk({ decision: "retained" })}
+                      disabled={selected.size === 0}
+                    >
+                      Set retained
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void autoAllocateSections()}>
+                      <IconWand className="size-4" />
+                      Suggest sections
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void autoRollNumbers()}>
+                      <IconSparkles className="size-4" />
+                      Suggest roll numbers
+                    </Button>
+                    <Button type="button" size="sm" onClick={() => void openPreview()}>
+                      Preview & execute entire year
+                    </Button>
+                  </div>
+                ) : null}
+
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                  <FilterField label="Search">
+                    <Input
+                      placeholder="Name, ID, or roll number"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
                     />
-                  </PaginationItem>
-                  <PaginationItem>
-                    <span className="px-2 text-sm text-muted-foreground">
-                      Page {pagination.page} of {pagination.totalPages}
-                    </span>
-                  </PaginationItem>
-                  <PaginationItem>
-                    <PaginationNext
-                      disabled={page >= pagination.totalPages || loading}
-                      onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            ) : null}
-          </CardContent>
-        </Card>
+                  </FilterField>
+                  <FilterSelect
+                    label="Source class"
+                    value={filters.sourceGradeId}
+                    onChange={(value) => setFilters((f) => ({ ...f, sourceGradeId: value, sourceSectionId: "" }))}
+                    options={{ "": "All classes", ...Object.fromEntries(gradeOptions.map((g) => [g.value, g.label])) }}
+                  />
+                  <FilterSelect
+                    label="Source section"
+                    value={filters.sourceSectionId}
+                    onChange={(value) => setFilters((f) => ({ ...f, sourceSectionId: value }))}
+                    options={{
+                      "": "All sections",
+                      ...Object.fromEntries(sourceSectionOptions.map((s) => [s.value, s.label])),
+                    }}
+                  />
+                  <FilterSelect
+                    label="Decision"
+                    value={filters.decision}
+                    onChange={(value) => setFilters((f) => ({ ...f, decision: value }))}
+                    options={{
+                      "": "All decisions",
+                      ...Object.fromEntries(DECISIONS.map((d) => [d.value, d.label])),
+                    }}
+                  />
+                  <FilterSelect
+                    label="Destination class"
+                    value={filters.destinationGradeId}
+                    onChange={(value) =>
+                      setFilters((f) => ({ ...f, destinationGradeId: value, destinationSectionId: "" }))
+                    }
+                    options={{ "": "All classes", ...Object.fromEntries(gradeOptions.map((g) => [g.value, g.label])) }}
+                  />
+                  <FilterSelect
+                    label="Destination section"
+                    value={filters.destinationSectionId}
+                    onChange={(value) => setFilters((f) => ({ ...f, destinationSectionId: value }))}
+                    options={{
+                      "": "All sections",
+                      ...Object.fromEntries(destSectionOptions.map((s) => [s.value, s.label])),
+                    }}
+                  />
+                </div>
+
+                {loading && students.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Loading students…</p>
+                ) : students.length === 0 ? (
+                  <ListEmptyState title="No students" description="Choose academic years or adjust filters." />
+                ) : (
+                  <PromotionStudentTable
+                    students={students}
+                    selected={selected}
+                    setSelected={setSelected}
+                    canEdit={!!canEdit}
+                    onEdit={openEdit}
+                  />
+                )}
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
       </TabsContent>
 
       <TabsContent value="history">
@@ -917,9 +1207,13 @@ export function StudentPromotion() {
       <ConfirmDialog
         open={executeOpen}
         onOpenChange={setExecuteOpen}
-        title="Execute student promotion?"
-        description="This creates new academic placements for the destination year and records year-end outcomes on source enrollments. Historical data is preserved."
-        confirmLabel="Execute promotion"
+        title={executeSectionScope ? "Promote this section?" : "Execute student promotion?"}
+        description={
+          executeSectionScope
+            ? "Every prepared student in this section will be enrolled in the next academic year and class. Other sections in the batch stay unchanged until you promote them."
+            : "This creates new academic placements for the destination year and records year-end outcomes on source enrollments. Historical data is preserved."
+        }
+        confirmLabel={executeSectionScope ? "Promote section" : "Execute promotion"}
         destructive={false}
         pending={executePending}
         onConfirm={() => void confirmExecute()}

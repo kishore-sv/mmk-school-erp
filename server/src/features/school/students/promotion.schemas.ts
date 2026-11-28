@@ -57,8 +57,33 @@ export const promotionHistoryQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 })
 
+export const promotionSectionPrepareSchema = z.object({
+  sourceGradeId: uuid,
+  sourceSectionId: uuid,
+  destinationGradeId: uuid.optional(),
+  destinationSectionId: uuid,
+})
+
+export const promotionSectionScopeSchema = z.object({
+  sourceGradeId: uuid,
+  sourceSectionId: uuid,
+})
+
+export const promotionExecuteSchema = z.object({
+  section: promotionSectionScopeSchema.optional(),
+})
+
+export const promotionPreviewQuerySchema = z.object({
+  sourceGradeId: uuid.optional(),
+  sourceSectionId: uuid.optional(),
+})
+
 export type PromotionHistoryQuery = z.infer<typeof promotionHistoryQuerySchema>
 export type PromotionBatchCreate = z.infer<typeof promotionBatchCreateSchema>
 export type PromotionStudentsQuery = z.infer<typeof promotionStudentsQuerySchema>
 export type PromotionItemPatch = z.infer<typeof promotionItemPatchSchema>
 export type PromotionBulkPatch = z.infer<typeof promotionBulkPatchSchema>
+export type PromotionSectionPrepare = z.infer<typeof promotionSectionPrepareSchema>
+export type PromotionSectionScope = z.infer<typeof promotionSectionScopeSchema>
+export type PromotionExecute = z.infer<typeof promotionExecuteSchema>
+export type PromotionPreviewQuery = z.infer<typeof promotionPreviewQuerySchema>

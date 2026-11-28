@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm"
 
 import { getDb } from "../../../db"
 import {
@@ -17,6 +17,7 @@ import { assetUrl } from "../../../storage/asset-url"
 import { mapKnownRequestError } from "../../../lib/map-request-error"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
+import { allocatePortalLoginUsername } from "../portal/portal-login-username"
 import { markDraftSubmitted } from "./student-drafts.service"
 import { hashInitialStudentPassword } from "./student-credentials"
 import { verifyStudentPhotoUpload } from "./student-photos.service"
@@ -140,28 +141,6 @@ async function assertRollAvailable(
   }
 }
 
-async function assertPortalUsernameAvailable(schoolId: string, loginUsername: string, excludeStudentId?: string) {
-  const db = getDb()
-  const [conflict] = await db
-    .select({ studentId: studentAccounts.studentId })
-    .from(studentAccounts)
-    .where(
-      and(
-        eq(studentAccounts.schoolId, schoolId),
-        eq(studentAccounts.loginUsername, loginUsername),
-        excludeStudentId ? ne(studentAccounts.studentId, excludeStudentId) : undefined,
-      ),
-    )
-    .limit(1)
-  if (conflict) {
-    throw new ApiError(
-      409,
-      "USERNAME_TAKEN",
-      "That roll number is already used for another student's portal login.",
-    )
-  }
-}
-
 function studentPublic(row: typeof students.$inferSelect, enrollment?: typeof studentEnrollments.$inferSelect | null) {
   return {
     id: row.id,
@@ -255,6 +234,21 @@ export async function listStudents(school: ResolvedSchool, query: StudentDirecto
     .limit(query.pageSize)
     .offset(offset)
 
+  const studentIds = rows.map((row) => row.student.id)
+  const portalAccounts =
+    studentIds.length > 0
+      ? await db
+          .select({
+            studentId: studentAccounts.studentId,
+            loginUsername: studentAccounts.loginUsername,
+          })
+          .from(studentAccounts)
+          .where(
+            and(eq(studentAccounts.schoolId, school.id), inArray(studentAccounts.studentId, studentIds)),
+          )
+      : []
+  const portalUsernameByStudent = new Map(portalAccounts.map((row) => [row.studentId, row.loginUsername]))
+
   const items = await Promise.all(
     rows.map(async (row) => {
       const [guardian] = await db
@@ -277,6 +271,7 @@ export async function listStudents(school: ResolvedSchool, query: StudentDirecto
         gradeName: row.gradeName,
         sectionName: row.sectionName,
         academicYearName: row.yearName,
+        portalLoginUsername: portalUsernameByStudent.get(row.student.id) ?? null,
         primaryGuardianName: guardian?.name ?? null,
         primaryGuardianPhone: guardian?.phone ?? null,
         photoUrl: await assetUrl(row.student.photoObjectKey),
@@ -463,9 +458,6 @@ export async function createStudent(
     body.sectionId,
     body.rollNumber.trim(),
   )
-  if (body.enablePortalAccount ?? true) {
-    await assertPortalUsernameAvailable(school.id, body.rollNumber.trim())
-  }
   let photoKey: string | null = null
   if (body.photoUploadId) {
     photoKey = await verifyStudentPhotoUpload(school.id, body.photoUploadId)
@@ -569,7 +561,7 @@ export async function createStudent(
       }
 
       if (body.enablePortalAccount ?? true) {
-        const loginUsername = body.rollNumber.trim()
+        const loginUsername = await allocatePortalLoginUsername(tx, school.id, school.schoolCode)
         const passwordHash = await hashInitialStudentPassword(body.dateOfBirth)
         await tx.insert(studentAccounts).values({
           schoolId: school.id,
@@ -695,18 +687,6 @@ export async function updateStudent(
               updatedAt: new Date(),
             })
             .where(eq(studentEnrollments.id, enrollment.id))
-          const [account] = await tx
-            .select({ loginUsername: studentAccounts.loginUsername })
-            .from(studentAccounts)
-            .where(and(eq(studentAccounts.schoolId, school.id), eq(studentAccounts.studentId, id)))
-            .limit(1)
-          if (account && account.loginUsername !== rollNumber) {
-            await assertPortalUsernameAvailable(school.id, rollNumber, id)
-            await tx
-              .update(studentAccounts)
-              .set({ loginUsername: rollNumber, updatedAt: new Date() })
-              .where(and(eq(studentAccounts.schoolId, school.id), eq(studentAccounts.studentId, id)))
-          }
         } else {
           await tx.insert(studentEnrollments).values({
             schoolId: school.id,
@@ -996,17 +976,24 @@ export async function provisionPortalAccount(
     throw new ApiError(400, "NO_ENROLLMENT", "Assign an active enrollment before provisioning an account.")
   }
   const passwordHash = await hashInitialStudentPassword(student.dateOfBirth)
-  const [row] = await db
-    .insert(studentAccounts)
-    .values({
-      schoolId: school.id,
-      studentId,
-      loginUsername: enrollment.rollNumber,
-      passwordHash,
-      mustChangePassword: true,
-      status: "active",
-    })
-    .returning()
+  const [row] = await db.transaction(async (tx) => {
+    const loginUsername = await allocatePortalLoginUsername(tx, school.id, school.schoolCode)
+    const [created] = await tx
+      .insert(studentAccounts)
+      .values({
+        schoolId: school.id,
+        studentId,
+        loginUsername,
+        passwordHash,
+        mustChangePassword: true,
+        status: "active",
+      })
+      .returning()
+    return created
+  })
+  if (!row) {
+    throw new ApiError(500, "INTERNAL_ERROR", "The portal account could not be created.")
+  }
   await insertSchoolAudit(db, {
     schoolId: school.id,
     actorAdminId: adminId,

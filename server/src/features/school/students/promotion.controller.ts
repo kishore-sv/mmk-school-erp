@@ -5,8 +5,11 @@ import { ApiError } from "../../platform/errors"
 import {
   promotionBatchCreateSchema,
   promotionBulkPatchSchema,
+  promotionExecuteSchema,
   promotionHistoryQuerySchema,
   promotionItemPatchSchema,
+  promotionPreviewQuerySchema,
+  promotionSectionPrepareSchema,
   promotionStudentsQuerySchema,
   promotionSuggestSectionsSchema,
 } from "./promotion.schemas"
@@ -121,7 +124,27 @@ export const previewBatch: RequestHandler = async (req, res, next) => {
       throw new ApiError(404, "NOT_FOUND", "Not found.")
     }
     const batchId = [req.params.batchId].flat()[0]
-    res.status(200).json(await promotion.previewPromotion(req.school, batchId!))
+    const query = promotionPreviewQuerySchema.parse(req.query)
+    const scope =
+      query.sourceGradeId && query.sourceSectionId
+        ? { sourceGradeId: query.sourceGradeId, sourceSectionId: query.sourceSectionId }
+        : undefined
+    res.status(200).json(await promotion.previewPromotion(req.school, batchId!, scope))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const prepareSection: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const batchId = [req.params.batchId].flat()[0]
+    const body = promotionSectionPrepareSchema.parse(req.body)
+    res.status(200).json(
+      await promotion.prepareSectionPromotion(req.school, req.schoolAdmin.id, batchId!, body, meta(req)),
+    )
   } catch (error) {
     next(error)
   }
@@ -134,8 +157,16 @@ export const executeBatch: RequestHandler = async (req, res, next) => {
     }
     const batchId = [req.params.batchId].flat()[0]
     const idempotencyKey = req.header("idempotency-key")?.trim() || randomUUID()
+    const body = promotionExecuteSchema.parse(req.body ?? {})
     res.status(200).json(
-      await promotion.executePromotion(req.school, req.schoolAdmin.id, batchId!, idempotencyKey, meta(req)),
+      await promotion.executePromotion(
+        req.school,
+        req.schoolAdmin.id,
+        batchId!,
+        idempotencyKey,
+        meta(req),
+        body.section,
+      ),
     )
   } catch (error) {
     next(error)

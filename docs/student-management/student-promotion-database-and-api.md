@@ -23,13 +23,14 @@ One **preparing** batch per school per source/destination year pair.
 | GET | `/student-promotions/batches/:id/students` | Paginated, filterable list |
 | PATCH | `/student-promotions/batches/:id/students/:studentId` | Individual edit |
 | PATCH | `/student-promotions/batches/:id/students/bulk` | Bulk patch |
+| POST | `/student-promotions/batches/:id/prepare-section` | Prepare all students in a source section for the next class |
 | POST | `/student-promotions/batches/:id/suggest-sections` | Auto section allocation |
 | POST | `/student-promotions/batches/:id/suggest-roll-numbers` | Auto roll suggestion |
-| GET | `/student-promotions/batches/:id/preview` | Pre-execution validation |
+| GET | `/student-promotions/batches/:id/preview` | Pre-execution validation; optional `sourceGradeId` + `sourceSectionId` for section scope |
 | GET | `/student-promotions/batches/:id/section-stats` | Capacity helper |
-| POST | `/student-promotions/batches/:id/execute` | Requires `Idempotency-Key` header |
+| POST | `/student-promotions/batches/:id/execute` | Requires `Idempotency-Key`; optional JSON `{ section: { sourceGradeId, sourceSectionId } }` for section-only execution |
 
-Tenant scope is enforced on every query. Audit actions: `student_promotion.batch_created`, `item_updated`, `bulk_updated`, `executed`, `execution_failed`.
+Tenant scope is enforced on every query. Audit actions: `student_promotion.batch_created`, `section_prepared`, `section_executed`, `item_updated`, `bulk_updated`, `executed`, `execution_failed`.
 
 ## Permissions
 

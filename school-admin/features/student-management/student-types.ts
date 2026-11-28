@@ -1,5 +1,5 @@
 export type AcademicYear = { id: string; name: string; code: string; status: string }
-export type Grade = { id: string; name: string; code: string; status: string }
+export type Grade = { id: string; name: string; code: string; status: string; displayOrder: number }
 export type Section = {
   id: string
   academicYearId: string
@@ -38,6 +38,7 @@ export type StudentListItem = {
   academicYearName: string
   primaryGuardianName: string | null
   primaryGuardianPhone: string | null
+  portalLoginUsername: string | null
   photoUrl: string | null
 }
 

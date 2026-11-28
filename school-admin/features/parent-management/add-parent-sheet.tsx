@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
-import { FieldLegend, FieldSet } from "@/components/ui/field"
+import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { api } from "@/lib/api"
+import { schoolPortalUsernameExample } from "@/lib/portal-account-hints"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 import { IconPlus, IconSearch, IconTrash } from "@tabler/icons-react"
 
@@ -161,6 +162,7 @@ export function AddParentSheet({
   onCreated?: () => void
 }) {
   const router = useRouter()
+  const [schoolCode, setSchoolCode] = useState<string | null>(null)
   const [form, setForm] = useState<ParentForm>(emptyForm())
   const [draftId, setDraftId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -170,6 +172,9 @@ export function AddParentSheet({
   const [searchingLink, setSearchingLink] = useState<number | null>(null)
   const skipAutosave = useRef(true)
   const uploadPending = useRef(false)
+
+  const hasLinkedStudent = form.linkedStudents.some((link) => link.studentId.trim().length > 0)
+  const portalUsernameExample = schoolPortalUsernameExample(schoolCode)
 
   const loadDraft = useCallback(async () => {
     const result = await api<{ draft: DraftRecord }>("/parents/drafts/current")
@@ -189,6 +194,12 @@ export function AddParentSheet({
     void (async () => {
       setLoading(true)
       try {
+        const profile = await api<{ school: { schoolCode: string } }>("/profile").catch(() => ({
+          school: { schoolCode: "" },
+        }))
+        if (!cancelled) {
+          setSchoolCode(profile.school.schoolCode || null)
+        }
         await loadDraft()
       } catch (caught) {
         if (!cancelled) {
@@ -520,7 +531,23 @@ export function AddParentSheet({
                     />
                     Create a parent portal account after save
                   </label>
-                  <p className="text-xs text-muted-foreground">Username is derived from the primary phone number.</p>
+                  {form.enablePortalAccount ? (
+                    <div className="mt-2 space-y-1 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                      <p>
+                        Username:{" "}
+                        <span className="font-medium text-foreground">{portalUsernameExample}</span>
+                        <span className="text-muted-foreground"> (assigned when saved)</span>
+                      </p>
+                      <FieldDescription>
+                        One parent account covers every linked child. Initial password: date of birth of the first linked
+                        child at save time, as DDMMYYYY. Linking more children later does not change the password. The
+                        password is temporary and must be changed on first login.
+                      </FieldDescription>
+                      {!hasLinkedStudent ? (
+                        <p className="text-destructive text-xs">Link at least one student, or the account cannot be provisioned.</p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </FieldSet>
               </div>
             )}

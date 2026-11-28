@@ -85,7 +85,7 @@ export const navigation: NavSection[] = [
       {
         title: "Promotion",
         href: "/student-management/promotion",
-        description: "Move students to the next academic year with class, section, and roll number assignments.",
+        description: "Promote a full class section into the next academic year and the next class (for example, Class 1 Section A → Class 2 Section B).",
       },
       {
         title: "Enrollment",

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, ne, or } from "drizzle-orm"
 
-import { getDb } from "../../../db"
+import { getDb, type Database } from "../../../db"
 import {
   academicYears,
   grades,
@@ -18,7 +18,11 @@ import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { assetUrl } from "../../../storage/asset-url"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
-import { createParentPortalPassword, parentLoginUsernameFromPhone } from "./parent-credentials"
+import { allocatePortalLoginUsername } from "../portal/portal-login-username"
+import {
+  hashInitialParentPasswordFromChildDob,
+  initialParentPasswordPlaintextFromChildDob,
+} from "./parent-credentials"
 import { markDraftSubmitted } from "./parent-drafts.service"
 import { verifyParentPhotoUpload } from "./parent-photos.service"
 import type {
@@ -92,21 +96,40 @@ async function assertStudentBelongs(schoolId: string, studentId: string) {
   }
 }
 
-async function assertPortalUsernameAvailable(schoolId: string, loginUsername: string, excludeParentId?: string) {
-  const [conflict] = await getDb()
-    .select({ parentProfileId: parentAccounts.parentProfileId })
-    .from(parentAccounts)
+async function loadStudentDateOfBirth(schoolId: string, studentId: string, tx: Pick<Database, "select">) {
+  const [row] = await tx
+    .select({ dateOfBirth: students.dateOfBirth })
+    .from(students)
+    .where(and(eq(students.schoolId, schoolId), eq(students.id, studentId)))
+    .limit(1)
+  if (!row?.dateOfBirth) {
+    throw new ApiError(400, "INVALID_DOB", "The linked student must have a date of birth on file.")
+  }
+  return row.dateOfBirth
+}
+
+async function firstLinkedChildDob(schoolId: string, parentId: string, db = getDb()) {
+  const [row] = await db
+    .select({ dateOfBirth: students.dateOfBirth })
+    .from(guardianRelationships)
+    .innerJoin(students, eq(students.id, guardianRelationships.studentId))
     .where(
       and(
-        eq(parentAccounts.schoolId, schoolId),
-        eq(parentAccounts.loginUsername, loginUsername),
-        excludeParentId ? ne(parentAccounts.parentProfileId, excludeParentId) : undefined,
+        eq(guardianRelationships.schoolId, schoolId),
+        eq(guardianRelationships.parentProfileId, parentId),
+        eq(guardianRelationships.status, "active"),
       ),
     )
+    .orderBy(asc(guardianRelationships.createdAt))
     .limit(1)
-  if (conflict) {
-    throw new ApiError(409, "USERNAME_TAKEN", "That phone number is already used for another parent's portal login.")
+  if (!row?.dateOfBirth) {
+    throw new ApiError(
+      400,
+      "NO_LINKED_STUDENT",
+      "Link at least one student with a date of birth before provisioning a parent portal account.",
+    )
   }
+  return row.dateOfBirth
 }
 
 async function resolveAcademicYearId(schoolId: string, academicYearId?: string) {
@@ -267,6 +290,21 @@ export async function listParents(school: ResolvedSchool, query: ParentDirectory
     .limit(query.pageSize)
     .offset(offset)
 
+  const parentIds = rows.map((row) => row.id)
+  const portalAccounts =
+    parentIds.length > 0
+      ? await db
+          .select({
+            parentProfileId: parentAccounts.parentProfileId,
+            loginUsername: parentAccounts.loginUsername,
+          })
+          .from(parentAccounts)
+          .where(
+            and(eq(parentAccounts.schoolId, school.id), inArray(parentAccounts.parentProfileId, parentIds)),
+          )
+      : []
+  const portalUsernameByParent = new Map(portalAccounts.map((row) => [row.parentProfileId, row.loginUsername]))
+
   const items = await Promise.all(
     rows.map(async (row) => {
       const [linkCount] = await db
@@ -300,6 +338,7 @@ export async function listParents(school: ResolvedSchool, query: ParentDirectory
         phone: row.phone,
         email: row.email,
         status: row.status,
+        portalLoginUsername: portalUsernameByParent.get(row.id) ?? null,
         linkedStudentCount: Number(linkCount?.total ?? 0),
         linkedStudentsPreview: links,
         photoUrl: await assetUrl(row.photoObjectKey),
@@ -467,10 +506,6 @@ export async function createParent(
   for (const link of body.linkedStudents) {
     await assertStudentBelongs(school.id, link.studentId)
   }
-  const loginUsername = parentLoginUsernameFromPhone(body.phone)
-  if (body.enablePortalAccount ?? true) {
-    await assertPortalUsernameAvailable(school.id, loginUsername)
-  }
   let photoKey: string | null = null
   if (body.photoUploadId) {
     photoKey = await verifyParentPhotoUpload(school.id, body.photoUploadId)
@@ -481,6 +516,7 @@ export async function createParent(
   const db = getDb()
   let parentId = ""
   let tempPassword: string | null = null
+  let provisionedLoginUsername: string | null = null
   try {
     parentId = await db.transaction(async (tx) => {
       const [parent] = await tx
@@ -514,13 +550,20 @@ export async function createParent(
       await insertStudentLinks(school.id, parent.id, body.linkedStudents, tx)
 
       if (body.enablePortalAccount ?? true) {
-        const creds = await createParentPortalPassword()
-        tempPassword = creds.plain
+        const firstStudentId = body.linkedStudents[0]?.studentId
+        if (!firstStudentId) {
+          throw new ApiError(400, "NO_LINKED_STUDENT", "Link at least one student to create a parent portal account.")
+        }
+        const childDob = await loadStudentDateOfBirth(school.id, firstStudentId, tx)
+        const loginUsername = await allocatePortalLoginUsername(tx, school.id, school.schoolCode)
+        provisionedLoginUsername = loginUsername
+        const passwordHash = await hashInitialParentPasswordFromChildDob(childDob)
+        tempPassword = initialParentPasswordPlaintextFromChildDob(childDob)
         await tx.insert(parentAccounts).values({
           schoolId: school.id,
           parentProfileId: parent.id,
           loginUsername,
-          passwordHash: creds.hash,
+          passwordHash,
           mustChangePassword: true,
           status: "active",
         })
@@ -529,11 +572,11 @@ export async function createParent(
       return parent.id
     })
 
-    if (tempPassword) {
+    if (tempPassword && provisionedLoginUsername) {
       logDevPortalCredentials("PARENT ACCOUNT CREATED", {
         schoolCode: school.schoolCode,
         displayName: fullName,
-        loginIdentifier: loginUsername,
+        loginIdentifier: provisionedLoginUsername,
         temporaryPassword: tempPassword,
       })
     }
@@ -583,7 +626,6 @@ export async function updateParent(
   }
 
   const phone = body.phone?.trim() ?? current.phone
-  const loginUsername = parentLoginUsernameFromPhone(phone)
   const fullName = body.fullName?.trim()
     ? body.fullName.trim()
     : resolveFullName({
@@ -722,18 +764,6 @@ export async function updateParent(
         }
       }
 
-      const [account] = await tx
-        .select({ loginUsername: parentAccounts.loginUsername })
-        .from(parentAccounts)
-        .where(and(eq(parentAccounts.schoolId, school.id), eq(parentAccounts.parentProfileId, id)))
-        .limit(1)
-      if (account && account.loginUsername !== loginUsername) {
-        await assertPortalUsernameAvailable(school.id, loginUsername, id)
-        await tx
-          .update(parentAccounts)
-          .set({ loginUsername, updatedAt: new Date() })
-          .where(and(eq(parentAccounts.schoolId, school.id), eq(parentAccounts.parentProfileId, id)))
-      }
     })
   } catch (error) {
     if (error instanceof ApiError) {
@@ -920,25 +950,32 @@ export async function provisionPortalAccount(
   if (existing) {
     throw new ApiError(409, "ACCOUNT_EXISTS", "A portal account already exists for this parent.")
   }
-  const loginUsername = parentLoginUsernameFromPhone(parent.phone)
-  await assertPortalUsernameAvailable(school.id, loginUsername, parentId)
-  const creds = await createParentPortalPassword()
-  const [row] = await db
-    .insert(parentAccounts)
-    .values({
-      schoolId: school.id,
-      parentProfileId: parentId,
-      loginUsername,
-      passwordHash: creds.hash,
-      mustChangePassword: true,
-      status: "active",
-    })
-    .returning()
+  const childDob = await firstLinkedChildDob(school.id, parentId, db)
+  const passwordHash = await hashInitialParentPasswordFromChildDob(childDob)
+  const tempPassword = initialParentPasswordPlaintextFromChildDob(childDob)
+  const [row] = await db.transaction(async (tx) => {
+    const loginUsername = await allocatePortalLoginUsername(tx, school.id, school.schoolCode)
+    const [created] = await tx
+      .insert(parentAccounts)
+      .values({
+        schoolId: school.id,
+        parentProfileId: parentId,
+        loginUsername,
+        passwordHash,
+        mustChangePassword: true,
+        status: "active",
+      })
+      .returning()
+    return created
+  })
+  if (!row) {
+    throw new ApiError(500, "INTERNAL_ERROR", "The portal account could not be created.")
+  }
   logDevPortalCredentials("PARENT ACCOUNT CREATED", {
     schoolCode: school.schoolCode,
     displayName: parent.fullName,
-    loginIdentifier: loginUsername,
-    temporaryPassword: creds.plain,
+    loginIdentifier: row.loginUsername,
+    temporaryPassword: tempPassword,
   })
   await insertSchoolAudit(db, {
     schoolId: school.id,
@@ -996,11 +1033,13 @@ export async function resetPortalCredentials(
   meta: Meta,
 ) {
   const parent = await getParentRow(school.id, parentId)
-  const creds = await createParentPortalPassword()
+  const childDob = await firstLinkedChildDob(school.id, parentId)
+  const passwordHash = await hashInitialParentPasswordFromChildDob(childDob)
+  const tempPassword = initialParentPasswordPlaintextFromChildDob(childDob)
   const db = getDb()
   const [row] = await db
     .update(parentAccounts)
-    .set({ passwordHash: creds.hash, mustChangePassword: true, updatedAt: new Date() })
+    .set({ passwordHash, mustChangePassword: true, updatedAt: new Date() })
     .where(and(eq(parentAccounts.schoolId, school.id), eq(parentAccounts.parentProfileId, parentId)))
     .returning()
   if (!row) {
@@ -1010,7 +1049,7 @@ export async function resetPortalCredentials(
     schoolCode: school.schoolCode,
     displayName: parent.fullName,
     loginIdentifier: row.loginUsername,
-    temporaryPassword: creds.plain,
+    temporaryPassword: tempPassword,
   })
   await insertSchoolAudit(db, {
     schoolId: school.id,

@@ -807,6 +807,14 @@ export const schoolStudentCounters = pgTable("school_student_counters", {
   nextNumber: integer("next_number").notNull().default(1),
 })
 
+/** Shared sequence for student and parent portal login usernames within a school. */
+export const schoolPortalLoginCounters = pgTable("school_portal_login_counters", {
+  schoolId: uuid("school_id")
+    .primaryKey()
+    .references(() => schools.id, { onDelete: "cascade" }),
+  nextNumber: integer("next_number").notNull().default(1),
+})
+
 export const students = pgTable(
   "students",
   {

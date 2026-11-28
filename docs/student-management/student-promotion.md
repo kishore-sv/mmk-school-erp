@@ -2,14 +2,20 @@
 
 School admins progress students from one academic year to the next inside **Student Management → Promotion** (`/student-management/promotion`).
 
-## Workflow
+## Workflow (default — promote one section)
 
-1. Select **from** and **to** academic years (must differ; destination may be **draft**, **upcoming**, or **active**; not archived or completed).
-2. The server opens or resumes a **preparing** batch for that pair and loads students with active source-year enrollments.
-3. Each row gets a suggested decision from grade `displayOrder` (next active grade, or **completed** on the final grade).
-4. Admin edits decisions, destination class/section, and roll numbers; bulk actions and automatic section/roll suggestions are available.
-5. **Preview** validates all rows; execution is blocked while decisions are pending or validation errors exist.
-6. **Execute** creates destination enrollments (promoted/retained), sets `year_end_outcome` on source enrollments, and handles completed/leaving outcomes without duplicating students.
+1. Select **from** and **to** academic years (must differ).
+2. Choose **source class** and **source section** in the leaving year (for example Class 1 · Section A in 2026–27).
+3. The next class is chosen automatically from grade `display_order` (Class 1 → Class 2).
+4. Choose the **destination section** in the new year (for example Section B in 2027–28).
+5. Click **Review & promote this section**. The server prepares every student in that section with the next class, destination section, and new roll numbers.
+6. Confirm in the preview sheet. **Section execute** enrolls only that section; the batch stays open until every section is promoted or you use advanced tools.
+
+Repeat for each section. Portal usernames and passwords do not change.
+
+## Workflow (advanced — entire year or exceptions)
+
+Open **Advanced options** for per-student decisions (retained, completed, leaving), bulk edits, school-wide preview, and **execute entire year**.
 
 ## Promotion decisions
 

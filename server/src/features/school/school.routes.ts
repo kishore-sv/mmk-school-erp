@@ -168,6 +168,12 @@ protectedRouter.post(
 protectedRouter.get("/student-promotions/batches/:batchId/preview", promotionHandlers.previewBatch)
 protectedRouter.get("/student-promotions/batches/:batchId/section-stats", promotionHandlers.sectionStats)
 protectedRouter.post(
+  "/student-promotions/batches/:batchId/prepare-section",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  promotionHandlers.prepareSection,
+)
+protectedRouter.post(
   "/student-promotions/batches/:batchId/execute",
   requireSchoolOrigin,
   requireSchoolCsrf,

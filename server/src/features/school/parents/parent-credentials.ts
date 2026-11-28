@@ -1,12 +1,9 @@
-import { normalizeParentLoginPhone } from "../../../lib/phone-normalize"
-import { generateTemporaryPassword, hashTemporaryPassword } from "../../../lib/portal-temp-password"
+import { hashInitialStudentPassword, initialPasswordFromDob } from "../students/student-credentials"
 
-export function parentLoginUsernameFromPhone(phone: string): string {
-  return normalizeParentLoginPhone(phone)
+export async function hashInitialParentPasswordFromChildDob(dateOfBirth: string) {
+  return hashInitialStudentPassword(dateOfBirth)
 }
 
-export async function createParentPortalPassword(): Promise<{ plain: string; hash: string }> {
-  const plain = generateTemporaryPassword()
-  const hash = await hashTemporaryPassword(plain)
-  return { plain, hash }
+export function initialParentPasswordPlaintextFromChildDob(dateOfBirth: string) {
+  return initialPasswordFromDob(dateOfBirth)
 }

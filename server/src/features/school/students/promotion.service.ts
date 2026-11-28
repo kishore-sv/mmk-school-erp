@@ -21,6 +21,8 @@ import type {
   PromotionBulkPatch,
   PromotionHistoryQuery,
   PromotionItemPatch,
+  PromotionSectionPrepare,
+  PromotionSectionScope,
   PromotionStudentsQuery,
 } from "./promotion.schemas"
 
@@ -884,6 +886,149 @@ export async function suggestSectionAllocation(school: ResolvedSchool, batchId: 
   return { assignments }
 }
 
+async function itemsInSourceSection(schoolId: string, batchId: string, sourceGradeId: string, sourceSectionId: string) {
+  return getDb()
+    .select({
+      item: studentPromotionItems,
+      enrollment: studentEnrollments,
+      student: students,
+    })
+    .from(studentPromotionItems)
+    .innerJoin(studentEnrollments, eq(studentEnrollments.id, studentPromotionItems.sourceEnrollmentId))
+    .innerJoin(students, eq(students.id, studentPromotionItems.studentId))
+    .where(
+      and(
+        eq(studentPromotionItems.batchId, batchId),
+        eq(studentPromotionItems.schoolId, schoolId),
+        eq(studentEnrollments.gradeId, sourceGradeId),
+        eq(studentEnrollments.sectionId, sourceSectionId),
+        ne(studentPromotionItems.itemStatus, "skipped"),
+      ),
+    )
+}
+
+export async function prepareSectionPromotion(
+  school: ResolvedSchool,
+  adminId: string,
+  batchId: string,
+  body: PromotionSectionPrepare,
+  meta: Meta,
+) {
+  const batch = await getBatch(school.id, batchId)
+  if (batch.status !== "preparing") {
+    throw new ApiError(400, "INVALID_STATE_TRANSITION", "This promotion batch can no longer be edited.")
+  }
+  const gradeRows = await loadGrades(school.id)
+  const expectedNext = suggestNextGradeId(body.sourceGradeId, gradeRows)
+  const destinationGradeId = body.destinationGradeId ?? expectedNext
+  if (!destinationGradeId) {
+    throw new ApiError(400, "VALIDATION_ERROR", "No next class is defined after the selected source class.")
+  }
+  if (body.destinationGradeId && body.destinationGradeId !== expectedNext && expectedNext) {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "Destination class should be the next class in the school progression.",
+    )
+  }
+
+  const db = getDb()
+  const [destSection] = await db
+    .select()
+    .from(sections)
+    .where(
+      and(
+        eq(sections.schoolId, school.id),
+        eq(sections.id, body.destinationSectionId),
+        eq(sections.academicYearId, batch.destinationAcademicYearId),
+        eq(sections.gradeId, destinationGradeId),
+        eq(sections.status, "active"),
+      ),
+    )
+    .limit(1)
+  if (!destSection) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Destination section does not match the destination year and class.")
+  }
+
+  const rows = await itemsInSourceSection(school.id, batchId, body.sourceGradeId, body.sourceSectionId)
+  if (rows.length === 0) {
+    throw new ApiError(404, "NOT_FOUND", "No students in this section are eligible for promotion in the open batch.")
+  }
+
+  const sorted = [...rows].sort((a, b) => {
+    const rollA = Number.parseInt(a.enrollment.rollNumber, 10)
+    const rollB = Number.parseInt(b.enrollment.rollNumber, 10)
+    if (Number.isFinite(rollA) && Number.isFinite(rollB) && rollA !== rollB) {
+      return rollA - rollB
+    }
+    return a.student.displayName.localeCompare(b.student.displayName)
+  })
+
+  const reserved = new Set(
+    (
+      await db
+        .select({ rollNumber: studentEnrollments.rollNumber })
+        .from(studentEnrollments)
+        .where(
+          and(
+            eq(studentEnrollments.schoolId, school.id),
+            eq(studentEnrollments.academicYearId, batch.destinationAcademicYearId),
+            eq(studentEnrollments.sectionId, destSection.id),
+            eq(studentEnrollments.status, "active"),
+          ),
+        )
+    ).map((r) => r.rollNumber),
+  )
+
+  let prepared = 0
+  for (const row of sorted) {
+    if (row.item.itemStatus === "completed") {
+      continue
+    }
+    if (row.enrollment.gradeId !== body.sourceGradeId) {
+      throw new ApiError(400, "VALIDATION_ERROR", "All students in a section must belong to the selected source class.")
+    }
+    const roll = await nextRollInSection(school.id, batch.destinationAcademicYearId, destSection.id, reserved)
+    await db
+      .update(studentPromotionItems)
+      .set({
+        decision: "promoted",
+        destinationGradeId,
+        destinationSectionId: destSection.id,
+        destinationRollNumber: roll,
+        updatedAt: new Date(),
+      })
+      .where(eq(studentPromotionItems.id, row.item.id))
+    prepared += 1
+  }
+
+  await insertSchoolAudit(db, {
+    schoolId: school.id,
+    actorAdminId: adminId,
+    action: "student_promotion.section_prepared",
+    entityType: "student_promotion_batch",
+    entityId: batchId,
+    afterData: {
+      sourceGradeId: body.sourceGradeId,
+      sourceSectionId: body.sourceSectionId,
+      destinationGradeId,
+      destinationSectionId: destSection.id,
+      prepared,
+    },
+    ...meta,
+  })
+
+  await recomputeBatchCounts(batchId, school.id)
+  const destGrade = gradeRows.find((g) => g.id === destinationGradeId)
+  return {
+    prepared,
+    destinationGradeId,
+    destinationGradeName: destGrade?.name ?? null,
+    destinationSectionId: destSection.id,
+    destinationSectionName: destSection.name,
+  }
+}
+
 async function nextRollInSection(schoolId: string, academicYearId: string, sectionId: string, reserved: Set<string>) {
   const rows = await getDb()
     .select({ rollNumber: studentEnrollments.rollNumber })
@@ -960,7 +1105,17 @@ export async function suggestRollNumbers(school: ResolvedSchool, batchId: string
   return { suggestions }
 }
 
-export async function previewPromotion(school: ResolvedSchool, batchId: string) {
+function studentInSectionScope(
+  enrollment: typeof studentEnrollments.$inferSelect,
+  scope?: PromotionSectionScope,
+) {
+  if (!scope) {
+    return true
+  }
+  return enrollment.gradeId === scope.sourceGradeId && enrollment.sectionId === scope.sourceSectionId
+}
+
+export async function previewPromotion(school: ResolvedSchool, batchId: string, scope?: PromotionSectionScope) {
   const batch = await getBatch(school.id, batchId)
   const db = getDb()
   const [sourceYear, destYear] = await Promise.all([
@@ -996,7 +1151,9 @@ export async function previewPromotion(school: ResolvedSchool, batchId: string) 
   let ready = 0
   const summary = { promoted: 0, retained: 0, completed: 0, leaving: 0, pending: 0, errors: 0, skipped: 0 }
 
-  const lines = rows.map((row) => {
+  const scopedRows = scope ? rows.filter((row) => studentInSectionScope(row.enrollment, scope)) : rows
+
+  const lines = scopedRows.map((row) => {
     const validation = (row.item.validationErrors as string[] | null) ?? []
     if (row.item.decision === "pending") {
       pending += 1
@@ -1052,6 +1209,7 @@ export async function previewPromotion(school: ResolvedSchool, batchId: string) 
     readyCount: ready,
     students: lines,
     errors,
+    scope: scope ?? null,
   }
 }
 
@@ -1061,6 +1219,7 @@ export async function executePromotion(
   batchId: string,
   idempotencyKey: string,
   meta: Meta,
+  scope?: PromotionSectionScope,
 ) {
   if (!idempotencyKey.trim()) {
     throw new ApiError(400, "VALIDATION_ERROR", "An idempotency key is required.")
@@ -1076,9 +1235,15 @@ export async function executePromotion(
     throw new ApiError(400, "INVALID_STATE_TRANSITION", "This promotion batch cannot be executed.")
   }
 
-  const preview = await previewPromotion(school, batchId)
+  const preview = await previewPromotion(school, batchId, scope)
   if (!preview.canExecute) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Resolve validation errors and pending decisions before executing.")
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      scope
+        ? "Resolve validation errors for this section before promoting."
+        : "Resolve validation errors and pending decisions before executing.",
+    )
   }
 
   const db = getDb()
@@ -1099,11 +1264,8 @@ export async function executePromotion(
         .where(and(eq(studentPromotionItems.batchId, batchId), eq(studentPromotionItems.schoolId, school.id)))
 
       for (const item of items) {
-        if (item.itemStatus === "skipped") {
+        if (item.itemStatus === "skipped" || item.itemStatus === "completed") {
           continue
-        }
-        if (item.decision === "pending") {
-          throw new ApiError(400, "VALIDATION_ERROR", "Pending decisions remain in this batch.")
         }
 
         const [sourceEnrollment] = await tx
@@ -1113,6 +1275,18 @@ export async function executePromotion(
           .limit(1)
         if (!sourceEnrollment) {
           throw new ApiError(404, "NOT_FOUND", "Source enrollment missing.")
+        }
+
+        if (scope && !studentInSectionScope(sourceEnrollment, scope)) {
+          continue
+        }
+
+        if (item.decision === "pending") {
+          throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            scope ? "Pending decisions remain in the selected section." : "Pending decisions remain in this batch.",
+          )
         }
 
         const existingDest = await studentAlreadyInDestYear(school.id, item.studentId, batch.destinationAcademicYearId)
@@ -1178,24 +1352,37 @@ export async function executePromotion(
         }
       }
 
-      await tx
-        .update(studentPromotionBatches)
-        .set({
-          status: "completed",
-          executeIdempotencyKey: idempotencyKey,
-          executedByAdminId: adminId,
-          executedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(studentPromotionBatches.id, batchId))
+      const remaining = await tx
+        .select({ id: studentPromotionItems.id })
+        .from(studentPromotionItems)
+        .where(
+          and(
+            eq(studentPromotionItems.batchId, batchId),
+            eq(studentPromotionItems.schoolId, school.id),
+            ne(studentPromotionItems.itemStatus, "completed"),
+            ne(studentPromotionItems.itemStatus, "skipped"),
+          ),
+        )
+
+      const batchUpdate: Partial<typeof studentPromotionBatches.$inferInsert> = {
+        updatedAt: new Date(),
+      }
+      if (remaining.length === 0) {
+        batchUpdate.status = "completed"
+        batchUpdate.executeIdempotencyKey = idempotencyKey
+        batchUpdate.executedByAdminId = adminId
+        batchUpdate.executedAt = new Date()
+      }
+
+      await tx.update(studentPromotionBatches).set(batchUpdate).where(eq(studentPromotionBatches.id, batchId))
 
       await insertSchoolAudit(tx as unknown as Database, {
         schoolId: school.id,
         actorAdminId: adminId,
-        action: "student_promotion.executed",
+        action: scope ? "student_promotion.section_executed" : "student_promotion.executed",
         entityType: "student_promotion_batch",
         entityId: batchId,
-        afterData: preview.summary,
+        afterData: { ...preview.summary, scope: scope ?? null, remaining: remaining.length },
         ...meta,
       })
     })

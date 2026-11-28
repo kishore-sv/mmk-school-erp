@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { academicYearSelectLabel } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
@@ -222,7 +223,7 @@ export function StudentDirectory() {
             setGradeId("")
             setSectionId("")
           }}
-          options={Object.fromEntries(years.map((y) => [y.id, y.name]))}
+          options={Object.fromEntries(years.map((y) => [y.id, academicYearSelectLabel(y)]))}
         />
         <FilterSelect
           label="Grade"
@@ -308,7 +309,7 @@ export function StudentDirectory() {
                         <span>
                           {student.displayName}
                           <span className="block text-xs font-normal text-muted-foreground">
-                            {student.studentNumber}
+                            {student.portalLoginUsername ?? "No portal login"}
                           </span>
                         </span>
                       </Link>
@@ -377,7 +378,9 @@ export function StudentDirectory() {
                       </Avatar>
                       <div>
                         <p className="font-medium leading-tight">{student.displayName}</p>
-                        <p className="text-xs text-muted-foreground">{student.studentNumber}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {student.portalLoginUsername ?? "No portal login"}
+                        </p>
                       </div>
                     </Link>
                     <div className="text-sm text-muted-foreground">

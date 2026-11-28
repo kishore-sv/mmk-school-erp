@@ -9,6 +9,7 @@ export type ParentListItem = {
   phone: string
   email: string | null
   status: string
+  portalLoginUsername: string | null
   linkedStudentCount: number
   linkedStudentsPreview: Array<{
     studentId: string

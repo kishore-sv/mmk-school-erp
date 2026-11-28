@@ -373,7 +373,8 @@ export function ParentProfile({ parentId }: { parentId: string }) {
                     />
                   </dl>
                   <p className="text-sm text-muted-foreground">
-                    Portal username uses the parent phone number. Temporary passwords are not shown here after reset.
+                    Portal usernames use the school code and a unique number (for example GW-000242). Initial passwords use the
+                    first linked child&apos;s date of birth (DDMMYYYY) and are not shown here after save or reset.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {portalAccount.status === "active" ? (
@@ -405,7 +406,8 @@ export function ParentProfile({ parentId }: { parentId: string }) {
               ) : (
                 <>
                   <p className="text-sm text-muted-foreground">
-                    No portal login exists for this parent. Provisioning creates a username from their phone number.
+                    No portal login exists for this parent. Provisioning assigns a permanent school login username and requires at
+                    least one linked student.
                   </p>
                   <Button disabled={pending || archived} onClick={() => void provisionAccount()}>
                     Provision portal account
@@ -450,7 +452,7 @@ export function ParentProfile({ parentId }: { parentId: string }) {
           }
         }}
         title="Enable portal account?"
-        description={`Allow ${parent.fullName} to sign in with username ${portalAccount?.loginUsername ?? parent.phone}.`}
+        description={`Allow ${parent.fullName} to sign in with username ${portalAccount?.loginUsername ?? "their school portal username"}.`}
         confirmLabel="Enable account"
         destructive={false}
         pending={pending}

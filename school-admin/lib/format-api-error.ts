@@ -4,6 +4,7 @@ const CODE_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Check the highlighted fields and try again.",
   ROLL_TAKEN: "That roll number is already assigned in this section.",
   USERNAME_TAKEN: "That login username is already in use.",
+  NO_LINKED_STUDENT: "Link at least one student before creating a parent portal account.",
   DUPLICATE: "A record with these details already exists.",
   NO_ACTIVE_YEAR: "Activate an academic year before adding students.",
   STUDENT_ARCHIVED: "Archived students cannot be edited.",
