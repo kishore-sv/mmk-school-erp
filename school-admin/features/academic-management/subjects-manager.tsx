@@ -32,8 +32,10 @@ type Subject = {
   status: string
 }
 
-const categoryLabels: Record<string, string> = {
-  language: "Language",
+const categorySelectOptions: Record<string, string> = {
+  language_1: "Language 1",
+  language_2: "Language 2",
+  language_3: "Language 3",
   mathematics: "Mathematics",
   science: "Science",
   social_science: "Social science",
@@ -41,6 +43,13 @@ const categoryLabels: Record<string, string> = {
   arts: "Arts",
   physical_education: "Physical education",
   other: "Other",
+}
+
+function formatCategoryLabel(category: string) {
+  if (category === "language") {
+    return categorySelectOptions.language_1
+  }
+  return categorySelectOptions[category] ?? category.replaceAll("_", " ")
 }
 
 const classificationLabels: Record<string, string> = {
@@ -88,13 +97,17 @@ export function SubjectsManager() {
     setForm(empty)
   }
 
+  function normalizeCategory(category: string) {
+    return category === "language" ? "language_1" : category
+  }
+
   function beginEdit(subject: Subject) {
     setEditingId(subject.id)
     setForm({
       name: subject.name,
       code: subject.code,
       description: subject.description ?? "",
-      category: subject.category,
+      category: normalizeCategory(subject.category),
       classification: subject.classification,
       maxMarks: subject.maxMarks != null ? String(subject.maxMarks) : "",
       passingMarks: subject.passingMarks != null ? String(subject.passingMarks) : "",
@@ -168,7 +181,7 @@ export function SubjectsManager() {
                 label="Category"
                 id="subject-category"
                 value={form.category}
-                options={categoryLabels}
+                options={categorySelectOptions}
                 onChange={(v) => setForm((c) => ({ ...c, category: v }))}
               />
               <SelectField
@@ -242,7 +255,7 @@ export function SubjectsManager() {
                       <StatusBadge value={subject.status} />
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {categoryLabels[subject.category] ?? subject.category}
+                      {formatCategoryLabel(subject.category)}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {classificationLabels[subject.classification] ?? subject.classification}

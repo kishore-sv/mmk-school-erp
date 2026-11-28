@@ -13,7 +13,9 @@ const subjectFields = {
   description: z.string().trim().max(2000).optional(),
   category: z
     .enum([
-      "language",
+      "language_1",
+      "language_2",
+      "language_3",
       "mathematics",
       "science",
       "social_science",

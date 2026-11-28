@@ -156,6 +156,9 @@ export const gradeLevelCategory = pgEnum("grade_level_category", [
 export const academicEntityStatus = pgEnum("academic_entity_status", ["active", "inactive", "archived"])
 
 export const subjectCategory = pgEnum("subject_category", [
+  "language_1",
+  "language_2",
+  "language_3",
   "language",
   "mathematics",
   "science",

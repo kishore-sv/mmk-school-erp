@@ -1,0 +1,1 @@
+UPDATE "subjects" SET "category" = 'language_1' WHERE "category" = 'language';

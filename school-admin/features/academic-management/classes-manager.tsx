@@ -176,6 +176,22 @@ export function ClassesManager() {
       levelCategory: grade.levelCategory,
       description: grade.description ?? "",
     })
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    })
+  }
+
+  function isSectionFormOpenForGrade(gradeId: string) {
+    if (editingSectionId) {
+      const section = sections.find((item) => item.id === editingSectionId)
+      return section?.gradeId === gradeId
+    }
+    return sectionForm.gradeId === gradeId
+  }
+
+  function openAddSection(gradeId: string) {
+    setEditingSectionId(null)
+    setSectionForm({ ...emptySection, gradeId })
   }
 
   async function saveGrade(event: React.FormEvent) {
@@ -207,7 +223,7 @@ export function ClassesManager() {
 
   function resetSection() {
     setEditingSectionId(null)
-    setSectionForm((current) => ({ ...emptySection, gradeId: current.gradeId || sectionForm.gradeId }))
+    setSectionForm(emptySection)
   }
 
   function beginEditSection(section: Section) {
@@ -380,7 +396,7 @@ export function ClassesManager() {
         </Card>
       ) : null}
 
-      <Card>
+      <Card id="grade-form-card">
         <CardHeader>
           <CardTitle className="text-base">{editingGradeId ? "Edit grade (class)" : "Add grade (class)"}</CardTitle>
         </CardHeader>
@@ -462,15 +478,23 @@ export function ClassesManager() {
                     size="sm"
                     variant="outline"
                     disabled={pending}
-                    onClick={() => {
-                      resetSection()
-                      setSectionForm((c) => ({ ...c, gradeId: grade.id }))
-                    }}
+                    onClick={() => openAddSection(grade.id)}
                   >
                     Add section
                   </Button>
                 ) : null}
               </div>
+              {canManageSections && isSectionFormOpenForGrade(grade.id) ? (
+                <SectionFormPanel
+                  gradeName={grade.name}
+                  editingSectionId={editingSectionId}
+                  sectionForm={sectionForm}
+                  pending={pending}
+                  onChange={setSectionForm}
+                  onCancel={resetSection}
+                  onSubmit={(event) => void saveSection(event)}
+                />
+              ) : null}
               {(sectionsByGrade.get(grade.id) ?? []).length === 0 ? (
                 <p className="text-muted-foreground text-sm">No sections for this grade yet.</p>
               ) : (
@@ -512,66 +536,6 @@ export function ClassesManager() {
         ))}
       </div>
 
-      {canManageSections && (sectionForm.gradeId || editingSectionId) ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{editingSectionId ? "Edit section" : "Add section"}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="flex flex-col gap-4" onSubmit={(event) => void saveSection(event)}>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="section-grade">Grade</Label>
-                  <select
-                    id="section-grade"
-                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
-                    required
-                    value={sectionForm.gradeId}
-                    onChange={(event) => setSectionForm((c) => ({ ...c, gradeId: event.target.value }))}
-                  >
-                    <option value="" disabled>
-                      Select grade
-                    </option>
-                    {sortedGrades.map((grade) => (
-                      <option key={grade.id} value={grade.id}>
-                        {grade.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Field
-                  label="Section name"
-                  value={sectionForm.name}
-                  onChange={(v) => setSectionForm((c) => ({ ...c, name: v }))}
-                />
-                <Field label="Code" value={sectionForm.code} onChange={(v) => setSectionForm((c) => ({ ...c, code: v }))} />
-                <Field
-                  label="Student capacity (optional)"
-                  type="number"
-                  required={false}
-                  value={sectionForm.studentCapacity}
-                  onChange={(v) => setSectionForm((c) => ({ ...c, studentCapacity: v }))}
-                />
-              </div>
-              <Field
-                label="Description (optional)"
-                required={false}
-                value={sectionForm.description}
-                onChange={(v) => setSectionForm((c) => ({ ...c, description: v }))}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={pending || !sectionForm.gradeId}>
-                  {pending ? "Saving..." : editingSectionId ? "Save section" : "Create section"}
-                </Button>
-                <Button type="button" variant="outline" onClick={resetSection}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      ) : null}
-
       <ConfirmDialog
         open={copyConfirmOpen}
         onOpenChange={(open) => {
@@ -604,6 +568,98 @@ export function ClassesManager() {
         pending={pending}
         onConfirm={confirmRemoveSection}
       />
+    </div>
+  )
+}
+
+type SectionFormState = typeof emptySection
+
+function SectionFormPanel({
+  gradeName,
+  editingSectionId,
+  sectionForm,
+  pending,
+  onChange,
+  onCancel,
+  onSubmit,
+}: {
+  gradeName: string
+  editingSectionId: string | null
+  sectionForm: SectionFormState
+  pending: boolean
+  onChange: (value: SectionFormState) => void
+  onCancel: () => void
+  onSubmit: (event: React.FormEvent) => void
+}) {
+  const formIdSuffix = sectionForm.gradeId || "section"
+  return (
+    <div className="border-border bg-muted/30 rounded-lg border p-4">
+      <p className="mb-3 text-sm font-medium">{editingSectionId ? "Edit section" : "Add section"}</p>
+      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+        <p className="text-muted-foreground text-sm">
+          Class: <span className="text-foreground font-medium">{gradeName}</span>
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <SectionField
+            id={`section-name-${formIdSuffix}`}
+            label="Section name"
+            value={sectionForm.name}
+            onChange={(v) => onChange({ ...sectionForm, name: v })}
+          />
+          <SectionField
+            id={`section-code-${formIdSuffix}`}
+            label="Code"
+            value={sectionForm.code}
+            onChange={(v) => onChange({ ...sectionForm, code: v })}
+          />
+          <SectionField
+            id={`section-capacity-${formIdSuffix}`}
+            label="Student capacity (optional)"
+            type="number"
+            required={false}
+            value={sectionForm.studentCapacity}
+            onChange={(v) => onChange({ ...sectionForm, studentCapacity: v })}
+          />
+        </div>
+        <SectionField
+          id={`section-description-${formIdSuffix}`}
+          label="Description (optional)"
+          required={false}
+          value={sectionForm.description}
+          onChange={(v) => onChange({ ...sectionForm, description: v })}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving..." : editingSectionId ? "Save section" : "Create section"}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function SectionField({
+  id,
+  label,
+  value,
+  onChange,
+  type = "text",
+  required = true,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  type?: string
+  required?: boolean
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} type={type} value={value} required={required} onChange={(event) => onChange(event.target.value)} />
     </div>
   )
 }

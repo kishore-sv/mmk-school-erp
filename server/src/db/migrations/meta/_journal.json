@@ -92,6 +92,20 @@
       "when": 1795271000000,
       "tag": "0012_student_promotion",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795272000000,
+      "tag": "0013_subject_language_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795272100000,
+      "tag": "0014_subject_language_backfill",
+      "breakpoints": true
     }
   ]
 }
