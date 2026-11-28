@@ -2,7 +2,7 @@
 
 School admins progress students from one academic year to the next inside **Student Management → Promotion** (`/student-management/promotion`).
 
-## Workflow (default — promote one section)
+## Workflow (default -promote one section)
 
 1. Select **from** and **to** academic years (must differ).
 2. Choose **source class** and **source section** in the leaving year (for example Class 1 · Section A in 2026–27).
@@ -13,7 +13,7 @@ School admins progress students from one academic year to the next inside **Stud
 
 Repeat for each section. Portal usernames and passwords do not change.
 
-## Workflow (advanced — entire year or exceptions)
+## Workflow (advanced -entire year or exceptions)
 
 Open **Advanced options** for per-student decisions (retained, completed, leaving), bulk edits, school-wide preview, and **execute entire year**.
 

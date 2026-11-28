@@ -1,4 +1,4 @@
-# Student promotion — database and API
+# Student promotion -database and API
 
 ## Migration
 

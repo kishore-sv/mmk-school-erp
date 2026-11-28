@@ -22,6 +22,7 @@ import * as teacherHandlers from "./teachers/teachers.controller"
 import * as parentHandlers from "./parents/parents.controller"
 import * as timetable from "./timetable/timetable.controller"
 import * as attendance from "./attendance/attendance.controller"
+import * as examination from "./examination/examination.controller"
 
 export const schoolRouter = Router()
 
@@ -381,6 +382,50 @@ protectedRouter.post(
   requireSchoolCsrf,
   attendance.submitTeacherRegister,
 )
+
+const examinationWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
+protectedRouter.get("/examination/structure-entries", examination.listStructureEntries)
+protectedRouter.get("/examination/structure-entries/:entryId", examination.getStructureEntry)
+protectedRouter.post("/examination/structure-entries", ...examinationWrite, examination.createStructureEntry)
+protectedRouter.patch("/examination/structure-entries/:entryId", ...examinationWrite, examination.updateStructureEntry)
+protectedRouter.put(
+  "/examination/structure-entries/:entryId/subjects",
+  ...examinationWrite,
+  examination.upsertStructureSubjects,
+)
+protectedRouter.post("/examination/structure-entries/copy", ...examinationWrite, examination.copyStructure)
+protectedRouter.get("/examination/instances", examination.listExaminations)
+protectedRouter.get("/examination/instances/:examinationId", examination.getExamination)
+protectedRouter.post("/examination/instances", ...examinationWrite, examination.createExamination)
+protectedRouter.patch("/examination/instances/:examinationId", ...examinationWrite, examination.updateExamination)
+protectedRouter.patch(
+  "/examination/instances/:examinationId/schedule",
+  ...examinationWrite,
+  examination.updateExaminationSchedule,
+)
+protectedRouter.patch(
+  "/examination/instances/:examinationId/marks-window",
+  ...examinationWrite,
+  examination.updateMarksWindow,
+)
+protectedRouter.get("/examination/instances/:examinationId/marks-progress", examination.listMarksProgress)
+protectedRouter.get("/examination/marks-submissions/:submissionId", examination.getMarksSubmission)
+protectedRouter.put("/examination/marks-submissions/:submissionId/draft", ...examinationWrite, examination.saveMarksDraft)
+protectedRouter.post("/examination/marks-submissions/:submissionId/submit", ...examinationWrite, examination.submitMarks)
+protectedRouter.post("/examination/marks-submissions/:submissionId/approve", ...examinationWrite, examination.approveMarks)
+protectedRouter.post("/examination/marks-submissions/:submissionId/return", ...examinationWrite, examination.returnMarks)
+protectedRouter.post(
+  "/examination/marks-submissions/:submissionId/admin-correct",
+  ...examinationWrite,
+  examination.adminCorrectMark,
+)
+protectedRouter.get("/examination/publications/preview", examination.publicationPreviewHandler)
+protectedRouter.post("/examination/instances/:examinationId/publish", ...examinationWrite, examination.publishExamination)
+protectedRouter.get("/examination/publications", examination.listPublished)
+protectedRouter.get("/examination/report-cards/settings", examination.getReportCardSettings)
+protectedRouter.patch("/examination/report-cards/settings", ...examinationWrite, examination.updateReportCardSettings)
+protectedRouter.get("/examination/report-cards/student", examination.getStudentReportCard)
+protectedRouter.get("/examination/report-cards/class-results", examination.listClassResults)
 
 const branding = brandingHandlers(
   (req) => {

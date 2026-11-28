@@ -77,3 +77,32 @@ export function fromTimeInputValue(hhmm24: string): string {
 }
 
 export const TIME_12H_HINT = "Your browser time picker is used. Times are saved and shown as 12-hour with AM or PM."
+
+const SCHOOL_TZ_OFFSET = "+05:30"
+
+/** Combine `YYYY-MM-DD` and 12-hour time into an ISO 8601 timestamp (Asia/Kolkata). */
+export function combineSchoolDateAndTime(date: string, time12h: string): string | null {
+  if (!date.trim() || !time12h.trim()) {
+    return null
+  }
+  const time24 = parseTime12hTo24(time12h)
+  if (!time24) {
+    return null
+  }
+  return `${date}T${time24}:00${SCHOOL_TZ_OFFSET}`
+}
+
+/** Split a school-timezone ISO timestamp into date (`YYYY-MM-DD`) and 12-hour time for forms. */
+export function splitSchoolDateTime(iso: string | null | undefined): { date: string; time: string } {
+  if (!iso) {
+    return { date: "", time: "" }
+  }
+  const match = iso.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/)
+  if (!match) {
+    return { date: "", time: "" }
+  }
+  return {
+    date: match[1]!,
+    time: defaultTime12h(Number(match[2]), Number(match[3])),
+  }
+}

@@ -34,10 +34,19 @@ Legacy paths such as `/timetable-management/periods` redirect to the tab query o
 
 See `docs/timetable-management/overview.md`.
 
+**Examination & assessment** (tabs on each page, `?tab=` preserved):
+
+| Route | Tabs |
+| --- | --- |
+| `/examination-assessment/examinations` | structures · examinations · marks · published |
+| `/examination-assessment/report-cards` | student · class · settings |
+
+See `docs/examination-assessment/overview.md`.
+
 **Placeholder modules** (shell copy on leaf pages until APIs exist):
 
 - `/admission-management/*`
-- `/attendance-management/*`, `/examination-assessment/*`, `/learning-classroom/*`
+- `/attendance-management/*`, `/learning-classroom/*`
 - `/fee-management/*`, `/transport-management/*`, `/calendar-events/*`
 - `/notifications-communication/*`, `/reports-analytics/*`, `/settings-permissions/*`
 

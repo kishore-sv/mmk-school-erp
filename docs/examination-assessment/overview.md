@@ -1,0 +1,32 @@
+# Examination & Assessment Management
+
+School admin exposes **two** sidebar pages only:
+
+| Route | Tabs |
+| --- | --- |
+| `/examination-assessment/examinations` | Exam structures · Examinations · Marks entry & review · Published results (`?tab=structures\|examinations\|marks\|published`) |
+| `/examination-assessment/report-cards` | Student report cards · Class results · Report card settings (`?tab=student\|class\|settings`) |
+
+## Concepts
+
+- **Exam structure entry** -reusable pattern slot per academic year, class, and section (for example FA-1, Mid-Term).
+- **Examination instance** -a scheduled conduct of one structure entry for that year/class/section.
+- **Marks assignment/submission** -per subject evaluator workflow with revisions and admin review.
+- **Publication** -immutable snapshot with grading bands frozen at publish time.
+
+Grading rules come from **Academic Management → Grading** (pass percentage and bands). No second grading system is introduced.
+
+## Teacher portal boundary
+
+The `portal` app shell exists but does not yet authenticate teachers for marks entry. Backend endpoints under `/v1/school/examination/marks-submissions/*` implement draft save, submit, approve, return, and admin correction. When Teacher Portal auth ships, the same endpoints should be called with staff identity instead of school admin.
+
+## Notifications
+
+Publication records `publishedAt`, actor, and versioned `results_snapshot`. No email/SMS/push code is added; a future notification service can subscribe to `examination.results_published` audit events.
+
+## Deferred
+
+- Dedicated teacher-facing marks UI in Teacher Portal
+- Student/Parent read-only published results APIs in Portal
+- PDF/print report card rendering (preview is on-screen only unless existing print styles are used)
+- Rank calculation (settings flag exists; ranking logic not enabled)

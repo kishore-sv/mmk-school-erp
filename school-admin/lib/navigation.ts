@@ -172,13 +172,22 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    title: "Examination & Assessment",
+    title: "Examinations",
     href: "/examination-assessment",
     icon: IconPresentation,
     description: "Exam setup, marks entry, verification, grading, and report cards.",
     items: [
-      { title: "Examinations", href: "/examination-assessment/examinations", description: "Examination setup will be managed here." },
-      { title: "Report cards", href: "/examination-assessment/report-cards", description: "Report cards will be published here." },
+      {
+        title: "Examinations",
+        href: "/examination-assessment/examinations",
+        description:
+          "Configure class-wise exam patterns, schedule examinations, open marks entry, review submissions, and publish results -use tabs on this page.",
+      },
+      {
+        title: "Report cards",
+        href: "/examination-assessment/report-cards",
+        description: "Preview student report cards, class result summaries, and report card presentation settings.",
+      },
     ],
   },
   {

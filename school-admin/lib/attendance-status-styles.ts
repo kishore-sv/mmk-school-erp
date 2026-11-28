@@ -1,6 +1,6 @@
 import type { AttendanceRecordStatus } from "@/features/attendance/attendance-types"
 
-/** Tailwind classes for attendance mark chips — reuse anywhere attendance status is shown. */
+/** Tailwind classes for attendance mark chips -reuse anywhere attendance status is shown. */
 export const attendanceStatusClassNames: Record<AttendanceRecordStatus, string> = {
   present: "border-green-500 bg-green-500/10 text-green-700 dark:text-green-400",
   absent: "border-red-500 bg-red-500/10 text-red-700 dark:text-red-400",
