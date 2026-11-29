@@ -1,0 +1,14 @@
+import { Router } from "express"
+
+import { requireSchoolAvailable, requireSchoolHost } from "../../../middleware/tenant-host"
+import { requirePortalPasswordChanged, requirePortalUser } from "../portal-auth/middleware"
+import * as controller from "./controller"
+
+export const portalFeaturesRouter = Router()
+
+portalFeaturesRouter.use(requireSchoolHost("portal"), requireSchoolAvailable(), requirePortalUser(), requirePortalPasswordChanged)
+
+portalFeaturesRouter.get("/dashboard", controller.dashboard)
+portalFeaturesRouter.get("/calendar/month", controller.calendarMonth)
+portalFeaturesRouter.get("/timetable/week", controller.timetableWeek)
+portalFeaturesRouter.get("/profile", controller.profile)

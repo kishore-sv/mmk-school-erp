@@ -1,10 +1,11 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalTimetableView } from "@/features/timetable/portal-timetable-view"
 
 export default function Page() {
   return (
-    <PortalPageIntro
+    <PortalTimetableView
+      role="teacher"
       title="My timetable"
-      description="Your teaching timetable will appear here. This page is a placeholder until the feature ships."
+      description="Your teaching periods for the selected week."
     />
   )
 }

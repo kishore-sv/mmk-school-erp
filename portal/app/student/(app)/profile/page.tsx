@@ -1,10 +1,5 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalProfileView } from "@/features/profile/portal-profile-view"
 
 export default function Page() {
-  return (
-    <PortalPageIntro
-      title="Profile"
-      description="Your student profile. This page is a placeholder until the feature ships."
-    />
-  )
+  return <PortalProfileView title="Profile" description="Your enrollment summary and student identifiers." />
 }

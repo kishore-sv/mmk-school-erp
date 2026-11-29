@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons"
 
 import type { LinkedChild } from "../../types/portal"
 import { useAuth } from "../../hooks/use-auth"
+import { SafeAreaView } from "react-native-safe-area-context"
 
 export function ChildSwitcher() {
   const { user, selectChild } = useAuth()
@@ -23,11 +24,11 @@ export function ChildSwitcher() {
   }
 
   return (
-    <>
+    <SafeAreaView>
       <Pressable
         accessibilityRole="button"
         onPress={() => setOpen(true)}
-        className="mx-4 mb-2 mt-2 flex-row items-center justify-between rounded-xl border border-border bg-card px-3 py-3"
+        className="mx-4 mb-2 mt-2 flex-row items-center justify-between rounded-xl border border-border bg-background px-3 py-3"
       >
         <View className="flex-1 pr-2">
           <Text className="text-xs text-muted-foreground">Viewing child</Text>
@@ -60,6 +61,6 @@ export function ChildSwitcher() {
           </Pressable>
         </Pressable>
       </Modal>
-    </>
+    </SafeAreaView>
   )
 }

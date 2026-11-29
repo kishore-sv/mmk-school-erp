@@ -43,7 +43,7 @@ export function DashboardScreen({
         className="flex-1 px-4"
         contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
-        <View className="rounded-2xl border border-border bg-card p-4">
+        <View className="rounded-2xl border border-border bg-background p-4">
           <Text className="text-sm text-muted-foreground">{schoolName}</Text>
           <Text className="mt-1 text-xl font-semibold text-foreground">{subtitle}</Text>
           <Text className="mt-3 text-base text-muted-foreground">

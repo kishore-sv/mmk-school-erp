@@ -5,7 +5,8 @@ export type ApiFailure = Error & {
 }
 
 const CSRF = "mmk_portal_csrf"
-const BASE = "/api/v1/school/portal/auth"
+const AUTH_BASE = "/api/v1/school/portal/auth"
+const FEATURES_BASE = "/api/v1/school/portal"
 let refreshInFlight: Promise<boolean> | null = null
 
 function readCsrf(): string | undefined {
@@ -24,7 +25,7 @@ async function refreshSession(): Promise<boolean> {
   if (!csrf) {
     return false
   }
-  refreshInFlight = fetch(`${BASE}/refresh`, {
+  refreshInFlight = fetch(`${AUTH_BASE}/refresh`, {
     method: "POST",
     credentials: "include",
     headers: { "x-csrf-token": csrf },
@@ -37,7 +38,7 @@ async function refreshSession(): Promise<boolean> {
   return refreshInFlight
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function portalFetch<T>(base: string, path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has("content-type")) {
     headers.set("content-type", "application/json")
@@ -51,7 +52,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const normalized = path.startsWith("/") ? path : `/${path}`
-  const url = `${BASE}${normalized}`
+  const url = `${base}${normalized}`
 
   const request = () =>
     fetch(url, {
@@ -84,4 +85,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw error
   }
   return body as T
+}
+
+/** Portal authentication (`/portal/auth/*`). */
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return portalFetch<T>(AUTH_BASE, path, init)
+}
+
+/** Signed-in portal features (`/portal/*`). */
+export async function portalApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return portalFetch<T>(FEATURES_BASE, path, init)
 }

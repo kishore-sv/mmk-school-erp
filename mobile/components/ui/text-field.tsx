@@ -29,7 +29,7 @@ export function TextField({
   return (
     <View className="gap-1.5">
       <Text className="text-sm font-medium text-foreground">{label}</Text>
-      <View className="flex-row items-center rounded-xl border border-input bg-card px-3">
+      <View className="flex-row items-center rounded-xl border border-input bg-background px-3">
         <TextInput
           className="min-h-12 flex-1 text-base text-foreground"
           value={value}

@@ -4,6 +4,7 @@ import { requireSchoolAvailable, requireSchoolHost, requireTenantHost } from "..
 import { ApiError } from "../platform/errors"
 import { schoolAuthRouter } from "./auth/auth.routes"
 import { portalAuthRouter } from "./portal-auth/routes"
+import { portalFeaturesRouter } from "./portal-features/routes"
 import { tenantContext } from "./auth/auth.controller"
 import { requireSchoolAdmin, requireSchoolCsrf, requireSchoolOrigin, requireSchoolPasswordChanged } from "./auth/auth.middleware"
 import { enforceSchoolApiAuthorization, loadSchoolAdminPermissions } from "./authorization/authorization.middleware"
@@ -35,6 +36,7 @@ export const schoolRouter = Router()
 schoolRouter.get("/tenant/context", requireTenantHost(), tenantContext)
 schoolRouter.use("/auth", schoolAuthRouter)
 schoolRouter.use("/portal/auth", portalAuthRouter)
+schoolRouter.use("/portal", portalFeaturesRouter)
 
 const protectedRouter = Router()
 protectedRouter.use(

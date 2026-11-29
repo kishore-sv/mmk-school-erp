@@ -8,11 +8,13 @@ const roles = [
     sidebar: "<TeacherSidebar />",
     nav: [
       ["", "Dashboard", "Overview for your classes, tasks, and notifications."],
+      ["profile", "Profile", "Your staff profile."],
       ["timetable", "My timetable", "Your teaching timetable will appear here."],
       ["classes", "My classes", "Classes and sections assigned to you."],
       ["attendance", "Attendance", "Mark and review attendance from here."],
       ["diary-homework", "Diary & homework", "Digital diary and homework tools."],
       ["marks", "Marks & progress", "Marks entry and student progress."],
+      ["calendar", "School calendar", "Holidays and school events."],
       ["communication", "Communication", "Messages and school announcements."],
       ["settings", "Settings", "Account and notification preferences."],
     ],

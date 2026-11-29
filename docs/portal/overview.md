@@ -2,7 +2,7 @@
 
 The portal app (`portal/`, port 3002) is tenant-hosted at `{school-code}.localhost:3002` (local) or `{school-code}.mmkerp.com` (production).
 
-This milestone delivers **authentication**, **role-scoped navigation shells**, and **parent child-profile switching**. Feature pages are placeholders.
+This milestone delivers **authentication**, **role-scoped navigation shells**, **parent child-profile switching**, and **read-only dashboard / timetable / school calendar / profile** for all three roles (backed by `/v1/school/portal/*` APIs).
 
 ## Roles and entry points
 
@@ -40,10 +40,23 @@ Parents never impersonate the student account; the parent session stays active a
 - `/teacher/forgot-password` → email OTP → `/teacher/reset-password`.
 - Student and parent recovery is **not** implemented yet.
 
+## Portal feature APIs (signed-in)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/v1/school/portal/dashboard` | Today summary, class count, upcoming calendar chips |
+| `GET` | `/v1/school/portal/calendar/month` | Same merged month data as school admin (read-only) |
+| `GET` | `/v1/school/portal/timetable/week` | Effective timetable for teacher, student, or selected child |
+| `GET` | `/v1/school/portal/profile` | Role-appropriate profile fields |
+
+Teachers now have **Profile** and **School calendar** in the sidebar (student and parent already had profile / calendar).
+
+Marketing pages: `/platform/{teacher,student,parent}-portal/profile` on the landing site.
+
 ## Deferred
 
 - Student/parent forgot password
-- Timetable, fees, marks, and other feature UIs
+- Fees, marks, diary, and other feature UIs beyond shell pages
 - Shared student/parent login on a single URL (optional future simplification)
 
 ## Mobile app

@@ -1,10 +1,5 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalSchoolCalendar } from "@/features/calendar/portal-school-calendar"
 
 export default function Page() {
-  return (
-    <PortalPageIntro
-      title="Calendar"
-      description="School calendar and events. This page is a placeholder until the feature ships."
-    />
-  )
+  return <PortalSchoolCalendar title="School calendar" />
 }
