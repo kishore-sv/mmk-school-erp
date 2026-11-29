@@ -1,0 +1,68 @@
+import type { ReactNode } from "react"
+import {
+  IconBook,
+  IconCalendar,
+  IconCash,
+  IconChalkboard,
+  IconClipboardCheck,
+  IconHome,
+  IconLayoutDashboard,
+  IconMessage,
+  IconSchool,
+  IconSettings,
+  IconUser,
+  IconUsers,
+} from "@tabler/icons-react"
+
+export type PortalNavItem = {
+  title: string
+  url: string
+  icon: ReactNode
+  items?: { title: string; url: string }[]
+}
+
+export const teacherNavigation: PortalNavItem[] = [
+  { title: "Dashboard", url: "/teacher", icon: <IconLayoutDashboard /> },
+  { title: "My timetable", url: "/teacher/timetable", icon: <IconCalendar /> },
+  { title: "My classes", url: "/teacher/classes", icon: <IconSchool /> },
+  { title: "Attendance", url: "/teacher/attendance", icon: <IconClipboardCheck /> },
+  { title: "Diary & homework", url: "/teacher/diary-homework", icon: <IconBook /> },
+  { title: "Marks & progress", url: "/teacher/marks", icon: <IconChalkboard /> },
+  { title: "Communication", url: "/teacher/communication", icon: <IconMessage /> },
+  { title: "Settings", url: "/teacher/settings", icon: <IconSettings /> },
+]
+
+export const studentNavigation: PortalNavItem[] = [
+  { title: "Dashboard", url: "/student", icon: <IconHome /> },
+  { title: "Profile", url: "/student/profile", icon: <IconUser /> },
+  { title: "Timetable", url: "/student/timetable", icon: <IconCalendar /> },
+  { title: "Attendance", url: "/student/attendance", icon: <IconClipboardCheck /> },
+  { title: "Diary & homework", url: "/student/diary-homework", icon: <IconBook /> },
+  { title: "Exams & results", url: "/student/exams", icon: <IconChalkboard /> },
+  { title: "Calendar", url: "/student/calendar", icon: <IconCalendar /> },
+  { title: "Notifications", url: "/student/notifications", icon: <IconMessage /> },
+  { title: "Settings", url: "/student/settings", icon: <IconSettings /> },
+]
+
+export const parentNavigation: PortalNavItem[] = [
+  { title: "Dashboard", url: "/parent", icon: <IconHome /> },
+  { title: "Child profile", url: "/parent/profile", icon: <IconUser /> },
+  { title: "Timetable", url: "/parent/timetable", icon: <IconCalendar /> },
+  { title: "Attendance", url: "/parent/attendance", icon: <IconClipboardCheck /> },
+  { title: "Diary & homework", url: "/parent/diary-homework", icon: <IconBook /> },
+  { title: "Exams & results", url: "/parent/exams", icon: <IconChalkboard /> },
+  { title: "Fees", url: "/parent/fees", icon: <IconCash /> },
+  { title: "Leave", url: "/parent/leave", icon: <IconUsers /> },
+  { title: "Calendar", url: "/parent/calendar", icon: <IconCalendar /> },
+  { title: "Communication", url: "/parent/communication", icon: <IconMessage /> },
+  { title: "Notifications", url: "/parent/notifications", icon: <IconMessage /> },
+  { title: "Settings", url: "/parent/settings", icon: <IconSettings /> },
+]
+
+export function homeForRole(role: "teacher" | "student" | "parent"): string {
+  return `/${role}`
+}
+
+export function loginForRole(role: "teacher" | "student" | "parent"): string {
+  return `/${role}/login`
+}

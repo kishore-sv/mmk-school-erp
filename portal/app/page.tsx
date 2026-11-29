@@ -4,13 +4,13 @@ import Link from "next/link"
 import { AppCrumbs } from "@/components/app-crumbs"
 import { AuthBannerPanel } from "@/components/auth-banner-panel"
 import { AuthBranding } from "@/components/auth-branding"
-import { Button } from "@/components/ui/button"
 import { activeSchoolFromHost } from "@/lib/tenant-context"
+import { loginForRole } from "@/lib/navigation"
 
 const experiences = [
-  { href: "/teacher", label: "Teacher" },
-  { href: "/student", label: "Student" },
-  { href: "/parent", label: "Parent" },
+  { role: "teacher" as const, label: "Teacher" },
+  { role: "student" as const, label: "Student" },
+  { role: "parent" as const, label: "Parent" },
 ]
 
 export default async function HomePage() {
@@ -27,27 +27,19 @@ export default async function HomePage() {
             <AuthBranding
               logoUrl={school?.logoUrl ?? null}
               welcome={name}
-              description="Choose how you sign in. Teacher, student, and parent areas are separate placeholders until access control ships."
+              description="Choose your portal. Teachers, students, and parents sign in with separate entry points."
             />
             <div className="flex flex-col gap-3">
               {experiences.map((experience) => (
                 <Link
-                  key={experience.href}
-                  href={experience.href}
+                  key={experience.role}
+                  href={loginForRole(experience.role)}
                   className="flex h-16 w-full items-center justify-center rounded-lg border bg-background text-lg transition-colors hover:bg-muted"
                 >
                   <span className="font-medium">{experience.label}</span>
-                  <span className="ml-2 text-muted-foreground">Login</span>
+                  <span className="ml-2 text-muted-foreground">Sign in</span>
                 </Link>
               ))}
-              <Button
-                nativeButton={false}
-                variant="outline"
-                className="h-16 w-full text-lg"
-                render={<Link href="/login" />}
-              >
-                Login screen
-              </Button>
             </div>
           </div>
         </div>

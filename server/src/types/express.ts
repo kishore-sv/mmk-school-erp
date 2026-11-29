@@ -22,6 +22,38 @@ declare global {
         schoolLogoUrl: string | null
       }
       schoolSessionId?: string
+      portalUser?: {
+        role: "teacher" | "student" | "parent"
+        accountId: string
+        entityId: string
+        loginUsername: string
+        displayName: string
+        subtitle: string
+        mustChangePassword: boolean
+        schoolId: string
+        schoolCode: string
+        schoolName: string
+        schoolLogoUrl: string | null
+        selectedStudent?: {
+          studentId: string
+          displayName: string
+          classLabel: string | null
+          sectionLabel: string | null
+          isPrimary: boolean
+        } | null
+        linkedChildren?: Array<{
+          studentId: string
+          displayName: string
+          classLabel: string | null
+          sectionLabel: string | null
+          isPrimary: boolean
+        }>
+      }
+      portalSessionId?: string
+      portalRole?: "teacher" | "student" | "parent"
+      portalClaims?: import("../features/school/portal-auth/token").PortalAccessClaims
+      portalAccount?: import("../features/school/portal-auth/account-lookup").ResolvedPortalAccount
+      portalSession?: import("../features/school/portal-auth/repository").PortalSession
       tenantApp?: "school-admin" | "portal"
       school?: {
         id: string

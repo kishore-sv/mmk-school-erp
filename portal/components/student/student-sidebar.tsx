@@ -1,9 +1,12 @@
 "use client"
 
+import { usePathname } from "next/navigation"
+
 import { NavMain } from "@/components/nav-main"
+import { PortalNavUser } from "@/components/portal-nav-user"
+import { PortalSidebarBrand } from "@/components/portal-sidebar-brand"
 import { SidebarSearch } from "@/components/sidebar-search"
-import { NavUser } from "@/components/nav-user"
-import { TeamSwitcher } from "@/components/team-switcher"
+import { studentNavigation } from "@/lib/navigation"
 import {
   Sidebar,
   SidebarContent,
@@ -11,47 +14,25 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { IconBackpack, IconHome } from "@tabler/icons-react"
 
-export function StudentSidebar({
-  ...props
-}: React.ComponentProps<typeof Sidebar>) {
+export function StudentSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const pathname = usePathname()
+  const items = studentNavigation.map((item) => ({
+    ...item,
+    isActive: pathname === item.url || (item.url !== "/student" && pathname.startsWith(`${item.url}/`)),
+  }))
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher
-          teams={[
-            {
-              name: "Student",
-              logo: <IconBackpack />,
-              plan: "Shell",
-            },
-          ]}
-        />
+        <PortalSidebarBrand />
       </SidebarHeader>
       <SidebarContent>
         <SidebarSearch placeholder="Search student…" />
-        <NavMain
-          groupLabel="Student"
-          items={[
-            {
-              title: "Home",
-              url: "/student",
-              icon: <IconHome />,
-              isActive: true,
-              items: [{ title: "Overview", url: "/student" }],
-            },
-          ]}
-        />
+        <NavMain groupLabel="Student" items={items} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser
-          user={{
-            name: "Not signed in",
-            email: "Student experience",
-            avatar: "",
-          }}
-        />
+        <PortalNavUser />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

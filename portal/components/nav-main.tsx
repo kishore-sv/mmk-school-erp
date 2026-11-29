@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import {
   Collapsible,
@@ -122,9 +123,18 @@ export function NavMain({
     <SidebarGroup>
       <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
       <SidebarMenu>
-        {filtered.map((item) => (
-          <NavCollapsibleItem key={item.title} item={item} searchQuery={searchQuery} />
-        ))}
+        {filtered.map((item) =>
+          item.items && item.items.length > 0 ? (
+            <NavCollapsibleItem key={item.title} item={item} searchQuery={searchQuery} />
+          ) : (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton tooltip={item.title} isActive={item.isActive} render={<Link href={item.url} />}>
+                {item.icon}
+                <span>{item.title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ),
+        )}
       </SidebarMenu>
     </SidebarGroup>
   )

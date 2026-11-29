@@ -1,4 +1,4 @@
-export type SessionApp = "platform_admin" | "school_admin"
+export type SessionApp = "platform_admin" | "school_admin" | "school_portal"
 
 function readPositiveInt(name: string, fallback: number): number {
   const raw = process.env[name]
@@ -31,6 +31,14 @@ export function sessionPolicy(app: SessionApp): {
         readPositiveInt("PLATFORM_ADMIN_IDLE_TIMEOUT_SECONDS", 30 * 60) * 1000,
       absoluteTimeoutMs:
         readPositiveInt("PLATFORM_ADMIN_ABSOLUTE_SESSION_SECONDS", 12 * 60 * 60) * 1000,
+    }
+  }
+  if (app === "school_portal") {
+    return {
+      idleTimeoutMs:
+        readPositiveInt("SCHOOL_PORTAL_IDLE_TIMEOUT_SECONDS", 12 * 60 * 60) * 1000,
+      absoluteTimeoutMs:
+        readPositiveInt("SCHOOL_PORTAL_ABSOLUTE_SESSION_SECONDS", 7 * 24 * 60 * 60) * 1000,
     }
   }
   return {

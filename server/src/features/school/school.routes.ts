@@ -3,6 +3,7 @@ import { Router } from "express"
 import { requireSchoolAvailable, requireSchoolHost, requireTenantHost } from "../../middleware/tenant-host"
 import { ApiError } from "../platform/errors"
 import { schoolAuthRouter } from "./auth/auth.routes"
+import { portalAuthRouter } from "./portal-auth/routes"
 import { tenantContext } from "./auth/auth.controller"
 import { requireSchoolAdmin, requireSchoolCsrf, requireSchoolOrigin, requireSchoolPasswordChanged } from "./auth/auth.middleware"
 import { enforceSchoolApiAuthorization, loadSchoolAdminPermissions } from "./authorization/authorization.middleware"
@@ -33,6 +34,7 @@ export const schoolRouter = Router()
 
 schoolRouter.get("/tenant/context", requireTenantHost(), tenantContext)
 schoolRouter.use("/auth", schoolAuthRouter)
+schoolRouter.use("/portal/auth", portalAuthRouter)
 
 const protectedRouter = Router()
 protectedRouter.use(
