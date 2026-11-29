@@ -3,7 +3,6 @@ import {
   IconBell,
   IconBook,
   IconBus,
-  IconCalendar,
   IconCash,
   IconChartBar,
   IconClipboardCheck,
@@ -204,10 +203,19 @@ export const navigation: NavSection[] = [
     title: "Fee Management",
     href: "/fee-management",
     icon: IconCash,
-    description: "Fee structures, student dues, collections, concessions, receipts, and refunds.",
+    description: "Fee heads, class structures, student assignments, collections, concessions, receipts, and payment providers.",
     items: [
-      { title: "Structures", href: "/fee-management/structures", description: "Fee categories and structures will be managed here." },
-      { title: "Collections", href: "/fee-management/collections", description: "Collections and receipts will be managed here." },
+      {
+        title: "Structures",
+        href: "/fee-management/structures",
+        description:
+          "Manage fee heads, build class-wise structures, assign fees to students, and configure Paytm for online payments.",
+      },
+      {
+        title: "Collections",
+        href: "/fee-management/collections",
+        description: "Review dues, record offline payments, browse payment history, and view academic year collection totals.",
+      },
     ],
   },
   {
@@ -221,22 +229,17 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    title: "Calendar & Events",
-    href: "/calendar-events",
-    icon: IconCalendar,
-    description: "Academic calendar, holidays, working-day exceptions, and school events.",
-    items: [
-      { title: "Events", href: "/calendar-events/events", description: "School events will be published here." },
-      { title: "Holidays", href: "/calendar-events/holidays", description: "Holidays and special working days will be managed here." },
-    ],
-  },
-  {
-    title: "Notifications & Communication",
+    title: "Communication",
     href: "/notifications-communication",
     icon: IconBell,
     description: "Announcements and audience-specific messages. Delivery channels are not enabled in this milestone.",
     items: [
       { title: "Announcements", href: "/notifications-communication/announcements", description: "Announcement composition will be available here." },
+      {
+        title: "Notifications",
+        href: "/notifications-communication/notifications",
+        description: "School announcements and delivery history. Push notifications are not enabled in this milestone.",
+      },
     ],
   },
   {
@@ -245,7 +248,12 @@ export const navigation: NavSection[] = [
     icon: IconChartBar,
     description: "Operational reports for students, attendance, exams, admissions, staff, fees, and transport.",
     items: [
-      { title: "Report catalogue", href: "/reports-analytics/catalogue", description: "Report catalogues will be available here." },
+      {
+        title: "Report catalogue",
+        href: "/reports-analytics/catalogue",
+        description:
+          "Operational reports for Indian schools: filters, export formats (CSV, Excel, PDF), audience, and links to the module screens that hold the data today.",
+      },
     ],
   },
   {
@@ -254,8 +262,8 @@ export const navigation: NavSection[] = [
     icon: IconSettings,
     description: "School users, roles, security preferences, and audit history. Multi-factor authentication is not enabled yet.",
     items: [
-      { title: "Security", href: "/settings-permissions/security", description: "Password and session settings. Multi-factor authentication is not implemented in this milestone." },
-      { title: "Audit", href: "/settings-permissions/audit", description: "School audit history will be reviewed here." },
+      { title: "Security", href: "/settings-permissions/security", description: "Change your password, review session timeouts, and sign out other browsers. Multi-factor authentication is not enabled yet." },
+      { title: "Audit", href: "/settings-permissions/audit", description: "Searchable school audit history for administrators, with before and after snapshots." },
     ],
   },
 ]
@@ -286,7 +294,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
   { label: "Fees & transport", sectionHrefs: ["/fee-management", "/transport-management"] },
   {
     label: "Communication",
-    sectionHrefs: ["/calendar-events", "/notifications-communication"],
+    sectionHrefs: ["/notifications-communication"],
   },
   { label: "Administration", sectionHrefs: ["/reports-analytics", "/settings-permissions"] },
 ]

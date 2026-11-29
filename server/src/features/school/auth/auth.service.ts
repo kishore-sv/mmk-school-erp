@@ -11,9 +11,11 @@ import { insertSchoolAudit } from "../audit"
 import * as repo from "./auth.repository"
 import { normalizeEmail } from "./auth.schemas"
 import {
+  accessTokenTtlSeconds,
   extendIdleDeadline,
   sessionDeadlines,
   sessionIsValid,
+  sessionPolicy,
 } from "../../../auth/session-policy"
 import {
   createCsrfToken,
@@ -483,6 +485,111 @@ export function buildWelcomeEmail(school: { name: string; schoolCode: string }, 
     text,
     html: `<p>Welcome to ${school.name} on MMK School ERP.</p><p>School code: ${school.schoolCode}<br/>Administrator email: ${adminEmail}</p><p><a href="${url}">Sign in</a></p><p>Your platform administrator set the initial password separately. It is not included in this email.</p><p>Support: ${env.SUPPORT_EMAIL}</p>`,
   }
+}
+
+export type PublicSession = {
+  id: string
+  status: "active" | "expired" | "revoked"
+  current: boolean
+  createdAt: string
+  lastUsedAt: string | null
+  expiresAt: string
+  absoluteExpiresAt: string
+  revokedAt: string | null
+  ipAddress: string | null
+  userAgent: string | null
+}
+
+export type SecurityOverview = {
+  policy: {
+    accessTokenTtlSeconds: number
+    idleTimeoutSeconds: number
+    absoluteTimeoutSeconds: number
+    multiFactorEnabled: false
+  }
+  account: {
+    lastLoginAt: string | null
+    mustChangePassword: boolean
+  }
+  sessions: PublicSession[]
+}
+
+function sessionStatus(session: repo.SchoolSession, now = Date.now()): PublicSession["status"] {
+  if (session.revokedAt) {
+    return "revoked"
+  }
+  if (!sessionIsValid(session, now)) {
+    return "expired"
+  }
+  return "active"
+}
+
+export async function securityOverview(
+  school: ResolvedSchool,
+  adminId: string,
+  currentSessionId?: string,
+): Promise<SecurityOverview> {
+  const db = getDb()
+  const user = await repo.findAdminById(db, adminId)
+  if (!user || user.schoolId !== school.id) {
+    throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
+  }
+  const policy = sessionPolicy("school_admin")
+  const rows = await repo.listSessionsForAdmin(db, adminId, school.id)
+  return {
+    policy: {
+      accessTokenTtlSeconds: accessTokenTtlSeconds(),
+      idleTimeoutSeconds: Math.floor(policy.idleTimeoutMs / 1000),
+      absoluteTimeoutSeconds: Math.floor(policy.absoluteTimeoutMs / 1000),
+      multiFactorEnabled: false,
+    },
+    account: {
+      lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+      mustChangePassword: user.mustChangePassword,
+    },
+    sessions: rows.map((session) => ({
+      id: session.id,
+      status: sessionStatus(session),
+      current: currentSessionId ? session.id === currentSessionId : false,
+      createdAt: session.createdAt.toISOString(),
+      lastUsedAt: session.lastUsedAt?.toISOString() ?? null,
+      expiresAt: session.expiresAt.toISOString(),
+      absoluteExpiresAt: session.absoluteExpiresAt.toISOString(),
+      revokedAt: session.revokedAt?.toISOString() ?? null,
+      ipAddress: session.ipAddress,
+      userAgent: session.userAgent,
+    })),
+  }
+}
+
+export async function revokeSessionById(
+  school: ResolvedSchool,
+  adminId: string,
+  sessionId: string,
+  currentSessionId: string | undefined,
+  meta: RequestMeta,
+): Promise<{ currentSessionRevoked: boolean }> {
+  const db = getDb()
+  const session = await repo.findSessionById(db, sessionId)
+  if (!session || session.schoolId !== school.id || session.adminAccountId !== adminId) {
+    throw new ApiError(404, "NOT_FOUND", "The session was not found.")
+  }
+  if (session.revokedAt) {
+    return { currentSessionRevoked: currentSessionId === sessionId }
+  }
+  await repo.revokeSession(db, session.id)
+  await insertSchoolAudit(db, {
+    schoolId: school.id,
+    actorAdminId: adminId,
+    action: "school_admin.session_revoked",
+    entityType: "school_admin_session",
+    entityId: session.id,
+    afterData: { current: currentSessionId === sessionId },
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+    correlationId: meta.correlationId,
+  })
+  return { currentSessionRevoked: currentSessionId === sessionId }
 }
 
 export { loginUrl }

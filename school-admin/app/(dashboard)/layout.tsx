@@ -29,7 +29,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 size="icon"
                 className="ml-auto"
                 nativeButton={false}
-                render={<Link href="/notifications" />}
+                render={<Link href="/notifications-communication/notifications" />}
               >
                 <IconBell />
                 <span className="sr-only">Notifications</span>

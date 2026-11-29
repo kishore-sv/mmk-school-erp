@@ -23,6 +23,8 @@ import * as parentHandlers from "./parents/parents.controller"
 import * as timetable from "./timetable/timetable.controller"
 import * as attendance from "./attendance/attendance.controller"
 import * as examination from "./examination/examination.controller"
+import * as fees from "./fees/fee.controller"
+import * as audit from "./audit/audit.controller"
 
 export const schoolRouter = Router()
 
@@ -31,6 +33,8 @@ schoolRouter.use("/auth", schoolAuthRouter)
 
 const protectedRouter = Router()
 protectedRouter.use(requireSchoolHost("school-admin"), requireSchoolAvailable(), requireSchoolAdmin, requireSchoolPasswordChanged)
+protectedRouter.get("/audit-events", audit.listAuditEvents)
+protectedRouter.get("/audit-events/:id", audit.getAuditEvent)
 protectedRouter.get("/profile", profile.getProfile)
 protectedRouter.patch("/profile", requireSchoolOrigin, requireSchoolCsrf, profile.updateProfile)
 protectedRouter.get("/academic-years", academicYears.listAcademicYears)
@@ -426,6 +430,39 @@ protectedRouter.get("/examination/report-cards/settings", examination.getReportC
 protectedRouter.patch("/examination/report-cards/settings", ...examinationWrite, examination.updateReportCardSettings)
 protectedRouter.get("/examination/report-cards/student", examination.getStudentReportCard)
 protectedRouter.get("/examination/report-cards/class-results", examination.listClassResults)
+
+const feesWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
+protectedRouter.get("/fees/heads", fees.listFeeHeads)
+protectedRouter.get("/fees/heads/:headId", fees.getFeeHead)
+protectedRouter.post("/fees/heads", ...feesWrite, fees.createFeeHead)
+protectedRouter.patch("/fees/heads/:headId", ...feesWrite, fees.updateFeeHead)
+protectedRouter.get("/fees/structures", fees.listFeeStructures)
+protectedRouter.get("/fees/structures/:structureId", fees.getFeeStructure)
+protectedRouter.post("/fees/structures", ...feesWrite, fees.createFeeStructure)
+protectedRouter.patch("/fees/structures/:structureId", ...feesWrite, fees.updateFeeStructure)
+protectedRouter.post("/fees/structures/copy", ...feesWrite, fees.copyFeeStructures)
+protectedRouter.post("/fees/assignments/preview", ...feesWrite, fees.previewFeeAssignments)
+protectedRouter.post("/fees/assignments", ...feesWrite, fees.assignFees)
+protectedRouter.get("/fees/assignments", fees.listFeeAssignments)
+protectedRouter.get("/fees/assignments/:assignmentId", fees.getFeeAssignment)
+protectedRouter.post("/fees/assignments/:assignmentId/concessions", ...feesWrite, fees.createFeeConcession)
+protectedRouter.get("/fees/collections/dues", fees.listFeeDues)
+protectedRouter.get("/fees/collections/payments", fees.listFeePayments)
+protectedRouter.post("/fees/collections/offline", ...feesWrite, fees.recordOfflinePayment)
+protectedRouter.get("/fees/summary", fees.getFeeSummary)
+protectedRouter.get("/fees/receipts/:receiptId", fees.getFeeReceipt)
+protectedRouter.get("/fees/payment-providers", fees.listPaymentProviders)
+protectedRouter.post("/fees/payment-providers/paytm", ...feesWrite, fees.savePaytmConfig)
+protectedRouter.patch("/fees/payment-providers/:provider", ...feesWrite, fees.activatePaymentProvider)
+protectedRouter.post("/fees/payment-providers/:provider/verify", ...feesWrite, fees.verifyPaymentProvider)
+protectedRouter.post("/fees/payments/online", ...feesWrite, fees.createOnlinePayment)
+
+schoolRouter.post(
+  "/fees/webhooks/paytm/callback",
+  requireSchoolHost("school-admin"),
+  requireSchoolAvailable(),
+  fees.paytmWebhook,
+)
 
 const branding = brandingHandlers(
   (req) => {

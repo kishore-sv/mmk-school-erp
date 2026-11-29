@@ -1,5 +1,6 @@
 import type { Database } from "../../db"
 import { schoolAdminAuditLogs } from "../../db/schema"
+import { redact } from "../platform/audit/audit.repository"
 
 export async function insertSchoolAudit(
   db: Database,
@@ -22,8 +23,8 @@ export async function insertSchoolAudit(
     action: values.action,
     entityType: values.entityType,
     entityId: values.entityId ?? null,
-    beforeData: values.beforeData ?? null,
-    afterData: values.afterData ?? null,
+    beforeData: redact(values.beforeData ?? null),
+    afterData: redact(values.afterData ?? null),
     ipAddress: values.ipAddress ?? null,
     userAgent: values.userAgent ?? null,
     correlationId: values.correlationId ?? null,

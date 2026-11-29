@@ -12,12 +12,6 @@ export function crumbsForPath(pathname: string): Crumb[] {
       { label: "Change password" },
     ]
   }
-  if (pathname.startsWith("/notifications")) {
-    return [
-      { label: "Dashboard", href: "/dashboard" },
-      { label: "Notifications" },
-    ]
-  }
   if (pathname.startsWith("/login")) {
     return [{ label: "Sign in" }]
   }

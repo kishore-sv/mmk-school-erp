@@ -102,6 +102,41 @@ export const me: RequestHandler = (req, res) => {
   res.status(200).json({ user: req.schoolAdmin })
 }
 
+export const listSessions: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    res.status(200).json(
+      await auth.securityOverview(req.school, req.schoolAdmin.id, req.schoolSessionId),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const revokeSession: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const id = [req.params.sessionId].flat()[0]
+    if (!id) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The session id is required.")
+    }
+    const result = await auth.revokeSessionById(
+      req.school,
+      req.schoolAdmin.id,
+      id,
+      req.schoolSessionId,
+      meta(req),
+    )
+    res.status(200).json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const changePassword: RequestHandler = async (req, res, next) => {
   try {
     if (!req.schoolAdmin) {

@@ -116,6 +116,15 @@ export async function findSessionById(db: Database, id: string): Promise<SchoolS
   return session ?? null
 }
 
+export async function listSessionsForAdmin(db: Database, adminAccountId: string, schoolId: string): Promise<SchoolSession[]> {
+  return db
+    .select()
+    .from(schoolAdminSessions)
+    .where(and(eq(schoolAdminSessions.adminAccountId, adminAccountId), eq(schoolAdminSessions.schoolId, schoolId)))
+    .orderBy(desc(schoolAdminSessions.createdAt))
+    .limit(25)
+}
+
 export async function revokeSession(db: Database, id: string): Promise<void> {
   await db
     .update(schoolAdminSessions)

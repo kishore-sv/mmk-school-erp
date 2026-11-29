@@ -17,6 +17,10 @@ import { TeacherDirectory } from "@/features/teacher-management/teacher-director
 import { StudentDirectory } from "@/features/student-management/student-directory"
 import { StudentAttendanceRegister } from "@/features/attendance/student-attendance-register"
 import { TeacherAttendanceRegister } from "@/features/attendance/teacher-attendance-register"
+import { NotificationsInbox } from "@/features/communication/notifications-inbox"
+import { ReportCatalogue } from "@/features/reports-analytics/report-catalogue"
+import { AuditLog } from "@/features/settings-permissions/audit-log"
+import { SecuritySettings } from "@/features/settings-permissions/security-settings"
 import { navigation } from "@/lib/navigation"
 
 const timetableLegacyTabs: Record<string, string> = {
@@ -39,6 +43,12 @@ export default async function SectionPage({
   }
   if (module === "attendance-management" && section === "school-days") {
     redirect("/attendance-management/students")
+  }
+  if (module === "fee-management" && section === "structures") {
+    redirect("/fee-management/structures")
+  }
+  if (module === "fee-management" && section === "collections") {
+    redirect("/fee-management/collections")
   }
   const group = navigation.find((item) => item.href === `/${module}`)
   const item = group?.items.find((entry) => entry.href === `/${module}/${section}`)
@@ -71,6 +81,10 @@ export default async function SectionPage({
       {item.href === "/parent-management/directory" ? <ParentDirectory /> : null}
       {item.href === "/attendance-management/students" ? <StudentAttendanceRegister /> : null}
       {item.href === "/attendance-management/teachers" ? <TeacherAttendanceRegister /> : null}
+      {item.href === "/notifications-communication/notifications" ? <NotificationsInbox /> : null}
+      {item.href === "/reports-analytics/catalogue" ? <ReportCatalogue /> : null}
+      {item.href === "/settings-permissions/security" ? <SecuritySettings /> : null}
+      {item.href === "/settings-permissions/audit" ? <AuditLog /> : null}
     </ModuleScreen>
   )
 }
