@@ -38,7 +38,7 @@ export type PublicSchoolAdmin = {
   id: string
   email: string
   name: string
-  status: "pending_invitation" | "active" | "disabled"
+  status: "pending_invitation" | "active" | "disabled" | "suspended"
   mustChangePassword: boolean
   schoolId: string
   schoolCode: string
@@ -141,7 +141,7 @@ export async function login(
     user && user.passwordHash
       ? await verifyPassword(input.password, user.passwordHash)
       : await verifyPassword(input.password, await dummyHash())
-  if (user?.status === "disabled") {
+  if (user?.status === "disabled" || user?.status === "suspended") {
     await repo.recordAttempt(db, school.id, email, meta.ipAddress)
     throw new ApiError(403, "ACCOUNT_DISABLED", "This account is disabled. Contact your platform administrator.")
   }

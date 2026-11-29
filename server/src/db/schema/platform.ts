@@ -55,6 +55,7 @@ export const schoolAdminInviteStatus = pgEnum("school_admin_invite_status", [
   "pending_invitation",
   "active",
   "disabled",
+  "suspended",
 ])
 
 export const invitationDeliveryStatus = pgEnum("invitation_delivery_status", [
@@ -429,6 +430,10 @@ export const schoolAdminAccounts = pgTable(
       .notNull()
       .default("not_configured"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    isSuperAdmin: boolean("is_super_admin").notNull().default(false),
+    roleId: uuid("role_id"),
+    permissionsRevision: integer("permissions_revision").notNull().default(1),
+    createdByAdminId: uuid("created_by_admin_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

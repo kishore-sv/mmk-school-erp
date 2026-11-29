@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import { IconChevronRight, IconLogout, IconKey, IconUser } from "@tabler/icons-react"
 
+import { useAuthorization } from "@/components/authorization-provider"
 import { api } from "@/lib/api"
 import {
   navigationSection,
@@ -125,17 +126,13 @@ export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { query: searchQuery } = useNavSearch()
-  const [user, setUser] = useState<SessionUser | null>(null)
+  const { user: authUser, canRead } = useAuthorization()
+  const user = authUser
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
 
   useEffect(() => {
-    void api<{ user: SessionUser }>("/auth/me")
-      .then((result) => {
-        setUser(result.user)
-        setLogoUrl(result.user.schoolLogoUrl)
-      })
-      .catch(() => setUser(null))
-  }, [pathname])
+    setLogoUrl(user?.schoolLogoUrl ?? null)
+  }, [user])
 
   async function signOut() {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined)
@@ -169,6 +166,16 @@ export function AppSidebar() {
           const sections = group.sectionHrefs
             .map((href) => navigationSection(href))
             .filter((section): section is NavSection => Boolean(section))
+            .map((section) => ({
+              ...section,
+              items: section.items.filter((item) => canRead(item.href)),
+            }))
+            .filter((section) => {
+              if (section.items.length === 0 && !canRead(section.href)) {
+                return false
+              }
+              return true
+            })
             .filter((section) => sectionMatchesSearch(section, searchQuery))
           if (sections.length === 0) {
             return null
@@ -231,10 +238,12 @@ export function AppSidebar() {
                 }
               />
               <DropdownMenuContent side="top" className="w-56">
-                <DropdownMenuItem render={<Link href="/school-setup/profile" />}>
-                  <IconUser />
-                  Profile
-                </DropdownMenuItem>
+                {canRead("/school-setup/profile") ? (
+                  <DropdownMenuItem render={<Link href="/school-setup/profile" />}>
+                    <IconUser />
+                    Profile
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem render={<Link href="/account/password" />}>
                   <IconKey />
                   Change password

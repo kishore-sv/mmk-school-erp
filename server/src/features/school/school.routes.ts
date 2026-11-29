@@ -5,6 +5,8 @@ import { ApiError } from "../platform/errors"
 import { schoolAuthRouter } from "./auth/auth.routes"
 import { tenantContext } from "./auth/auth.controller"
 import { requireSchoolAdmin, requireSchoolCsrf, requireSchoolOrigin, requireSchoolPasswordChanged } from "./auth/auth.middleware"
+import { enforceSchoolApiAuthorization, loadSchoolAdminPermissions } from "./authorization/authorization.middleware"
+import * as schoolAdmins from "./admins/admins.controller"
 import { brandingHandlers } from "./files/branding.controller"
 import * as academicYears from "./academic-years/academic-years.controller"
 import * as calendar from "./calendar/calendar.controller"
@@ -25,6 +27,7 @@ import * as attendance from "./attendance/attendance.controller"
 import * as examination from "./examination/examination.controller"
 import * as fees from "./fees/fee.controller"
 import * as audit from "./audit/audit.controller"
+import * as dashboard from "./dashboard/dashboard.controller"
 
 export const schoolRouter = Router()
 
@@ -32,7 +35,29 @@ schoolRouter.get("/tenant/context", requireTenantHost(), tenantContext)
 schoolRouter.use("/auth", schoolAuthRouter)
 
 const protectedRouter = Router()
-protectedRouter.use(requireSchoolHost("school-admin"), requireSchoolAvailable(), requireSchoolAdmin, requireSchoolPasswordChanged)
+protectedRouter.use(
+  requireSchoolHost("school-admin"),
+  requireSchoolAvailable(),
+  requireSchoolAdmin,
+  requireSchoolPasswordChanged,
+  loadSchoolAdminPermissions,
+  enforceSchoolApiAuthorization,
+)
+protectedRouter.get("/authorization/catalog", schoolAdmins.permissionCatalog)
+protectedRouter.get("/dashboard/summary", dashboard.getDashboardSummary)
+
+const adminWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
+protectedRouter.get("/admins", schoolAdmins.listAdmins)
+protectedRouter.get("/admins/:id", schoolAdmins.getAdmin)
+protectedRouter.post("/admins/creation-otp", ...adminWrite, schoolAdmins.requestAdminCreationOtp)
+protectedRouter.post("/admins", ...adminWrite, schoolAdmins.createAdmin)
+protectedRouter.patch("/admins/:id", ...adminWrite, schoolAdmins.updateAdmin)
+protectedRouter.post("/admins/:id/reset-password", ...adminWrite, schoolAdmins.resetAdminPassword)
+protectedRouter.get("/admin-roles", schoolAdmins.listRoles)
+protectedRouter.get("/admin-roles/:id", schoolAdmins.getRole)
+protectedRouter.post("/admin-roles", ...adminWrite, schoolAdmins.createRole)
+protectedRouter.patch("/admin-roles/:id", ...adminWrite, schoolAdmins.updateRole)
+protectedRouter.post("/admin-roles/:id/duplicate", ...adminWrite, schoolAdmins.duplicateRole)
 protectedRouter.get("/audit-events", audit.listAuditEvents)
 protectedRouter.get("/audit-events/:id", audit.getAuditEvent)
 protectedRouter.get("/profile", profile.getProfile)

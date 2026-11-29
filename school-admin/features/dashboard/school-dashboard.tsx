@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useAuthorization } from "@/components/authorization-provider"
 import { api } from "@/lib/api"
 import { notifyApiFailure } from "@/lib/notify"
 import { IconChevronDown, IconCircleCheck, IconCircleDashed } from "@tabler/icons-react"
@@ -23,6 +24,7 @@ type Summary = {
 }
 
 export function SchoolDashboard() {
+  const { canRead } = useAuthorization()
   const [loading, setLoading] = useState(true)
   const [checklistOpen, setChecklistOpen] = useState(true)
   const [checklistDefaultApplied, setChecklistDefaultApplied] = useState(false)
@@ -40,31 +42,8 @@ export function SchoolDashboard() {
     void (async () => {
       setLoading(true)
       try {
-        const profileResult = await api<{ school: Profile }>("/profile")
-        const [yearsResult, gradesResult, subjectsResult, shiftsResult, daysResult] = await Promise.all([
-          api<{ academicYears: AcademicYear[] }>("/academic-years"),
-          api<{ grades: { id: string }[] }>("/grades"),
-          api<{ subjects: { id: string }[] }>("/subjects"),
-          api<{ shifts: { id: string }[] }>("/shifts"),
-          api<{ days: { isWorking: boolean }[] }>("/working-days"),
-        ])
-        const activeYear = yearsResult.academicYears.find((year) => year.status === "active") ?? null
-        let sectionCount = 0
-        if (activeYear) {
-          const sectionsResult = await api<{ sections: { id: string }[] }>(
-            `/sections?academicYearId=${encodeURIComponent(activeYear.id)}`,
-          )
-          sectionCount = sectionsResult.sections.length
-        }
-        setSummary({
-          profile: profileResult.school,
-          activeYear,
-          gradeCount: gradesResult.grades.length,
-          sectionCount,
-          subjectCount: subjectsResult.subjects.length,
-          shiftCount: shiftsResult.shifts.length,
-          workingDayCount: daysResult.days.filter((day) => day.isWorking).length,
-        })
+        const { summary: data } = await api<{ summary: Summary }>("/dashboard/summary")
+        setSummary(data)
       } catch (caught) {
         notifyApiFailure(caught, "Dashboard could not be loaded")
       } finally {
@@ -195,12 +174,13 @@ export function SchoolDashboard() {
           <CollapsibleContent>
             <CardContent className="pt-0">
               <ul className="flex flex-col gap-3">
-                {checklist.map((item) => (
-                  <li key={item.label}>
-                    <Link
-                      href={item.href}
-                      className="hover:bg-muted/50 flex items-start gap-3 rounded-lg border p-3 transition-colors"
-                    >
+                {checklist.map((item) => {
+                  const accessible = canRead(item.href)
+                  const rowClass =
+                    "flex items-start gap-3 rounded-lg border p-3 " +
+                    (accessible ? "hover:bg-muted/50 transition-colors" : "opacity-70")
+                  const body = (
+                    <>
                       {item.done ? (
                         <IconCircleCheck className="mt-0.5 size-5 shrink-0 text-green-600" aria-hidden />
                       ) : (
@@ -208,11 +188,25 @@ export function SchoolDashboard() {
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="font-medium">{item.label}</span>
-                        <span className="text-muted-foreground mt-0.5 block text-sm">{item.hint}</span>
+                        <span className="text-muted-foreground mt-0.5 block text-sm">
+                          {item.hint}
+                          {!accessible ? " · Ask a super admin for access to open this step" : null}
+                        </span>
                       </span>
-                    </Link>
-                  </li>
-                ))}
+                    </>
+                  )
+                  return (
+                    <li key={item.label}>
+                      {accessible ? (
+                        <Link href={item.href} className={rowClass}>
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className={rowClass}>{body}</div>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </CardContent>
           </CollapsibleContent>

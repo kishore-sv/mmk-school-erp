@@ -4,6 +4,8 @@ import Link from "next/link"
 import { IconBell } from "@tabler/icons-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { AuthorizationProvider } from "@/components/authorization-provider"
+import { RouteAccessGate } from "@/components/route-access-gate"
 import { BreadcrumbProvider, HeaderCrumbs } from "@/components/page-crumbs"
 import { NavSearchProvider } from "@/components/sidebar-search"
 import { Button } from "@/components/ui/button"
@@ -12,6 +14,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
+    <AuthorizationProvider>
     <SidebarProvider>
       <NavSearchProvider>
         <AppSidebar />
@@ -35,10 +38,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <span className="sr-only">Notifications</span>
               </Button>
             </header>
-            <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">{children}</div>
+            <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">
+              <RouteAccessGate>{children}</RouteAccessGate>
+            </div>
           </BreadcrumbProvider>
         </SidebarInset>
       </NavSearchProvider>
     </SidebarProvider>
+    </AuthorizationProvider>
   )
 }

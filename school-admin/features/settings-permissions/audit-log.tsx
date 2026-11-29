@@ -237,18 +237,20 @@ export function AuditLog() {
       )}
 
       <Sheet open={Boolean(selectedId)} onOpenChange={(open) => !open && setSelectedId(null)}>
-        <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-lg">
-          <SheetHeader>
+        <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-lg">
+          <SheetHeader className="border-b px-6 py-4 pr-12">
             <SheetTitle>Audit record</SheetTitle>
             <SheetDescription>
               {selectedEvent ? formatDisplayDateTime(selectedEvent.createdAt) : "Review what changed."}
             </SheetDescription>
           </SheetHeader>
-          {detailLoading || !selectedEvent ? (
-            <p className="text-muted-foreground text-sm">Loading record…</p>
-          ) : (
-            <AuditRecordDetail event={selectedEvent} />
-          )}
+          <div className="px-6 py-6">
+            {detailLoading || !selectedEvent ? (
+              <p className="text-muted-foreground text-sm">Loading record…</p>
+            ) : (
+              <AuditRecordDetail event={selectedEvent} />
+            )}
+          </div>
         </SheetContent>
       </Sheet>
     </div>

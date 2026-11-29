@@ -14,7 +14,7 @@ declare global {
         id: string
         email: string
         name: string
-        status: "pending_invitation" | "active" | "disabled"
+        status: "pending_invitation" | "active" | "disabled" | "suspended"
         mustChangePassword: boolean
         schoolId: string
         schoolCode: string

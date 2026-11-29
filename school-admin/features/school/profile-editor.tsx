@@ -46,21 +46,25 @@ export function ProfileEditor() {
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
-    void api<{ school: Profile }>("/profile").then((result) => {
-      setProfile(result.school)
-      setValues({
-        name: result.school.name,
-        email: result.school.email,
-        phone: result.school.phone,
-        website: result.school.website ?? "",
-        description: result.school.description ?? "",
-        addressLine1: result.school.addressLine1,
-        addressLine2: result.school.addressLine2 ?? "",
-        city: result.school.city,
-        state: result.school.state,
-        postalCode: result.school.postalCode,
+    void api<{ school: Profile }>("/profile")
+      .then((result) => {
+        setProfile(result.school)
+        setValues({
+          name: result.school.name,
+          email: result.school.email,
+          phone: result.school.phone,
+          website: result.school.website ?? "",
+          description: result.school.description ?? "",
+          addressLine1: result.school.addressLine1,
+          addressLine2: result.school.addressLine2 ?? "",
+          city: result.school.city,
+          state: result.school.state,
+          postalCode: result.school.postalCode,
+        })
       })
-    })
+      .catch((caught) => {
+        notifyApiFailure(caught, "School profile could not be loaded")
+      })
   }, [])
 
   function set(key: keyof typeof empty, value: string) {

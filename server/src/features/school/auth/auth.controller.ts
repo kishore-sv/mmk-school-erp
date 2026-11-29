@@ -20,6 +20,7 @@ import {
   verifyOtpSchema,
 } from "./auth.schemas"
 import { assetUrl } from "../../../storage/asset-url"
+import { permissionsForClient } from "../authorization/authorization.service"
 import * as auth from "./auth.service"
 import { verifySchoolAccessToken } from "./token"
 
@@ -62,9 +63,15 @@ export const tenantContext: RequestHandler = async (req, res, next) => {
 export const login: RequestHandler = async (req, res, next) => {
   try {
     const body = loginSchema.parse(req.body)
-    const issued = await auth.login(schoolOf(req), body, meta(req))
+    const school = schoolOf(req)
+    const issued = await auth.login(school, body, meta(req))
     setSessionCookies(res, issued, { absoluteExpiresAt: issued.absoluteExpiresAt })
-    res.status(200).json({ user: issued.user })
+    const permissions = await import("../authorization/authorization.service").then((mod) =>
+      mod.loadEffectivePermissions(school.id, issued.user.id),
+    )
+    res.status(200).json({
+      user: { ...issued.user, authorization: permissionsForClient(permissions) },
+    })
   } catch (error) {
     next(error)
   }
@@ -77,9 +84,15 @@ export const refresh: RequestHandler = async (req, res, next) => {
     if (!refreshToken) {
       throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
     }
-    const issued = await auth.refresh(schoolOf(req), refreshToken, meta(req))
+    const school = schoolOf(req)
+    const issued = await auth.refresh(school, refreshToken, meta(req))
     setSessionCookies(res, issued, { absoluteExpiresAt: issued.absoluteExpiresAt })
-    res.status(200).json({ user: issued.user })
+    const permissions = await import("../authorization/authorization.service").then((mod) =>
+      mod.loadEffectivePermissions(school.id, issued.user.id),
+    )
+    res.status(200).json({
+      user: { ...issued.user, authorization: permissionsForClient(permissions) },
+    })
   } catch (error) {
     next(error)
   }
@@ -99,7 +112,12 @@ export const logout: RequestHandler = async (req, res, next) => {
 }
 
 export const me: RequestHandler = (req, res) => {
-  res.status(200).json({ user: req.schoolAdmin })
+  res.status(200).json({
+    user: {
+      ...req.schoolAdmin,
+      authorization: req.schoolAdminPermissions ? permissionsForClient(req.schoolAdminPermissions) : null,
+    },
+  })
 }
 
 export const listSessions: RequestHandler = async (req, res, next) => {

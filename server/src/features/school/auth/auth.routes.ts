@@ -1,6 +1,7 @@
 import { Router } from "express"
 
 import { requireSchoolHost } from "../../../middleware/tenant-host"
+import { loadSchoolAdminPermissions } from "../authorization/authorization.middleware"
 import {
   requireSchoolAdmin,
   requireSchoolCsrf,
@@ -14,7 +15,7 @@ schoolAuthRouter.use(requireSchoolHost("school-admin"))
 schoolAuthRouter.post("/login", requireSchoolOrigin, controller.login)
 schoolAuthRouter.post("/refresh", requireSchoolOrigin, requireSchoolCsrf, controller.refresh)
 schoolAuthRouter.post("/logout", requireSchoolOrigin, requireSchoolCsrf, controller.logout)
-schoolAuthRouter.get("/me", requireSchoolAdmin, controller.me)
+schoolAuthRouter.get("/me", requireSchoolAdmin, loadSchoolAdminPermissions, controller.me)
 schoolAuthRouter.get("/sessions", requireSchoolAdmin, controller.listSessions)
 schoolAuthRouter.delete("/sessions/:sessionId", requireSchoolOrigin, requireSchoolCsrf, requireSchoolAdmin, controller.revokeSession)
 schoolAuthRouter.post("/change-password", requireSchoolOrigin, requireSchoolCsrf, requireSchoolAdmin, controller.changePassword)

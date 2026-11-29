@@ -15,6 +15,7 @@ import {
   IconChalkboard,
   IconClock,
   IconPresentation,
+  IconShieldLock,
 } from "@tabler/icons-react"
 
 export type NavItem = { title: string; href: string; description: string }
@@ -257,6 +258,24 @@ export const navigation: NavSection[] = [
     ],
   },
   {
+    title: "Admins",
+    href: "/admins",
+    icon: IconShieldLock,
+    description: "School administrator accounts, custom roles, and page-level access permissions.",
+    items: [
+      {
+        title: "Admin directory",
+        href: "/admins",
+        description: "Create and manage school administrator accounts, roles, activation, and credentials.",
+      },
+      {
+        title: "Roles & permissions",
+        href: "/admins/roles-permissions",
+        description: "Define custom roles and configure page-level read, write, and sensitive action permissions.",
+      },
+    ],
+  },
+  {
     title: "Settings & Permissions",
     href: "/settings-permissions",
     icon: IconSettings,
@@ -296,7 +315,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
     label: "Communication",
     sectionHrefs: ["/notifications-communication"],
   },
-  { label: "Administration", sectionHrefs: ["/reports-analytics", "/settings-permissions"] },
+  { label: "Administration", sectionHrefs: ["/reports-analytics", "/settings-permissions", "/admins"] },
 ]
 
 const navigationByHref = new Map(navigation.map((section) => [section.href, section]))

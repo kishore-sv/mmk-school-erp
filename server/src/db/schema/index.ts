@@ -1,4 +1,6 @@
 export * from "./platform"
+export * from "./admin-rbac"
+export * from "./admin-action-otp"
 export * from "./people-management"
 export * from "./timetable"
 export * from "./attendance"

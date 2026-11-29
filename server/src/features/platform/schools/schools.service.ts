@@ -244,6 +244,7 @@ export async function createSchool(
         passwordHash: password ? await hashPassword(password) : null,
         mustChangePassword: Boolean(password),
         status: password ? "active" : "pending_invitation",
+        isSuperAdmin: true,
       })
       if (options?.idempotencyKey) {
         await tx.insert(platformIdempotencyKeys).values({
