@@ -550,11 +550,10 @@ export async function createParent(
       await insertStudentLinks(school.id, parent.id, body.linkedStudents, tx)
 
       if (body.enablePortalAccount ?? true) {
-        const firstStudentId = body.linkedStudents[0]?.studentId
-        if (!firstStudentId) {
+        if (!body.linkedStudents.length) {
           throw new ApiError(400, "NO_LINKED_STUDENT", "Link at least one student to create a parent portal account.")
         }
-        const childDob = await loadStudentDateOfBirth(school.id, firstStudentId, tx)
+        const childDob = await firstLinkedChildDob(school.id, parent.id, tx)
         const loginUsername = await allocatePortalLoginUsername(tx, school.id, school.schoolCode)
         provisionedLoginUsername = loginUsername
         const passwordHash = await hashInitialParentPasswordFromChildDob(childDob)

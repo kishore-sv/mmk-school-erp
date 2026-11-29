@@ -6,6 +6,7 @@ import { errorHandler } from "./middleware/error-handler"
 import { requestId } from "./middleware/request-id"
 import { healthRouter } from "./routes/health"
 import { platformRouter } from "./features/platform/platform.routes"
+import { mobileRouter } from "./features/mobile/mobile.routes"
 import { schoolRouter } from "./features/school/school.routes"
 import { isAllowedBrowserOrigin } from "./tenant/origins"
 
@@ -30,6 +31,7 @@ export function createApp() {
 
   app.use(healthRouter)
   app.use("/v1/platform", platformRouter)
+  app.use("/v1/mobile", mobileRouter)
   app.use("/v1/school", schoolRouter)
 
   app.use((_req, res) => {

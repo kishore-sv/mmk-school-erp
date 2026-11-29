@@ -41,6 +41,51 @@ export function hostFromRequest(req: { header(name: string): string | undefined 
   return req.header("host") ?? ""
 }
 
+export async function resolveSchoolByCode(rawCode: string): Promise<ResolvedSchool | null> {
+  const label = rawCode.trim().toLowerCase()
+  if (!label || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) {
+    return null
+  }
+  const [row] = await getDb()
+    .select({
+      school: schools,
+      tenantKey: tenants.tenantKey,
+      tenantStatus: tenants.status,
+    })
+    .from(schools)
+    .innerJoin(tenants, eq(tenants.id, schools.tenantId))
+    .where(sql`lower(${schools.schoolCode}) = ${label}`)
+    .limit(1)
+  if (!row || !schoolCodeMatches(row.school.schoolCode, label)) {
+    return null
+  }
+  return {
+    id: row.school.id,
+    tenantId: row.school.tenantId,
+    tenantKey: row.tenantKey,
+    tenantStatus: row.tenantStatus,
+    schoolCode: row.school.schoolCode,
+    name: row.school.name,
+    status: row.school.status,
+    email: row.school.email,
+    phone: row.school.phone,
+    website: row.school.website,
+    description: row.school.description,
+    logoStorageKey: row.school.logoStorageKey,
+    bannerStorageKey: row.school.bannerStorageKey,
+    addressLine1: row.school.addressLine1,
+    addressLine2: row.school.addressLine2,
+    city: row.school.city,
+    state: row.school.state,
+    postalCode: row.school.postalCode,
+    country: row.school.country,
+    schoolType: row.school.schoolType,
+    board: row.school.board,
+    timezone: row.school.timezone,
+    defaultLanguage: row.school.defaultLanguage,
+  }
+}
+
 export async function resolveSchoolFromHost(rawHost: string, app: TenantApp): Promise<ResolvedSchool | null> {
   const parsed = parseTenantHost(rawHost, tenantHostConfig())
   if (!parsed.ok || parsed.app !== app) {

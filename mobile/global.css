@@ -5,8 +5,9 @@
 
 @layer theme {
   :root {
-    --primary: 23 23 23;
-    --primary-foreground: 250 250 250;
+    /* Mapped from portal/app/globals.css (:root) */
+    --primary: 98 91 242;
+    --primary-foreground: 247 249 252;
     --card: 255 255 255;
     --secondary: 245 245 245;
     --secondary-foreground: 23 23 23;
@@ -15,11 +16,11 @@
     --popover-foreground: 10 10 10;
     --muted: 245 245 245;
     --muted-foreground: 115 115 115;
-    --destructive: 231 0 11;
-    --foreground: 10 10 10;
-    --border: 229 229 229;
-    --input: 229 229 229;
-    --ring: 212 212 212;
+    --destructive: 225 59 48;
+    --foreground: 23 23 23;
+    --border: 235 235 235;
+    --input: 235 235 235;
+    --ring: 181 181 181;
     --accent: 247 247 247;
     --accent-foreground: 52 52 52;
   }

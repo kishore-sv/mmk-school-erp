@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import {
+  IconBell,
   IconBook,
   IconCalendar,
   IconCash,
@@ -55,7 +56,7 @@ export const parentNavigation: PortalNavItem[] = [
   { title: "Leave", url: "/parent/leave", icon: <IconUsers /> },
   { title: "Calendar", url: "/parent/calendar", icon: <IconCalendar /> },
   { title: "Communication", url: "/parent/communication", icon: <IconMessage /> },
-  { title: "Notifications", url: "/parent/notifications", icon: <IconMessage /> },
+  { title: "Notifications", url: "/parent/notifications", icon: <IconBell /> },
   { title: "Settings", url: "/parent/settings", icon: <IconSettings /> },
 ]
 

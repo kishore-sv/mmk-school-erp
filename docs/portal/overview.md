@@ -42,12 +42,16 @@ Parents never impersonate the student account; the parent session stays active a
 
 ## Deferred
 
-- Mobile app auth parity
 - Student/parent forgot password
 - Timetable, fees, marks, and other feature UIs
 - Shared student/parent login on a single URL (optional future simplification)
+
+## Mobile app
+
+Unified login and role-specific navigation are documented in [Mobile architecture](../mobile/architecture.md). Mobile auth uses `/v1/mobile/portal/auth/*` with bearer tokens instead of portal cookies.
 
 ## Related docs
 
 - [Student portal account management](../student-management/student-portal-account-management.md)
 - [Sessions](../auth/sessions.md)
+- [Mobile architecture](../mobile/architecture.md)

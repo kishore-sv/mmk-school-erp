@@ -44,7 +44,9 @@ export function requirePortalUser(expectedRole?: PortalRole): RequestHandler {
         throw new ApiError(404, "NOT_FOUND", "Not found.")
       }
       const cookies = readPortalCookies(req.header("cookie"))
-      const token = cookies[PORTAL_ACCESS_COOKIE]
+      const bearer = req.header("authorization")
+      const bearerToken = bearer?.startsWith("Bearer ") ? bearer.slice("Bearer ".length).trim() : null
+      const token = bearerToken || cookies[PORTAL_ACCESS_COOKIE]
       if (!token) {
         throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
       }

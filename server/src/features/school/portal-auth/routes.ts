@@ -13,6 +13,7 @@ export const portalAuthRouter = Router()
 
 portalAuthRouter.use(requireSchoolHost("portal"), requireSchoolAvailable())
 
+portalAuthRouter.get("/mobile-handoff/:token", controller.consumeMobileHandoff)
 portalAuthRouter.post("/login", requirePortalOrigin, controller.login)
 portalAuthRouter.post("/refresh", requirePortalOrigin, requirePortalCsrf, controller.refresh)
 portalAuthRouter.post("/logout", requirePortalOrigin, requirePortalCsrf, requirePortalUser(), controller.logout)

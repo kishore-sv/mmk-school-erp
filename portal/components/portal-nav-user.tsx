@@ -6,6 +6,7 @@ import { usePortalSession } from "@/components/portal-session-provider"
 import { NavUser } from "@/components/nav-user"
 import { api } from "@/lib/api"
 import { loginForRole } from "@/lib/navigation"
+import { parentAvatarGradientStyle } from "@/lib/parent-avatar-gradient"
 
 export function PortalNavUser() {
   const { user, ready } = usePortalSession()
@@ -41,13 +42,20 @@ export function PortalNavUser() {
     router.refresh()
   }
 
+  const isParent = user.role === "parent"
+  const parentInitial = isParent
+    ? (user.displayName.trim().charAt(0).toUpperCase() || "P")
+    : undefined
+
   return (
     <NavUser
       user={{
         name: user.displayName,
         email: user.loginUsername,
-        avatar: user.profilePhotoUrl ?? "",
+        avatar: isParent ? "" : (user.profilePhotoUrl ?? ""),
       }}
+      initialsOverride={parentInitial}
+      fallbackStyle={isParent ? parentAvatarGradientStyle(user.entityId) : undefined}
       onLogout={() => void logout()}
     />
   )

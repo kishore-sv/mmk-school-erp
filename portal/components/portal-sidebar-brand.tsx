@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
 
 import { usePortalSession } from "@/components/portal-session-provider"
 import {
@@ -22,6 +23,7 @@ export function PortalSidebarBrand() {
   const href = role ? homeForRole(role) : "/"
   const schoolName = user?.schoolName ?? (ready ? "School portal" : "Loading…")
   const logoUrl = user?.schoolLogoUrl
+  const [logoFailed, setLogoFailed] = useState(false)
   const initials =
     schoolName
       .split(/\s+/)
@@ -34,9 +36,14 @@ export function PortalSidebarBrand() {
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton size="lg" render={<Link href={href} />}>
-          {logoUrl ? (
+          {logoUrl && !logoFailed ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="size-8 shrink-0 rounded-md border object-contain" />
+            <img
+              src={logoUrl}
+              alt=""
+              className="size-8 shrink-0 rounded-md border object-contain"
+              onError={() => setLogoFailed(true)}
+            />
           ) : (
             <div className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-medium">
               {initials}

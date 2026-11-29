@@ -1,0 +1,44 @@
+import { Router } from "express"
+
+import { requireSchoolAvailable } from "../../middleware/tenant-host"
+import { requireMobileClient } from "./client"
+import * as controller from "./mobile-portal-auth.controller"
+import {
+  requireMobileParentPortalUser,
+  requireMobilePortalUser,
+  requireMobileSchoolFromHeader,
+} from "./middleware"
+import { requirePortalPasswordChanged } from "../school/portal-auth/middleware"
+
+export const mobileRouter = Router()
+
+mobileRouter.use(requireMobileClient)
+
+mobileRouter.get("/schools/:schoolCode", controller.lookupSchool)
+
+const portalAuth = Router()
+portalAuth.post("/login", controller.mobileLogin)
+portalAuth.post("/refresh", controller.mobileRefresh)
+portalAuth.post("/logout", controller.mobileLogout)
+
+portalAuth.get("/me", requireMobileSchoolFromHeader, requireSchoolAvailable(), requireMobilePortalUser, controller.mobileMe)
+
+portalAuth.post(
+  "/select-child",
+  requireMobileSchoolFromHeader,
+  requireSchoolAvailable(),
+  requireMobileParentPortalUser,
+  requirePortalPasswordChanged,
+  controller.mobileSelectChild,
+)
+
+portalAuth.post(
+  "/payment-handoff",
+  requireMobileSchoolFromHeader,
+  requireSchoolAvailable(),
+  requireMobileParentPortalUser,
+  requirePortalPasswordChanged,
+  controller.mobilePaymentHandoff,
+)
+
+mobileRouter.use("/portal/auth", portalAuth)

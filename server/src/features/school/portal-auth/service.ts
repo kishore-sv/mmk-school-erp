@@ -144,7 +144,8 @@ async function publicUser(
     schoolCode: school.schoolCode,
     schoolName: school.name,
     schoolLogoUrl: await assetUrl(school.logoStorageKey),
-    profilePhotoUrl: await sidebarProfilePhotoUrl(school.id, account, session, children),
+    profilePhotoUrl:
+      account.role === "parent" ? null : await sidebarProfilePhotoUrl(school.id, account, session, children),
   }
   if (account.role !== "parent") {
     return base
@@ -256,6 +257,63 @@ export async function login(
   }
 
   return issueSession(school, account, meta)
+}
+
+export async function reissueSessionFromId(
+  school: ResolvedSchool,
+  sessionId: string,
+  meta: RequestMeta,
+): Promise<IssuedPortalSession | null> {
+  assertSchoolOpen(school)
+  const db = getDb()
+  const session = await repo.findSessionById(db, sessionId)
+  if (!session || session.schoolId !== school.id || session.revokedAt || !sessionIsValid(session)) {
+    return null
+  }
+  const account = await lookup.loadPortalAccountBySession(db, session)
+  if (!account || account.status !== "active") {
+    return null
+  }
+
+  const absoluteExpiresAt = session.absoluteExpiresAt
+  const idleExpiresAt = extendIdleDeadline("school_portal")
+  await repo.revokeSession(db, session.id)
+  const nextRefresh = createRefreshToken()
+  const created = await repo.insertSession(db, {
+    schoolId: school.id,
+    role: session.role,
+    staffAccountId: session.staffAccountId,
+    studentAccountId: session.studentAccountId,
+    parentAccountId: session.parentAccountId,
+    selectedStudentId: session.selectedStudentId,
+    refreshTokenHash: hashPortalRefreshToken(nextRefresh, env.SCHOOL_ACCESS_TOKEN_SECRET),
+    tokenFamilyId: session.tokenFamilyId,
+    userAgent: meta.userAgent,
+    ipAddress: meta.ipAddress,
+    expiresAt: idleExpiresAt,
+    absoluteExpiresAt,
+  })
+
+  return {
+    user: await publicUser(school, account, created),
+    refreshToken: nextRefresh,
+    csrfToken: createCsrfToken(),
+    accessToken: signPortalAccessToken(
+      {
+        sub: account.accountId,
+        sid: created.id,
+        fam: session.tokenFamilyId,
+        mcp: account.mustChangePassword,
+        sch: school.id,
+        ten: school.tenantId,
+        rol: account.role,
+        eid: account.entityId,
+        ...(created.selectedStudentId ? { sel: created.selectedStudentId } : {}),
+      },
+      env.SCHOOL_ACCESS_TOKEN_SECRET,
+    ),
+    absoluteExpiresAt,
+  }
 }
 
 export async function refresh(school: ResolvedSchool, refreshToken: string, meta: RequestMeta): Promise<IssuedPortalSession> {

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react"
-import { View } from "react-native"
+import { Fragment } from "react"
 
+/** Stub provider — no @gluestack-ui Overlay/Toast (no top-level Appearance/Dimensions). */
 type GluestackUIProviderProps = {
   children: ReactNode
 }
 
 export function GluestackUIProvider({ children }: GluestackUIProviderProps) {
-  return <View className="flex-1 bg-background">{children}</View>
+  return <Fragment>{children}</Fragment>
 }

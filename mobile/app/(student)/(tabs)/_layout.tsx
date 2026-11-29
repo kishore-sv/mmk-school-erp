@@ -1,0 +1,45 @@
+import { Tabs } from "expo-router"
+
+import { TabBarIcon } from "../../../components/navigation/tab-bar-icon"
+
+export default function StudentTabsLayout() {
+  return (
+    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: "#625DF2", tabBarInactiveTintColor: "#737373" }}>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Dashboard",
+          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="home-outline" filled="home" />,
+        }}
+      />
+      <Tabs.Screen
+        name="timetable"
+        options={{
+          title: "Timetable",
+          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="calendar-outline" filled="calendar" />,
+        }}
+      />
+      <Tabs.Screen
+        name="attendance"
+        options={{
+          title: "Attendance",
+          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="checkbox-outline" filled="checkbox" />,
+        }}
+      />
+      <Tabs.Screen
+        name="exams"
+        options={{
+          title: "Exams",
+          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="reader-outline" filled="reader" />,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "Settings",
+          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="settings-outline" filled="settings" />,
+        }}
+      />
+    </Tabs>
+  )
+}

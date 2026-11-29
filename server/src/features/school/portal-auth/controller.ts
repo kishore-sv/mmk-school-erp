@@ -9,6 +9,7 @@ import {
   PORTAL_REFRESH_COOKIE,
 } from "./cookies"
 import * as service from "./service"
+import { consumePortalPaymentHandoff } from "../../mobile/portal-payment-handoff"
 import {
   changePasswordSchema,
   loginSchema,
@@ -86,6 +87,40 @@ export async function verifyTeacherResetOtp(req: Request, res: Response) {
   const token = await service.verifyTeacherResetOtp(req.school!, body.email, body.otp)
   setPortalResetCookie(res, token)
   res.status(204).end()
+}
+
+export async function consumeMobileHandoff(req: Request, res: Response) {
+  const rawToken = req.params.token
+  const token = (Array.isArray(rawToken) ? rawToken[0] : rawToken)?.trim()
+  if (!token) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "The session could not be started." } })
+    return
+  }
+  if (!req.school) {
+    res.status(404).json({ error: { code: "NOT_FOUND", message: "Not found." } })
+    return
+  }
+  const payload = await consumePortalPaymentHandoff(token)
+  if (!payload || payload.schoolId !== req.school.id) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "The session could not be started." } })
+    return
+  }
+  const session = await service.reissueSessionFromId(req.school, payload.sessionId, meta(req))
+  if (!session) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "The session could not be started." } })
+    return
+  }
+  setPortalSessionCookies(
+    res,
+    { accessToken: session.accessToken, refreshToken: session.refreshToken, csrfToken: session.csrfToken },
+    { absoluteExpiresAt: session.absoluteExpiresAt },
+  )
+  const redirectPath = "/parent/fees"
+  if (req.header("accept")?.includes("application/json")) {
+    res.json({ redirectTo: redirectPath })
+    return
+  }
+  res.redirect(302, redirectPath)
 }
 
 export async function resetTeacherPassword(req: Request, res: Response) {
