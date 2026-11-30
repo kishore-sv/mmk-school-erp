@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 import { IconBell } from "@tabler/icons-react"
 
@@ -11,7 +12,13 @@ import { Badge } from "@/components/ui/badge"
 import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
 
+function notificationActionHref(item: NotificationDto): string | null {
+  const href = item.metadata?.actionHref
+  return typeof href === "string" && href.startsWith("/") ? href : null
+}
+
 export function NotificationBell() {
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(0)
   const [items, setItems] = useState<NotificationDto[]>([])
@@ -44,8 +51,16 @@ export function NotificationBell() {
     await load()
   }
 
-  const onMarkOne = async (id: string) => {
-    await markNotificationRead(id)
+  const onOpen = async (item: NotificationDto) => {
+    const href = notificationActionHref(item)
+    if (!item.readAt) {
+      await markNotificationRead(item.id)
+    }
+    if (href) {
+      setOpen(false)
+      router.push(href)
+      return
+    }
     await load()
   }
 
@@ -99,7 +114,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   className={`w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted ${item.readAt ? "text-muted-foreground" : ""}`}
-                  onClick={() => void onMarkOne(item.id)}
+                  onClick={() => void onOpen(item)}
                 >
                   <div className="font-medium">{item.title}</div>
                   <div className="text-xs text-muted-foreground">{item.body}</div>

@@ -6,6 +6,7 @@ import { RealtimeEvents } from "../../realtime/protocol"
 import { ApiError } from "../platform/errors"
 import { insertAudit } from "../platform/audit/audit.repository"
 import { insertSchoolAudit } from "../school/audit"
+import { log } from "../../utils/logger"
 import { broadcastAnnouncementEvent } from "../realtime/announcements.service"
 import { createNotificationsTransactional } from "../realtime/notifications/notification-create.service"
 import { toManagementDto } from "./announcement-dto"
@@ -217,53 +218,73 @@ export async function archiveAnnouncement(
   return toManagementDto(updated!)
 }
 
+async function claimDueScheduledAnnouncementIds(limit: number): Promise<string[]> {
+  const db = getDb()
+  return db.transaction(async (tx) => {
+    const rows = await tx.execute<{ id: string }>(sql`
+      SELECT id
+      FROM announcements
+      WHERE status = 'scheduled'
+        AND scheduled_publish_at IS NOT NULL
+        AND scheduled_publish_at <= now()
+      ORDER BY scheduled_publish_at ASC
+      FOR UPDATE SKIP LOCKED
+      LIMIT ${limit}
+    `)
+    return rows.map((row) => row.id)
+  })
+}
+
 export async function processDueScheduledAnnouncements(): Promise<number> {
   const db = getDb()
-  const due = await db
-    .select({ id: announcements.id, scope: announcements.scope, schoolId: announcements.schoolId })
-    .from(announcements)
-    .where(
-      and(
-        eq(announcements.status, "scheduled"),
-        sql`${announcements.scheduledPublishAt} IS NOT NULL AND ${announcements.scheduledPublishAt} <= now()`,
-      ),
-    )
-    .limit(20)
+  const ids = await claimDueScheduledAnnouncementIds(20)
 
   let processed = 0
-  for (const row of due) {
+  for (const announcementId of ids) {
     try {
-      const [full] = await db.select().from(announcements).where(eq(announcements.id, row.id)).limit(1)
-      if (!full) {
+      const [full] = await db.select().from(announcements).where(eq(announcements.id, announcementId)).limit(1)
+      if (!full || full.status !== "scheduled") {
         continue
       }
       if (full.scope === "school" && full.schoolId && full.tenantId) {
+        const adminId = full.createdBySchoolAdminId ?? full.publishedBySchoolAdminId
+        if (!adminId) {
+          continue
+        }
         await publishAnnouncement(
-          row.id,
+          announcementId,
           {
             scope: "school",
             schoolId: full.schoolId,
             tenantId: full.tenantId,
-            adminId: full.createdBySchoolAdminId ?? full.publishedBySchoolAdminId ?? full.createdBySchoolAdminId!,
+            adminId,
           },
           { correlationId: "announcement-scheduler" },
         )
       } else if (full.scope === "platform") {
+        const platformAdminId = full.createdByPlatformAdminId ?? full.publishedByPlatformAdminId
+        if (!platformAdminId) {
+          continue
+        }
         await publishAnnouncement(
-          row.id,
+          announcementId,
           {
             scope: "platform",
-            platformAdminId: full.createdByPlatformAdminId ?? full.publishedByPlatformAdminId ?? "",
+            platformAdminId,
           },
           { correlationId: "announcement-scheduler" },
         )
       }
       processed += 1
     } catch (error) {
-      if (error instanceof ApiError && error.code === "INVALID_STATE") {
+      if (error instanceof ApiError && (error.code === "INVALID_STATE" || error.code === "NOT_FOUND")) {
         continue
       }
-      throw error
+      log("warn", "scheduled announcement publish failed", {
+        announcementId,
+        error: error instanceof Error ? error.message : "unknown",
+        code: error instanceof ApiError ? error.code : undefined,
+      })
     }
   }
   return processed

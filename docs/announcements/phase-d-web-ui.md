@@ -113,8 +113,8 @@ Inbox uses CSS grid: list + detail on `lg+`; selecting a row shows full-width de
 
 - Management list APIs return up to 100 rows; client-side search/filter only (no server title filter).
 - Recipient preview returns **total count only** (no per-audience breakdown from API).
-- Notification registry `portal` destination is `/parent/announcements`; teacher/student should use role-prefixed URLs with `?announcementId=` until role-aware routing is added.
-- Platform admin has no dedicated notification bell wiring for announcement deep links in this pass.
+- Notification deep links use server-resolved `metadata.actionHref` (role-aware portal paths). School Admin bell navigates via registry.
+- End-to-end attachment upload in UI depends on storage (S3-compatible) being configured in the environment.
 - No dedicated frontend test runner in apps beyond Bun unit tests for small helpers.
 
 ## Phase D blockers resolved in backend

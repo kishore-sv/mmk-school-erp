@@ -98,6 +98,17 @@ Audit: `insertSchoolAudit` / `insertAudit` for create, update, schedule, publish
 
 `startAnnouncementScheduler()` in `server.ts` polls `processDueScheduledAnnouncements()` (default 60s). Intended for simple one-shot schedule only.
 
+Due rows are claimed with `SELECT … FOR UPDATE SKIP LOCKED` before publish so multiple API instances do not process the same scheduled row in one tick. Publication remains safe across instances because `publishAnnouncement` uses a conditional status transition (`draft`/`scheduled` → `published`), idempotent notification fan-out (`announcement-publish:{id}`), and batched recipient insert with `ON CONFLICT DO NOTHING`. A failed publish in one tick is logged and other due rows continue; scheduled rows stay `scheduled` until a successful publish (transaction rollback on failure).
+
+## Attachments (Phase C / D)
+
+| Step | School | Platform |
+| --- | --- | --- |
+| Intent | `POST …/attachments/intent` | same |
+| Complete upload | `POST …/attachments/uploads/:uploadId/complete` | same |
+| Attach | `POST …/attachments` | same |
+| Remove | `DELETE …/attachments/:attachmentId` | same |
+
 ## Tests
 
 ```bash
@@ -107,10 +118,10 @@ bun --cwd server test src/features/realtime/notifications.test.ts
 bun --cwd server test src/features/realtime/realtime.test.ts
 ```
 
-### Results (local run)
+### Results (closure audit)
 
-- `announcements.test.ts`: **7 pass**, 0 fail
-- Regression suites: run with commands above after migrate
+- `announcements.test.ts`: **10 pass**, 0 fail (includes concurrent publish, scheduler idempotency)
+- `notifications.test.ts` + `realtime.test.ts`: run with commands above after migrate
 
 ## Limitations
 

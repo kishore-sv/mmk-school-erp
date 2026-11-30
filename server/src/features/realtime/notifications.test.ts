@@ -17,7 +17,7 @@ import {
   renderNotificationContent,
 } from "./notifications/notification-registry"
 import { assertTemplateVariables } from "./notifications/notification-templates"
-import { resolveNotificationActionKey } from "./notifications/notification-routes"
+import { resolveNotificationActionKey, resolveNotificationDestination } from "./notifications/notification-routes"
 import * as notificationService from "./notifications.service"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
 import { toNotificationDto } from "./notifications/notification-dto"
@@ -76,6 +76,38 @@ test("template validation requires variables", () => {
 test("route registry rejects URL action keys", () => {
   expect(resolveNotificationActionKey("https://evil.example")).toBeNull()
   expect(resolveNotificationActionKey("announcements.detail")?.routeKey).toBe("announcements.detail")
+})
+
+test("announcement destinations are role-aware on portal", () => {
+  const id = randomUUID()
+  expect(
+    resolveNotificationDestination({
+      actionKey: "announcements.detail",
+      recipientKind: "portal_teacher",
+      actionParams: { announcementId: id },
+    }),
+  ).toBe(`/teacher/announcements?announcementId=${id}`)
+  expect(
+    resolveNotificationDestination({
+      actionKey: "announcements.detail",
+      recipientKind: "portal_student",
+      actionParams: { announcementId: id },
+    }),
+  ).toBe(`/student/announcements?announcementId=${id}`)
+  expect(
+    resolveNotificationDestination({
+      actionKey: "announcements.detail",
+      recipientKind: "portal_parent",
+      actionParams: { announcementId: id },
+    }),
+  ).toBe(`/parent/announcements?announcementId=${id}`)
+  expect(
+    resolveNotificationDestination({
+      actionKey: "announcements.detail",
+      recipientKind: "school_admin",
+      actionParams: { announcementId: id },
+    }),
+  ).toBe(`/notifications-communication/platform-announcements?announcementId=${id}`)
 })
 
 test("creates notification with recipients, outbox and delivery rows", async () => {

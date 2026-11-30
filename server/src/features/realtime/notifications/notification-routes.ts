@@ -66,7 +66,7 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
     destinations: {
       platform_admin: "/sections/announcements",
       school_admin: "/notifications-communication/platform-announcements",
-      portal: "/parent/announcements",
+      portal: "/teacher/announcements",
       mobile: "/announcements",
     },
     fallback: {
@@ -98,5 +98,69 @@ export function assertActionParams(
   })
   if (missing.length > 0) {
     throw new Error(`Missing action parameters for ${definition.actionKey}: ${missing.join(", ")}`)
+  }
+}
+
+const PORTAL_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientKind, string>>>> = {
+  "announcements.detail": {
+    portal_teacher: "/teacher/announcements",
+    portal_student: "/student/announcements",
+    portal_parent: "/parent/announcements",
+  },
+}
+
+function notificationAppForRecipientKind(kind: RecipientKind): NotificationApp {
+  if (kind === "platform_admin") {
+    return "platform_admin"
+  }
+  if (kind === "school_admin") {
+    return "school_admin"
+  }
+  if (kind === "portal_teacher" || kind === "portal_student" || kind === "portal_parent") {
+    return "portal"
+  }
+  return "mobile"
+}
+
+function appendRequiredQueryParams(path: string, definition: NotificationRouteDefinition, params: Record<string, unknown>) {
+  const query = new URLSearchParams()
+  for (const key of definition.requiredParams) {
+    const value = params[key]
+    if (typeof value === "string" && value.trim()) {
+      query.set(key, value.trim())
+    }
+  }
+  const suffix = query.toString()
+  return suffix ? `${path}?${suffix}` : path
+}
+
+/**
+ * Resolves an in-app navigation path for a notification action using the central registry.
+ * Portal paths are chosen from the authenticated recipient kind (teacher/student/parent).
+ */
+export function resolveNotificationDestination(input: {
+  actionKey: string | null | undefined
+  recipientKind: RecipientKind
+  actionParams?: Record<string, unknown> | null
+}): string | null {
+  const definition = resolveNotificationActionKey(input.actionKey)
+  if (!definition) {
+    return null
+  }
+  const app = notificationAppForRecipientKind(input.recipientKind)
+  const params = input.actionParams ?? {}
+  let path =
+    (app === "portal" ? PORTAL_KIND_DESTINATIONS[definition.routeKey]?.[input.recipientKind] : undefined) ??
+    definition.destinations[app] ??
+    definition.fallback[app] ??
+    null
+  if (!path) {
+    return null
+  }
+  try {
+    assertActionParams(definition, params)
+    return appendRequiredQueryParams(path, definition, params)
+  } catch {
+    return appendRequiredQueryParams(path, definition, {})
   }
 }

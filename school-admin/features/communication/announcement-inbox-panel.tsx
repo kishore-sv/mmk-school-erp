@@ -65,9 +65,11 @@ function AnnouncementBody({ text }: { text: string }) {
 export function AnnouncementInboxPanel({
   scopeFilter,
   initialInboxId,
+  initialAnnouncementId,
 }: {
   scopeFilter?: "platform" | "school"
   initialInboxId?: string | null
+  initialAnnouncementId?: string | null
 }) {
   const [items, setItems] = useState<AnnouncementInboxDto[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
@@ -134,7 +136,7 @@ export function AnnouncementInboxPanel({
     })
   }, [items, query, scopeFilter, unreadOnly])
 
-  const openItem = async (inboxId: string) => {
+  const openItem = useCallback(async (inboxId: string) => {
     setSelectedId(inboxId)
     setMobileDetail(true)
     try {
@@ -151,7 +153,17 @@ export function AnnouncementInboxPanel({
     } catch (e) {
       notifyApiFailure(e, "Announcement could not be opened")
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    if (!initialAnnouncementId || items.length === 0) {
+      return
+    }
+    const match = items.find((item) => item.announcementId === initialAnnouncementId)
+    if (match) {
+      void openItem(match.id)
+    }
+  }, [initialAnnouncementId, items, openItem])
 
   const download = async (attachmentId: string) => {
     if (!selected) {

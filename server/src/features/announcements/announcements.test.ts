@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { randomUUID } from "node:crypto"
 import { eq, sql } from "drizzle-orm"
 
 import { getDb, resetDbForTests } from "../../db"
@@ -13,7 +14,9 @@ import {
 } from "../../db/schema"
 import { createPlatformDraft, createSchoolDraft } from "./announcement-management.service"
 import { inboxUnreadCount, listInbox, markInboxRead } from "./announcement-inbox.service"
-import { publishAnnouncement } from "./announcement-publish.service"
+import { presignedDownloadForRecipient } from "./announcement-attachments.service"
+import { processDueScheduledAnnouncements, publishAnnouncement } from "./announcement-publish.service"
+import { scheduleSchoolAnnouncement } from "./announcement-management.service"
 import { countAnnouncementRecipients, resolveAnnouncementRecipients } from "./announcement-targeting.service"
 
 beforeAll(async () => {
@@ -254,6 +257,73 @@ test("portal audiences resolve without client-supplied ids", async () => {
   expect(teacherRecipients.recipients.length).toBe(Number(teachers?.count ?? 0))
   expect(parentRecipients.recipients.length).toBe(Number(parents?.count ?? 0))
   expect(studentRecipients.recipients.length).toBe(Number(students?.count ?? 0))
+})
+
+test("concurrent publish does not duplicate recipients or notifications", async () => {
+  const school = await firstSchool()
+  const db = getDb()
+  const [admin] = await db
+    .select()
+    .from(schoolAdminAccounts)
+    .where(eq(schoolAdminAccounts.schoolId, school.id))
+    .limit(1)
+  const draft = await createSchoolDraft(
+    school.id,
+    school.tenantId,
+    admin!.id,
+    { title: "Concurrent", body: "Body", targeting: { audiences: ["school_admin"] } },
+    {},
+  )
+  const actor = {
+    scope: "school" as const,
+    schoolId: school.id,
+    tenantId: school.tenantId,
+    adminId: admin!.id,
+  }
+  const results = await Promise.all([publishAnnouncement(draft.id, actor, {}), publishAnnouncement(draft.id, actor, {})])
+  const freshPublishCount = results.filter((r) => !r.idempotent).length
+  expect(freshPublishCount).toBe(1)
+  const recipients = await db
+    .select()
+    .from(announcementRecipients)
+    .where(eq(announcementRecipients.announcementId, draft.id))
+  const unique = new Set(recipients.map((r) => `${r.recipientKind}:${r.recipientId}`))
+  expect(unique.size).toBe(recipients.length)
+  const notif = await db.select().from(notifications).where(eq(notifications.sourceEntityId, draft.id))
+  expect(notif.length).toBe(1)
+})
+
+test("scheduler publishes due scheduled announcements once", async () => {
+  const school = await firstSchool()
+  const db = getDb()
+  const [admin] = await db
+    .select()
+    .from(schoolAdminAccounts)
+    .where(eq(schoolAdminAccounts.schoolId, school.id))
+    .limit(1)
+  const draft = await createSchoolDraft(
+    school.id,
+    school.tenantId,
+    admin!.id,
+    { title: "Scheduled", body: "Due", targeting: { audiences: ["school_admin"] } },
+    {},
+  )
+  const dueAt = new Date(Date.now() + 60_000)
+  await scheduleSchoolAnnouncement(school.id, draft.id, admin!.id, dueAt, {})
+  await db
+    .update(announcements)
+    .set({ scheduledPublishAt: new Date(Date.now() - 60_000) })
+    .where(eq(announcements.id, draft.id))
+  const first = await processDueScheduledAnnouncements()
+  expect(first).toBeGreaterThanOrEqual(1)
+  const second = await processDueScheduledAnnouncements()
+  expect(second).toBe(0)
+})
+
+test("attachment download rejects unknown attachment", async () => {
+  await expect(
+    presignedDownloadForRecipient(randomUUID(), "portal_student", randomUUID(), randomUUID()),
+  ).rejects.toMatchObject({ code: "NOT_FOUND" })
 })
 
 test("archived announcements excluded from inbox", async () => {
