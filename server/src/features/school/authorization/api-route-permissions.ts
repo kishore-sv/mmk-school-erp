@@ -113,6 +113,8 @@ const PREFIX_RULES: PrefixRule[] = [
       method === "GET" || method === "HEAD" ? undefined : "fee.collections.manage_payment_providers",
   },
   { prefix: "/fees", resource: "fee.structures" },
+  { prefix: "/transport/routes", resource: "transport.routes" },
+  { prefix: "/transport/vehicles", resource: "transport.vehicles" },
   { prefix: "/audit-events", resource: "settings.audit" },
 ].sort((a, b) => b.prefix.length - a.prefix.length)
 

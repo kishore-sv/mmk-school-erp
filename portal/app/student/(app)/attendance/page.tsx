@@ -1,10 +1,11 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalStudentAttendanceView } from "@/features/attendance/portal-student-attendance-view"
 
 export default function Page() {
   return (
-    <PortalPageIntro
+    <PortalStudentAttendanceView
+      role="student"
       title="Attendance"
-      description="Your attendance record. This page is a placeholder until the feature ships."
+      description="Your submitted attendance for the active academic year."
     />
   )
 }

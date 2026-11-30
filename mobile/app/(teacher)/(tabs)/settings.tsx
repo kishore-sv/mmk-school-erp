@@ -15,6 +15,7 @@ export default function TeacherSettings() {
             { title: "Diary & homework", href: "/(teacher)/diary-homework" },
             { title: "Marks & progress", href: "/(teacher)/marks" },
             { title: "Communication", href: "/(teacher)/communication" },
+            { title: "Transport routes", href: "/(teacher)/transport-routes" },
           ]}
         />
       </ScrollView>

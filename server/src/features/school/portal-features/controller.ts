@@ -3,7 +3,25 @@ import type { RequestHandler } from "express"
 import { ApiError } from "../../platform/errors"
 import * as service from "./service"
 import type { PortalFeaturesUser } from "./service"
-import { portalCalendarMonthSchema, portalTimetableWeekSchema } from "./schemas"
+import { saveStudentRegisterSchema } from "../attendance/attendance.schemas"
+import * as portalAttendance from "./attendance.service"
+import {
+  portalAttendanceMonthSchema,
+  portalCalendarMonthSchema,
+  portalClassTeacherRegisterQuerySchema,
+  portalClassTeacherSubmitSchema,
+  portalTransportRoutesListSchema,
+  portalTimetableWeekSchema,
+} from "./schemas"
+import * as portalTransport from "../transport/portal-transport.service"
+
+function meta(req: Parameters<RequestHandler>[0]) {
+  return {
+    ipAddress: req.ip ?? null,
+    userAgent: req.header("user-agent")?.slice(0, 512) ?? null,
+    correlationId: req.requestId,
+  }
+}
 
 function sessionSlice(req: Parameters<RequestHandler>[0]) {
   return { selectedStudentId: req.portalSession?.selectedStudentId ?? null }
@@ -63,6 +81,131 @@ export const profile: RequestHandler = async (req, res, next) => {
       throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
     }
     res.status(200).json({ profile: await service.portalProfile(req.school, portalActor(req), sessionSlice(req)) })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const attendanceMonth: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const query = portalAttendanceMonthSchema.parse(req.query)
+    res.status(200).json(
+      await portalAttendance.portalStudentAttendanceMonth(
+        req.school,
+        portalActor(req),
+        sessionSlice(req),
+        query.year,
+        query.month,
+      ),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const classTeacherSections: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can mark class attendance.")
+    }
+    res.status(200).json(await portalAttendance.portalClassTeacherSections(req.school, req.portalUser.entityId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const classTeacherRegister: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can mark class attendance.")
+    }
+    const query = portalClassTeacherRegisterQuerySchema.parse(req.query)
+    res.status(200).json(
+      await portalAttendance.portalClassTeacherRegister(req.school, req.portalUser.entityId, query.sectionId, query.date),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const classTeacherSaveRegister: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can mark class attendance.")
+    }
+    const body = saveStudentRegisterSchema.parse(req.body)
+    res.status(200).json(
+      await portalAttendance.portalClassTeacherSave(req.school, req.portalUser.entityId, body, meta(req)),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const transportRoutes: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["teacher", "student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to transport routes.")
+    }
+    const query = portalTransportRoutesListSchema.parse(req.query)
+    res.status(200).json(await portalTransport.listPortalTransportRoutes(req.school, query))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const transportRoute: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["teacher", "student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to transport routes.")
+    }
+    const routeId = [req.params.routeId].flat()[0]
+    if (!routeId) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The route id is required.")
+    }
+    res.status(200).json(await portalTransport.getPortalTransportRoute(req.school, routeId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const classTeacherSubmitRegister: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can mark class attendance.")
+    }
+    const body = portalClassTeacherSubmitSchema.parse(req.body)
+    res.status(200).json(
+      await portalAttendance.portalClassTeacherSubmit(
+        req.school,
+        req.portalUser.entityId,
+        body.academicYearId,
+        body.sectionId,
+        body.date,
+        meta(req),
+      ),
+    )
   } catch (error) {
     next(error)
   }

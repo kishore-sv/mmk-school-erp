@@ -18,6 +18,7 @@ export default function ParentSettings() {
             { title: "Leave", href: "/(parent)/leave" },
             { title: "Communication", href: "/(parent)/communication" },
             { title: "Notifications", href: "/(parent)/notifications" },
+            { title: "Transport routes", href: "/(parent)/transport-routes" },
           ]}
         />
       </ScrollView>

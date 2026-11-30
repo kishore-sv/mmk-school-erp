@@ -16,6 +16,7 @@ export default function StudentSettings() {
             { title: "Diary & homework", href: "/(student)/diary-homework" },
             { title: "Calendar", href: "/(student)/calendar" },
             { title: "Notifications", href: "/(student)/notifications" },
+            { title: "Transport routes", href: "/(student)/transport-routes" },
           ]}
         />
       </ScrollView>

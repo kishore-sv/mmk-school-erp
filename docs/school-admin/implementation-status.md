@@ -13,6 +13,7 @@ Completed in this milestone:
 - **School setup** (profile, academic years, shifts, working days, calendar) and **Academic management** (classes/sections, subjects, grading).
 - **Dashboard** home with setup checklist, structure counts, and module shortcuts.
 - **Timetable management** (periods, bell schedule, rooms, section/teacher weekly grid, moves, suspension, calendar holidays). See `docs/timetable-management/`.
+- **Transport management** (vehicles, routes, morning/afternoon schedules, ordered stops). See `docs/transport-management/README.md`.
 - Other ERP section pages remain placeholder shells until their APIs exist.
 - Server tests: 22 passed when `bun test --max-concurrency 1` was run from `server/` on 21 November 2026. That count includes the existing Platform Admin tests.
 

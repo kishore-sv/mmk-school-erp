@@ -9,6 +9,7 @@ import {
   requireMobileSchoolFromHeader,
 } from "./middleware"
 import { requirePortalPasswordChanged } from "../school/portal-auth/middleware"
+import * as portalFeaturesController from "../school/portal-features/controller"
 
 export const mobileRouter = Router()
 
@@ -42,3 +43,9 @@ portalAuth.post(
 )
 
 mobileRouter.use("/portal/auth", portalAuth)
+
+const portalFeatures = Router()
+portalFeatures.use(requireMobileSchoolFromHeader, requireSchoolAvailable(), requireMobilePortalUser, requirePortalPasswordChanged)
+portalFeatures.get("/transport/routes", portalFeaturesController.transportRoutes)
+portalFeatures.get("/transport/routes/:routeId", portalFeaturesController.transportRoute)
+mobileRouter.use("/portal", portalFeatures)

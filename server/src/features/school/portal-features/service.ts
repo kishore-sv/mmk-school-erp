@@ -46,11 +46,12 @@ async function activeYearOrThrow(schoolId: string) {
   return year
 }
 
-async function studentPlacement(schoolId: string, studentId: string) {
+export async function studentPlacement(schoolId: string, studentId: string) {
   const year = await activeYearOrThrow(schoolId)
   const db = getDb()
   const [row] = await db
     .select({
+      enrollmentId: studentEnrollments.id,
       studentId: students.id,
       displayName: students.displayName,
       studentNumber: students.studentNumber,
@@ -82,6 +83,7 @@ async function studentPlacement(schoolId: string, studentId: string) {
   }
   return {
     academicYear: { id: year.id, name: year.name },
+    enrollmentId: row.enrollmentId,
     studentId: row.studentId,
     displayName: row.displayName,
     studentNumber: row.studentNumber,
@@ -97,7 +99,7 @@ async function studentPlacement(schoolId: string, studentId: string) {
   }
 }
 
-function contextStudentId(user: PortalFeaturesUser, session: PortalSessionSlice): string {
+export function contextStudentId(user: PortalFeaturesUser, session: PortalSessionSlice): string {
   if (user.role === "student") {
     return user.entityId
   }

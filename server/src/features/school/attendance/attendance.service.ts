@@ -55,7 +55,7 @@ async function assertSection(schoolId: string, academicYearId: string, sectionId
 
 async function getOrCreateSession(
   school: ResolvedSchool,
-  actorId: string,
+  actorId: string | null,
   input: {
     academicYearId: string
     date: string
@@ -87,7 +87,7 @@ async function getOrCreateSession(
       sessionKind: input.sessionKind,
       sectionId: input.sessionKind === "student_section" ? input.sectionId : null,
       attendanceDate: input.date,
-      createdByAdminId: actorId,
+      createdByAdminId: actorId ?? undefined,
     })
     .returning()
   if (!created) {
@@ -110,7 +110,7 @@ export async function getDayContext(school: ResolvedSchool, academicYearId: stri
 
 export async function getStudentRegister(
   school: ResolvedSchool,
-  actorId: string,
+  actorId: string | null,
   academicYearId: string,
   sectionId: string,
   date: string,
@@ -214,7 +214,7 @@ export async function getStudentRegister(
 
 export async function saveStudentRegister(
   school: ResolvedSchool,
-  actorId: string,
+  actorId: string | null,
   body: SaveStudentRegister,
   meta: Meta,
 ) {
@@ -273,7 +273,7 @@ export async function saveStudentRegister(
           studentEnrollmentId: record.enrollmentId,
           status: record.status,
           note: record.note?.trim() || null,
-          markedByAdminId: actorId,
+          markedByAdminId: actorId ?? undefined,
           markedAt: now,
         })
         .onConflictDoUpdate({
@@ -281,7 +281,7 @@ export async function saveStudentRegister(
           set: {
             status: record.status,
             note: record.note?.trim() || null,
-            markedByAdminId: actorId,
+            markedByAdminId: actorId ?? undefined,
             markedAt: now,
             updatedAt: now,
           },
@@ -306,7 +306,7 @@ export async function saveStudentRegister(
 
 export async function submitStudentRegister(
   school: ResolvedSchool,
-  actorId: string,
+  actorId: string | null,
   academicYearId: string,
   sectionId: string,
   date: string,
@@ -337,7 +337,7 @@ export async function submitStudentRegister(
     .update(attendanceSessions)
     .set({
       status: "submitted",
-      submittedByAdminId: actorId,
+      submittedByAdminId: actorId ?? undefined,
       submittedAt: now,
       updatedAt: now,
     })

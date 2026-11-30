@@ -1,11 +1,19 @@
 import { Stack } from "expo-router"
 
 import { RoleGuard } from "../../components/navigation/role-guard"
+import { stackFade } from "../../lib/stack-screen-options"
 
 export default function StudentLayout() {
   return (
     <RoleGuard role="student">
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile" options={stackFade} />
+        <Stack.Screen name="diary-homework" options={stackFade} />
+        <Stack.Screen name="calendar" options={stackFade} />
+        <Stack.Screen name="notifications" options={stackFade} />
+        <Stack.Screen name="transport-routes/index" options={stackFade} />
+      </Stack>
     </RoleGuard>
   )
 }

@@ -28,6 +28,7 @@ import * as timetable from "./timetable/timetable.controller"
 import * as attendance from "./attendance/attendance.controller"
 import * as examination from "./examination/examination.controller"
 import * as fees from "./fees/fee.controller"
+import * as transport from "./transport/transport.controller"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
 
@@ -485,6 +486,19 @@ protectedRouter.post("/fees/payment-providers/paytm", ...feesWrite, fees.savePay
 protectedRouter.patch("/fees/payment-providers/:provider", ...feesWrite, fees.activatePaymentProvider)
 protectedRouter.post("/fees/payment-providers/:provider/verify", ...feesWrite, fees.verifyPaymentProvider)
 protectedRouter.post("/fees/payments/online", ...feesWrite, fees.createOnlinePayment)
+
+const transportWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
+protectedRouter.get("/transport/vehicles", transport.listVehicles)
+protectedRouter.get("/transport/vehicles/:id", transport.getVehicle)
+protectedRouter.post("/transport/vehicles", ...transportWrite, transport.createVehicle)
+protectedRouter.patch("/transport/vehicles/:id", ...transportWrite, transport.updateVehicle)
+protectedRouter.post("/transport/vehicles/:id/archive", ...transportWrite, transport.archiveVehicle)
+protectedRouter.get("/transport/routes/suggest-code", transport.suggestRouteCode)
+protectedRouter.get("/transport/routes", transport.listRoutes)
+protectedRouter.get("/transport/routes/:id", transport.getRoute)
+protectedRouter.post("/transport/routes", ...transportWrite, transport.createRoute)
+protectedRouter.patch("/transport/routes/:id", ...transportWrite, transport.updateRoute)
+protectedRouter.post("/transport/routes/:id/archive", ...transportWrite, transport.archiveRoute)
 
 schoolRouter.post(
   "/fees/webhooks/paytm/callback",

@@ -1,10 +1,11 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalStudentAttendanceView } from "@/features/attendance/portal-student-attendance-view"
 
 export default function Page() {
   return (
-    <PortalPageIntro
+    <PortalStudentAttendanceView
+      role="parent"
       title="Attendance"
-      description="Attendance for the selected child. This page is a placeholder until the feature ships."
+      description="Monthly attendance for the child you are viewing."
     />
   )
 }

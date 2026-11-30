@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react"
 import { Pressable, Text, View } from "react-native"
-import { Image } from "expo-image"
 import { Ionicons } from "@expo/vector-icons"
 import {
   BottomSheetBackdrop,
@@ -18,37 +17,7 @@ import {
 
 import type { LinkedChild } from "../../types/portal"
 import { useAuth } from "../../hooks/use-auth"
-import { resolveAssetUrl } from "../../utils/resolve-asset-url"
-
-function ChildAvatar({
-  photoUrl,
-  name,
-  size = 40,
-}: {
-  photoUrl: string | null | undefined
-  name: string
-  size?: number
-}) {
-  const uri = resolveAssetUrl(photoUrl ?? null)
-  const dimension = { width: size, height: size, borderRadius: size / 2 }
-
-  if (uri) {
-    return (
-      <Image
-        source={{ uri }}
-        style={dimension}
-        contentFit="cover"
-        accessibilityLabel={`${name} photo`}
-      />
-    )
-  }
-
-  return (
-    <View style={dimension} className="items-center justify-center bg-muted">
-      <Ionicons name="person-outline" size={Math.round(size * 0.45)} color="#737373" />
-    </View>
-  )
-}
+import { PhotoAvatar } from "../ui/photo-avatar"
 
 type ChildSwitcherContextValue = {
   present: () => void
@@ -129,7 +98,7 @@ export function ChildSwitcherProvider({ children }: { children: ReactNode }) {
                   style={active ? { borderColor: "#1447e6", borderWidth: 1.5 } : undefined}
                 >
                   <View className="mr-3">
-                    <ChildAvatar photoUrl={child.photoUrl} name={child.displayName} />
+                    <PhotoAvatar photoUrl={child.photoUrl} name={child.displayName} />
                   </View>
 
                   <View className="flex-1">
@@ -170,7 +139,7 @@ export function ChildSwitcherChip() {
       onPress={ctx.present}
       className="max-w-[148px] flex-row items-center gap-1 rounded-full border border-border bg-muted py-0.5 pl-0.5 pr-2"
     >
-      <ChildAvatar photoUrl={selected.photoUrl} name={name} size={28}  />
+      <PhotoAvatar photoUrl={selected.photoUrl} name={name} size={28} />
       <Text className="min-w-0 ml-1 flex-1 text-xs font-semibold text-foreground" numberOfLines={1}>
         {firstName}
       </Text>

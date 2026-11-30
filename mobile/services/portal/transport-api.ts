@@ -1,0 +1,69 @@
+import { mobileApi } from "../api/client"
+
+export type TransportRouteListItem = {
+  id: string
+  routeCode: string
+  routeName: string
+  driverName: string | null
+  vehicleRegistration: string | null
+  vehicleType: string | null
+  stopCount: number
+  scheduleSummary: string
+}
+
+export type TransportRouteDetail = {
+  id: string
+  routeCode: string
+  routeName: string
+  description: string | null
+  driverName: string | null
+  driverMobile: string | null
+  vehicle: {
+    registrationNumber: string
+    vehicleName: string | null
+    vehicleType: string
+    seatingCapacity: number
+  } | null
+  schedules: {
+    scheduleType: "morning_pickup" | "afternoon_drop"
+    stops: {
+      sequence: number
+      stopName: string
+      arrivalTime: string
+      arrivalTimeDisplay: string
+      landmark: string | null
+    }[]
+  }[]
+  scheduleSummary: string
+  stopCount: number
+}
+
+type PaginationMeta = {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export async function fetchTransportRoutes(
+  schoolCode: string,
+  accessToken: string,
+  query: { page?: number; q?: string; scheduleType?: string },
+) {
+  const params = new URLSearchParams()
+  params.set("page", String(query.page ?? 1))
+  params.set("pageSize", "20")
+  if (query.q) params.set("q", query.q)
+  if (query.scheduleType) params.set("scheduleType", query.scheduleType)
+  return mobileApi<{ routes: TransportRouteListItem[]; pagination: PaginationMeta }>(
+    `/v1/mobile/portal/transport/routes?${params.toString()}`,
+    { schoolCode, accessToken },
+  )
+}
+
+export async function fetchTransportRoute(schoolCode: string, accessToken: string, routeId: string) {
+  return mobileApi<{ route: TransportRouteDetail }>(`/v1/mobile/portal/transport/routes/${routeId}`, {
+    schoolCode,
+    accessToken,
+  })
+}

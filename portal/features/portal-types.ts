@@ -122,3 +122,41 @@ export type PortalProfilePayload =
         academicYearName: string
       }
     }
+
+export type PortalTransportRouteListItem = {
+  id: string
+  routeCode: string
+  routeName: string
+  driverName: string | null
+  vehicleRegistration: string | null
+  vehicleType: string | null
+  stopCount: number
+  scheduleSummary: string
+}
+
+export type PortalTransportRouteDetail = {
+  id: string
+  routeCode: string
+  routeName: string
+  description: string | null
+  driverName: string | null
+  driverMobile: string | null
+  vehicle: {
+    registrationNumber: string
+    vehicleName: string | null
+    vehicleType: string
+    seatingCapacity: number
+  } | null
+  schedules: {
+    scheduleType: "morning_pickup" | "afternoon_drop"
+    stops: {
+      sequence: number
+      stopName: string
+      arrivalTime: string
+      arrivalTimeDisplay: string
+      landmark: string | null
+    }[]
+  }[]
+  scheduleSummary: string
+  stopCount: number
+}

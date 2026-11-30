@@ -1,8 +1,10 @@
 import { ScrollView, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { DashboardProfileCard } from "../dashboard/dashboard-profile-card"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
+import { useAuth } from "../../hooks/use-auth"
 
 type PortalFeatureScreenProps = {
   title: string
@@ -26,16 +28,10 @@ export function PortalFeatureScreen({ title, description, showBack }: PortalFeat
   )
 }
 
-export function DashboardScreen({
-  title,
-  schoolName,
-  subtitle,
-}: {
-  title: string
-  schoolName: string
-  subtitle: string
-}) {
+export function DashboardScreen({ title }: { title: string }) {
   const insets = useSafeAreaInsets()
+  const { user } = useAuth()
+
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader title={title} />
@@ -43,13 +39,10 @@ export function DashboardScreen({
         className="flex-1 px-4"
         contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
-        <View className="rounded-2xl border border-border bg-background p-4">
-          <Text className="text-sm text-muted-foreground">{schoolName}</Text>
-          <Text className="mt-1 text-xl font-semibold text-foreground">{subtitle}</Text>
-          <Text className="mt-3 text-base text-muted-foreground">
-            This dashboard mirrors the web Portal home. Detailed data will load from the same APIs as each web page ships.
-          </Text>
-        </View>
+        {user ? <DashboardProfileCard user={user} /> : null}
+        <Text className="text-base text-muted-foreground">
+          This dashboard mirrors the web Portal home. Detailed data will load from the same APIs as each web page ships.
+        </Text>
         <ScreenState
           illustration={require("../../assets/illustrations/no-content.png")}
           title="No activity yet"

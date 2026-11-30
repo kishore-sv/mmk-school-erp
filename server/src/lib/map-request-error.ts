@@ -95,6 +95,12 @@ function mapUniqueViolation(combined: string, constraint?: string): ApiError {
   if (needle.includes("school_departments") || needle.includes("department")) {
     return new ApiError(409, "DUPLICATE", "A department with this name or code already exists.")
   }
+  if (needle.includes("transport_vehicles_school_registration")) {
+    return new ApiError(409, "REGISTRATION_TAKEN", "This registration number is already in use.")
+  }
+  if (needle.includes("transport_routes_school_code")) {
+    return new ApiError(409, "CODE_TAKEN", "This route code is already in use.")
+  }
   if (needle.includes("duplicate key") || needle.includes("unique")) {
     return new ApiError(409, "DUPLICATE", "A record with these details already exists.")
   }

@@ -223,10 +223,10 @@ export const navigation: NavSection[] = [
     title: "Transport Management",
     href: "/transport-management",
     icon: IconBus,
-    description: "Vehicles, drivers, routes, stops, and student transport allocation.",
+    description: "Register vehicles, plan routes, and configure morning and afternoon stop schedules.",
     items: [
-      { title: "Routes", href: "/transport-management/routes", description: "Routes and stops will be managed here." },
-      { title: "Vehicles", href: "/transport-management/vehicles", description: "Vehicles and drivers will be managed here." },
+      { title: "Routes", href: "/transport-management/routes", description: "Create routes, assign vehicles and drivers, and manage ordered stops with arrival times." },
+      { title: "Vehicles", href: "/transport-management/vehicles", description: "Register buses and vans, track capacity, and see route assignments." },
     ],
   },
   {
