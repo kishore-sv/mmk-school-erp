@@ -203,6 +203,27 @@ export async function listMarksProgress(school: ResolvedSchool, examinationId: s
   }
 }
 
+export async function assertEvaluatorAccess(school: ResolvedSchool, submissionId: string, staffId: string) {
+  const context = await getSubmissionContext(school, submissionId)
+  if (context.assignment.evaluatorStaffId !== staffId) {
+    throw new ApiError(403, "FORBIDDEN", "You are not the evaluator for this subject.")
+  }
+  return context
+}
+
+function assertMarksEntryWindowOpen(examination: typeof examinations.$inferSelect) {
+  if (examination.status !== "marks_entry_open") {
+    throw new ApiError(409, "MARKS_CLOSED", "Marks entry is not open for this examination.")
+  }
+  const now = new Date()
+  if (examination.marksEntryOpensAt && now < examination.marksEntryOpensAt) {
+    throw new ApiError(409, "MARKS_WINDOW", "The marks entry window has not opened yet.")
+  }
+  if (examination.marksEntryClosesAt && now > examination.marksEntryClosesAt) {
+    throw new ApiError(409, "MARKS_WINDOW", "The marks entry window has closed.")
+  }
+}
+
 async function getSubmissionContext(school: ResolvedSchool, submissionId: string) {
   const db = getDb()
   const [row] = await db
@@ -419,6 +440,130 @@ export async function submitMarks(
       entityType: "examination_marks_submission",
       entityId: submissionId,
       afterData: { revisionNumber: nextRevision },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      correlationId: meta.correlationId,
+    })
+  })
+  return getMarksSubmissionDetail(school, submissionId)
+}
+
+export async function saveMarksDraftForStaff(
+  school: ResolvedSchool,
+  staffId: string,
+  submissionId: string,
+  body: MarksDraftSave,
+  meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
+) {
+  const context = await assertEvaluatorAccess(school, submissionId, staffId)
+  assertMarksEntryWindowOpen(context.examination)
+  if (["submitted", "approved", "locked"].includes(context.submission.status)) {
+    throw new ApiError(409, "LOCKED", "Submitted marks cannot be edited until the school returns them for correction.")
+  }
+  const detail = await getMarksSubmissionDetail(school, submissionId)
+  const eligible = new Set(detail.students.map((student) => student.enrollmentId))
+  for (const line of body.results) {
+    validateMarksLine(line, context.config.maxMarks, eligible)
+  }
+  const db = getDb()
+  await db.transaction(async (tx) => {
+    for (const line of body.results) {
+      await tx
+        .insert(examinationStudentSubjectResults)
+        .values({
+          schoolId: school.id,
+          examinationId: context.examination.id,
+          subjectId: context.assignment.subjectId,
+          studentEnrollmentId: line.studentEnrollmentId,
+          submissionId,
+          status: line.status,
+          marksObtained:
+            line.status === "present" && line.marksObtained != null ? String(line.marksObtained) : null,
+          componentMarks: line.componentMarks ?? null,
+        })
+        .onConflictDoUpdate({
+          target: [
+            examinationStudentSubjectResults.examinationId,
+            examinationStudentSubjectResults.subjectId,
+            examinationStudentSubjectResults.studentEnrollmentId,
+          ],
+          set: {
+            status: line.status,
+            marksObtained:
+              line.status === "present" && line.marksObtained != null ? String(line.marksObtained) : null,
+            componentMarks: line.componentMarks ?? null,
+            updatedAt: new Date(),
+          },
+        })
+    }
+    await tx
+      .update(examinationMarksSubmissions)
+      .set({ status: "draft", updatedAt: new Date() })
+      .where(eq(examinationMarksSubmissions.id, submissionId))
+    await insertSchoolAudit(getDb(), {
+      schoolId: school.id,
+      actorAdminId: null,
+      action: "examination.marks_draft_saved",
+      entityType: "examination_marks_submission",
+      entityId: submissionId,
+      afterData: { lineCount: body.results.length, actorStaffId: staffId },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      correlationId: meta.correlationId,
+    })
+  })
+  return getMarksSubmissionDetail(school, submissionId)
+}
+
+export async function submitMarksForStaff(
+  school: ResolvedSchool,
+  staffId: string,
+  submissionId: string,
+  meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
+) {
+  const context = await assertEvaluatorAccess(school, submissionId, staffId)
+  assertMarksEntryWindowOpen(context.examination)
+  if (!["draft", "not_started", "correction_required"].includes(context.submission.status)) {
+    throw new ApiError(409, "INVALID_STATE", "Only draft marks can be submitted.")
+  }
+  const detail = await getMarksSubmissionDetail(school, submissionId)
+  if (detail.students.length === 0) {
+    throw new ApiError(400, "NO_STUDENTS", "No eligible students were found for this examination.")
+  }
+  for (const student of detail.students) {
+    if (student.status === "present" && student.marksObtained == null) {
+      throw new ApiError(400, "INCOMPLETE", "Every student must have marks or an absent/exempt status before submission.")
+    }
+  }
+  const db = getDb()
+  const snapshot = detail
+  await db.transaction(async (tx) => {
+    const nextRevision = context.submission.revisionNumber + 1
+    await tx.insert(examinationMarksSubmissionRevisions).values({
+      schoolId: school.id,
+      submissionId,
+      revisionNumber: nextRevision,
+      snapshot,
+      createdByStaffId: staffId,
+    })
+    await tx
+      .update(examinationMarksSubmissions)
+      .set({
+        status: "submitted",
+        submittedByStaffId: staffId,
+        submittedByAdminId: null,
+        submittedAt: new Date(),
+        revisionNumber: nextRevision,
+        updatedAt: new Date(),
+      })
+      .where(eq(examinationMarksSubmissions.id, submissionId))
+    await insertSchoolAudit(getDb(), {
+      schoolId: school.id,
+      actorAdminId: null,
+      action: "examination.marks_submitted",
+      entityType: "examination_marks_submission",
+      entityId: submissionId,
+      afterData: { revisionNumber: nextRevision, actorStaffId: staffId },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
       correlationId: meta.correlationId,

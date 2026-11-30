@@ -27,7 +27,7 @@ function PortalHelpHeaderButton() {
     return null
   }
   return (
-    <Button variant="ghost" size="icon" className="ml-auto shrink-0" render={<Link href={href} />}>
+    <Button variant="ghost" size="icon" nativeButton={false} className="ml-auto shrink-0" render={<Link href={href} />}>
       <IconHeadset className="size-5" />
       <span className="sr-only">Help</span>
     </Button>

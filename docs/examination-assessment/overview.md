@@ -18,7 +18,9 @@ Grading rules come from **Academic Management → Grading** (pass percentage and
 
 ## Teacher portal boundary
 
-The `portal` app shell exists but does not yet authenticate teachers for marks entry. Backend endpoints under `/v1/school/examination/marks-submissions/*` implement draft save, submit, approve, return, and admin correction. When Teacher Portal auth ships, the same endpoints should be called with staff identity instead of school admin.
+Teachers enter marks through the portal at `/teacher/marks` (and the same APIs on mobile). Portal routes under `/v1/school/portal/marks/*` reuse the examination marks workflow: list assignments where the signed-in teacher is the evaluator, save draft, and submit for admin review.
+
+School admin continues to use `/v1/school/examination/marks-submissions/*` for review, approve, return, and admin correction.
 
 ## Student & parent portal
 
@@ -35,6 +37,5 @@ Publication records `publishedAt`, actor, and versioned `results_snapshot`. No e
 
 ## Deferred
 
-- Dedicated teacher-facing marks UI in Teacher Portal
 - PDF/print report card rendering (preview is on-screen only unless existing print styles are used)
 - Rank calculation (settings flag exists; ranking logic not enabled)

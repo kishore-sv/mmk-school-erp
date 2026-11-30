@@ -1,10 +1,5 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalTeacherMarksView } from "@/features/marks/portal-teacher-marks-view"
 
 export default function Page() {
-  return (
-    <PortalPageIntro
-      title="Marks & progress"
-      description="Marks entry and student progress. This page is a placeholder until the feature ships."
-    />
-  )
+  return <PortalTeacherMarksView />
 }

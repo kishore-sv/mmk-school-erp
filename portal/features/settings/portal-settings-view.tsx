@@ -305,7 +305,7 @@ export function PortalSettingsView({
             </CardHeader>
             <CardContent>
               {notificationsHref ? (
-                <Button variant="outline" className="gap-2" render={<Link href={notificationsHref} />}>
+                <Button variant="outline" nativeButton={false} className="gap-2" render={<Link href={notificationsHref} />}>
                   <IconBell className="size-4" />
                   Open notifications
                 </Button>
@@ -324,7 +324,7 @@ export function PortalSettingsView({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="gap-2" render={<Link href="/parent/notifications" />}>
+            <Button variant="outline" nativeButton={false} className="gap-2" render={<Link href="/parent/notifications" />}>
               <IconBell className="size-4" />
               Open notifications
             </Button>

@@ -46,13 +46,8 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   const text = copy[role]
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Communication</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{text.subtitle}</p>
-      </div>
-
-      <Card className="flex min-h-[32rem] flex-col overflow-hidden py-0">
+    <div className="flex flex-col">
+      <Card className="flex size-full flex-col overflow-hidden py-0">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <aside className="flex w-full shrink-0 flex-col border-b lg:w-72 lg:border-b-0 lg:border-e">
             <CardHeader className="border-b py-4">

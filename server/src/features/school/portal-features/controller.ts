@@ -6,12 +6,15 @@ import type { PortalFeaturesUser } from "./service"
 import { saveStudentRegisterSchema } from "../attendance/attendance.schemas"
 import * as portalAttendance from "./attendance.service"
 import * as portalExams from "./exams.service"
+import * as portalTeacherMarks from "./teacher-marks.service"
 import {
   portalAttendanceMonthSchema,
   portalCalendarMonthSchema,
   portalClassTeacherRegisterQuerySchema,
   portalClassTeacherSubmitSchema,
   portalExamReportCardQuerySchema,
+  portalMarksDraftSaveSchema,
+  portalMarksSubmissionParamsSchema,
   portalTransportRoutesListSchema,
   portalTimetableWeekSchema,
 } from "./schemas"
@@ -184,6 +187,78 @@ export const transportRoute: RequestHandler = async (req, res, next) => {
       throw new ApiError(400, "VALIDATION_ERROR", "The route id is required.")
     }
     res.status(200).json(await portalTransport.getPortalTransportRoute(req.school, routeId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const teacherMarksQueue: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can enter marks.")
+    }
+    res.status(200).json(await portalTeacherMarks.portalTeacherMarksQueue(req.school, req.portalUser.entityId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const teacherMarksSubmission: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can enter marks.")
+    }
+    const params = portalMarksSubmissionParamsSchema.parse({ submissionId: req.params.submissionId })
+    res.status(200).json(
+      await portalTeacherMarks.portalTeacherMarksSubmission(req.school, req.portalUser.entityId, params.submissionId),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const teacherMarksSaveDraft: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can enter marks.")
+    }
+    const params = portalMarksSubmissionParamsSchema.parse({ submissionId: req.params.submissionId })
+    const body = portalMarksDraftSaveSchema.parse(req.body)
+    res.status(200).json(
+      await portalTeacherMarks.portalTeacherSaveMarksDraft(
+        req.school,
+        req.portalUser.entityId,
+        params.submissionId,
+        body,
+        meta(req),
+      ),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const teacherMarksSubmit: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can enter marks.")
+    }
+    const params = portalMarksSubmissionParamsSchema.parse({ submissionId: req.params.submissionId })
+    res.status(200).json(
+      await portalTeacherMarks.portalTeacherSubmitMarks(req.school, req.portalUser.entityId, params.submissionId, meta(req)),
+    )
   } catch (error) {
     next(error)
   }

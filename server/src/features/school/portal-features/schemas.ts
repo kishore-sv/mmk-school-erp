@@ -39,3 +39,17 @@ export const portalTransportRoutesListSchema = z.object({
 export const portalExamReportCardQuerySchema = z.object({
   examinationId: z.string().uuid(),
 })
+
+export const portalMarksSubmissionParamsSchema = z.object({
+  submissionId: z.string().uuid(),
+})
+
+const marksResultLineSchema = z.object({
+  studentEnrollmentId: z.string().uuid(),
+  status: z.enum(["present", "absent", "exempt"]),
+  marksObtained: z.number().min(0).nullable().optional(),
+})
+
+export const portalMarksDraftSaveSchema = z.object({
+  results: z.array(marksResultLineSchema).min(1),
+})
