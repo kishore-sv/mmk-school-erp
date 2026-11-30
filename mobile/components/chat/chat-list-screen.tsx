@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { ActivityIndicator, FlatList, Text, TextInput, View } from "react-native"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
+import type { BottomSheetModal } from "@gorhom/bottom-sheet"
 import { router } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
@@ -9,6 +10,7 @@ import { fetchConversations, type ConversationSummary } from "../../services/cha
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { ChatListRow } from "./chat-list-row"
+import { ChatNewConversationSheet } from "./chat-new-conversation-sheet"
 
 type ChatListScreenProps = {
   role: "parent" | "teacher"
@@ -42,6 +44,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  const newChatSheetRef = useRef<BottomSheetModal>(null)
 
   const load = useCallback(async () => {
     if (!user || !session) {
@@ -91,8 +94,8 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
     <View className="flex-1 bg-muted/30">
       <ScreenHeader title={text.title} showBack />
       <View className="flex-1 px-4 pt-3" style={{ paddingBottom: insets.bottom }}>
-        <View className="rounded-2xl border border-border bg-card p-3 shadow-sm shadow-black/5">
-          <View className="flex-row items-center gap-2 rounded-xl bg-muted/60 px-3 py-2">
+        <View className="flex-row items-center gap-2">
+          <View className="min-w-0 flex-1 flex-row items-center gap-2 rounded-full border border-border bg-card px-3 py-2.5">
             <Ionicons name="search" size={20} color="#737373" />
             <TextInput
               value={query}
@@ -105,9 +108,18 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
               accessibilityLabel="Search chats"
             />
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Start new chat"
+            onPress={() => newChatSheetRef.current?.present()}
+            className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary active:opacity-90"
+          >
+            <Ionicons name="add" size={24} color="#ffffff" />
+          </Pressable>
         </View>
 
-        <View className="mt-3 min-h-0 flex-1 overflow-hidden rounded-2xl border border-border bg-card shadow-sm shadow-black/5">
+        <View className="mt-3 min-h-0 flex-1 overflow-hidden">
           {loading ? (
             <View className="flex-1 items-center justify-center py-16">
               <ActivityIndicator color="#625DF2" />
@@ -148,6 +160,8 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
           ) : null}
         </View>
       </View>
+
+      <ChatNewConversationSheet sheetRef={newChatSheetRef} role={role} />
     </View>
   )
 }

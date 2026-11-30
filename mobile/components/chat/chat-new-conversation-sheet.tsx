@@ -1,0 +1,170 @@
+import { useCallback, useMemo, useState, type RefObject } from "react"
+import { Pressable, Text, View } from "react-native"
+import { Ionicons } from "@expo/vector-icons"
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetTextInput,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet"
+
+export type ChatCandidateUser = {
+  id: string
+  displayName: string
+  subtitle?: string | null
+}
+
+const copy = {
+  parent: {
+    title: "New chat",
+    description: "Search for a teacher to start a conversation.",
+    searchPlaceholder: "Search teachers",
+    emptyTitle: "No people to show yet",
+    emptyDescription: "When your school enables messaging, teachers you can contact will appear here.",
+  },
+  teacher: {
+    title: "New chat",
+    description: "Search for a parent to start a conversation.",
+    searchPlaceholder: "Search parents",
+    emptyTitle: "No people to show yet",
+    emptyDescription: "When your school enables messaging, parents you can contact will appear here.",
+  },
+} as const
+
+type ChatNewConversationSheetProps = {
+  sheetRef: RefObject<BottomSheetModal | null>
+  role: "parent" | "teacher"
+  /** Populated later when the contact directory API is available. */
+  users?: ChatCandidateUser[]
+  onSelectUser?: (user: ChatCandidateUser) => void
+}
+
+export function ChatNewConversationSheet({
+  sheetRef,
+  role,
+  users = [],
+  onSelectUser,
+}: ChatNewConversationSheetProps) {
+  const text = copy[role]
+  const snapPoints = useMemo(() => ["72%"], [])
+  const [query, setQuery] = useState("")
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
+    ),
+    [],
+  )
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) {
+      return users
+    }
+    return users.filter(
+      (user) =>
+        user.displayName.toLowerCase().includes(needle) ||
+        user.subtitle?.toLowerCase().includes(needle),
+    )
+  }, [query, users])
+
+  function dismiss() {
+    sheetRef.current?.dismiss()
+    setQuery("")
+  }
+
+  function pick(user: ChatCandidateUser) {
+    onSelectUser?.(user)
+    dismiss()
+  }
+
+  return (
+    <BottomSheetModal
+      ref={sheetRef}
+      index={0}
+      snapPoints={snapPoints}
+      enableDynamicSizing={false}
+      enablePanDownToClose
+      backdropComponent={renderBackdrop}
+      onDismiss={() => setQuery("")}
+      backgroundStyle={{ backgroundColor: "#ffffff" }}
+      handleIndicatorStyle={{ backgroundColor: "rgba(115, 115, 115, 0.4)" }}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+    >
+      <View className="border-b border-border px-4 pb-4">
+        <View className="flex-row items-start justify-between gap-3">
+          <View className="min-w-0 flex-1">
+            <Text className="text-lg font-semibold text-foreground">{text.title}</Text>
+            <Text className="mt-1 text-sm text-muted-foreground">{text.description}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            onPress={dismiss}
+            className="h-9 w-9 items-center justify-center rounded-full bg-muted"
+          >
+            <Ionicons name="close" size={19} color="#737373" />
+          </Pressable>
+        </View>
+
+        <View className="mt-4 flex-row items-center gap-2 rounded-full border border-border bg-muted/30 px-3 py-2.5">
+          <Ionicons name="search" size={18} color="#737373" />
+          <BottomSheetTextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={text.searchPlaceholder}
+            placeholderTextColor="#a3a3a3"
+            className="flex-1 text-base text-foreground"
+            autoCorrect={false}
+            autoCapitalize="none"
+            accessibilityLabel={text.searchPlaceholder}
+          />
+        </View>
+      </View>
+
+      <BottomSheetScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {filtered.length === 0 ? (
+          <View className="items-center px-4 py-10">
+            <Ionicons name="people-outline" size={40} color="#a3a3a3" />
+            <Text className="mt-3 text-center text-base font-semibold text-foreground">{text.emptyTitle}</Text>
+            <Text className="mt-2 text-center text-sm leading-5 text-muted-foreground">
+              {query.trim() ? "No results match your search." : text.emptyDescription}
+            </Text>
+          </View>
+        ) : (
+          filtered.map((user) => (
+            <Pressable
+              key={user.id}
+              accessibilityRole="button"
+              onPress={() => pick(user)}
+              className="mb-2 flex-row items-center rounded-xl border border-border bg-background px-3 py-3.5 active:bg-muted/40"
+            >
+              <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+                <Text className="text-sm font-semibold text-primary">
+                  {user.displayName.trim().charAt(0).toUpperCase() || "?"}
+                </Text>
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text className="text-base font-medium text-foreground" numberOfLines={1}>
+                  {user.displayName}
+                </Text>
+                {user.subtitle ? (
+                  <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
+                    {user.subtitle}
+                  </Text>
+                ) : null}
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#a3a3a3" />
+            </Pressable>
+          ))
+        )}
+      </BottomSheetScrollView>
+    </BottomSheetModal>
+  )
+}
