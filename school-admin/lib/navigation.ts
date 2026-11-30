@@ -16,6 +16,7 @@ import {
   IconClock,
   IconPresentation,
   IconShieldLock,
+  IconHeadset,
 } from "@tabler/icons-react"
 
 export type NavItem = { title: string; href: string; description: string }
@@ -285,6 +286,13 @@ export const navigation: NavSection[] = [
       { title: "Audit", href: "/settings-permissions/audit", description: "Searchable school audit history for administrators, with before and after snapshots." },
     ],
   },
+  {
+    title: "Help",
+    href: "/help",
+    icon: IconHeadset,
+    description: "Guides, documentation, and videos for learning the school admin portal.",
+    items: [],
+  },
 ]
 
 /** Sidebar layout: each group renders as its own block with spacing between groups. */
@@ -316,6 +324,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
     sectionHrefs: ["/notifications-communication"],
   },
   { label: "Administration", sectionHrefs: ["/reports-analytics", "/settings-permissions", "/admins"] },
+  { sectionHrefs: ["/help"] },
 ]
 
 const navigationByHref = new Map(navigation.map((section) => [section.href, section]))

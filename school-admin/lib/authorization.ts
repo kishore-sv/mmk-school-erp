@@ -9,9 +9,15 @@ export type ClientAuthorization = {
   actions: string[]
 }
 
+const UNIVERSAL_READ_HREFS = new Set(["/help"])
+
 export function canReadPage(authorization: ClientAuthorization | null | undefined, href: string): boolean {
   if (!authorization) {
     return false
+  }
+  const normalized = href.endsWith("/") && href.length > 1 ? href.slice(0, -1) : href
+  if (UNIVERSAL_READ_HREFS.has(normalized)) {
+    return true
   }
   if (authorization.isSuperAdmin) {
     return true

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { IconBell } from "@tabler/icons-react"
+import { IconBell, IconHeadset } from "@tabler/icons-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { AuthorizationProvider } from "@/components/authorization-provider"
@@ -27,16 +27,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 className="mr-2 h-4! w-px! shrink-0 self-center! bg-border"
               />
               <HeaderCrumbs />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-auto"
-                nativeButton={false}
-                render={<Link href="/notifications-communication/notifications" />}
-              >
-                <IconBell />
-                <span className="sr-only">Notifications</span>
-              </Button>
+              <div className="ml-auto flex items-center gap-1">
+                <Button variant="ghost" size="icon" nativeButton={false} render={<Link href="/help" />}>
+                  <IconHeadset />
+                  <span className="sr-only">Help</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  nativeButton={false}
+                  render={<Link href="/notifications-communication/notifications" />}
+                >
+                  <IconBell />
+                  <span className="sr-only">Notifications</span>
+                </Button>
+              </div>
             </header>
             <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">
               <RouteAccessGate>{children}</RouteAccessGate>

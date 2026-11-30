@@ -12,11 +12,11 @@ export default function StudentSettings() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <SettingsHub
           links={[
-            { title: "Profile", href: "/(student)/profile" },
-            { title: "Diary & homework", href: "/(student)/diary-homework" },
-            { title: "Calendar", href: "/(student)/calendar" },
-            { title: "Notifications", href: "/(student)/notifications" },
-            { title: "Transport routes", href: "/(student)/transport-routes" },
+            { title: "Profile", href: "/(student)/profile", icon: "person-outline" },
+            { title: "Diary & homework", href: "/(student)/diary-homework", icon: "book-outline" },
+            { title: "Calendar", href: "/(student)/calendar", icon: "calendar-outline" },
+            { title: "Notifications", href: "/(student)/notifications", icon: "notifications-outline" },
+            { title: "Transport routes", href: "/(student)/transport-routes", icon: "bus-outline" },
           ]}
         />
       </ScrollView>
