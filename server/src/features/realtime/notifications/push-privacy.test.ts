@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 
 import { getNotificationDefinition } from "./notification-registry"
-import { pushContentForNotificationType } from "./push-privacy"
+import { customNotificationCopyLooksSensitive, pushContentForNotificationType } from "./push-privacy"
 
 test("sensitive attendance push hides student name", () => {
   const definition = getNotificationDefinition("STUDENT_ABSENT")
@@ -18,9 +18,46 @@ test("sensitive fee push hides student name", () => {
   expect(content.lockScreenSafe).toBe(true)
 })
 
-test("generic custom notification may keep caller-provided text", () => {
+test("custom notification with student name uses generic push copy", () => {
   const definition = getNotificationDefinition("CUSTOM")
-  const content = pushContentForNotificationType(definition, "Hello", "World")
-  expect(content.title).toBe("Hello")
-  expect(content.body).toBe("World")
+  const content = pushContentForNotificationType(definition, "Update for Ravi Kumar", "Please review Ravi's record.")
+  expect(content.title).toBe("New notification")
+  expect(content.body).not.toContain("Ravi")
+  expect(content.lockScreenSafe).toBe(true)
+})
+
+test("custom notification with fee amount uses generic push copy", () => {
+  const definition = getNotificationDefinition("CUSTOM")
+  const content = pushContentForNotificationType(
+    definition,
+    "Fee due",
+    "Outstanding fee ₹12,500 for March.",
+  )
+  expect(content.body).not.toContain("12,500")
+  expect(customNotificationCopyLooksSensitive("Fee due", "Outstanding fee ₹12,500 for March.")).toBe(true)
+})
+
+test("custom notification with examination marks uses generic push copy", () => {
+  const definition = getNotificationDefinition("CUSTOM")
+  const content = pushContentForNotificationType(definition, "Marks published", "Ananya scored 92/100 in Maths.")
+  expect(content.body).not.toContain("92")
+  expect(customNotificationCopyLooksSensitive("Marks published", "Ananya scored 92/100 in Maths.")).toBe(true)
+})
+
+test("explicitly approved non-sensitive custom notification may use detailed copy", () => {
+  const definition = getNotificationDefinition("CUSTOM")
+  const content = pushContentForNotificationType(definition, "System maintenance", "Portal downtime tonight.", {
+    pushSurfacePolicy: "approved_non_sensitive",
+  })
+  expect(content.title).toBe("System maintenance")
+  expect(content.body).toBe("Portal downtime tonight.")
+})
+
+test("malicious client metadata cannot elevate push surface policy without server approval", () => {
+  const definition = getNotificationDefinition("CUSTOM")
+  const content = pushContentForNotificationType(definition, "Sensitive", "Fee ₹500 due", {
+    pushSurfacePolicy: "generic",
+  })
+  expect(content.body).not.toContain("500")
+  expect(content.title).toBe("New notification")
 })

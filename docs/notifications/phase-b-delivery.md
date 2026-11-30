@@ -68,11 +68,12 @@ Worker strategy:
 - **Lease:** `PUSH_JOB_LEASE_MS` (default 120s).
 - **Complete:** remove from `processing`, delete payload.
 - **Shutdown:** in-flight jobs released to `ready` with stored score.
-- **PostgreSQL reconcile:** `processing` rows older than lease reset to `queued` and re-enqueued if payload exists.
+- **PostgreSQL reconcile (stale processing):** `processing` rows older than lease reset to `queued` and re-enqueued if payload exists.
+- **PostgreSQL reconcile (queued → Redis):** On worker startup and every `PUSH_RECONCILE_INTERVAL_MS`, scan `status = 'queued'` jobs missing from Redis `ready`/`processing`; restore payload and `ZADD NX` with preserved `availableAtMs` (see `worker/src/queue/push-queue-reconcile.ts`).
 
 ## Push privacy (lock screen)
 
-Sensitive types (attendance, fees, academic variables such as `studentName`) use **generic** FCM title/body via `push-privacy.ts`. Full content remains in authenticated in-app delivery. FCM `data` carries only `notificationId` / `notificationRecipientId`.
+Sensitive types (attendance, fees, academic variables such as `studentName`) use **generic** FCM title/body via `push-privacy.ts`. **`CUSTOM` notifications default to generic push copy**; detailed copy requires server-only `pushSurfacePolicy: approved_non_sensitive` at creation time (client metadata cannot override). Full content remains in authenticated in-app delivery. FCM `data` carries only `notificationId` / `notificationRecipientId`.
 
 ## Push fallback
 
@@ -95,6 +96,7 @@ Heartbeats require the socket id to be a member of the device socket set (preven
 | `NOTIFICATION_DELIVERY_ACK_TIMEOUT_MS` | `8000` | In-app ack wait |
 | `NOTIFICATION_PRESENCE_TTL_SECONDS` | `120` | Presence TTL |
 | `PUSH_JOB_LEASE_MS` | `120000` | Push worker processing lease (worker + server reconcile) |
+| `PUSH_RECONCILE_INTERVAL_MS` | `60000` | Worker PostgreSQL → Redis queue reconcile |
 | `PUSH_PROVIDER` / `FCM_*` | | Worker FCM credentials |
 
 ## Staging validation
@@ -103,7 +105,7 @@ Heartbeats require the socket id to be a member of the device socket set (preven
 - [ ] `NOTIFICATION_INLINE_DELIVERY=false`: no duplicate Socket emits.
 - [ ] Kill worker during `processing`: job reappears after lease.
 - [ ] Sensitive notification push payload has no student names on lock screen.
-- [ ] Redis restart: reconcile queued jobs from PostgreSQL.
+- [ ] Redis restart: reconcile queued jobs from PostgreSQL (automated: `push-queue-reconcile.integration.test.ts`).
 
 ## Tests
 
@@ -113,7 +115,11 @@ bun --cwd server test src/features/realtime/notifications/
 bun --cwd server test src/features/realtime/notifications/delivery-ack-coordination.integration.test.ts
 bun --cwd server test src/realtime/presence/redis-presence.integration.test.ts
 bun --cwd worker test src/queue/push-claim.integration.test.ts
+bun --cwd worker test src/queue/push-queue-reconcile.integration.test.ts
+bun --cwd worker test src/queue/push-job-lifecycle.test.ts
 ```
+
+Staging checklist: `docs/notifications/phase-b1-staging.md`. Sign-off report: `docs/notifications/phase-b1-final-report.md`.
 
 Requires Redis at `REDIS_URL` (default `redis://127.0.0.1:6379`). Set `SKIP_REDIS_INTEGRATION=true` to skip (not recommended for sign-off).
 

@@ -21,6 +21,7 @@ import { resolveNotificationActionKey } from "./notifications/notification-route
 import * as notificationService from "./notifications.service"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
 import { toNotificationDto } from "./notifications/notification-dto"
+import { pushContentForNotificationType, resolvePushSurfacePolicyFromMetadata } from "./notifications/push-privacy"
 import { enqueuePushForNotification } from "./push-dispatch"
 import { and, count, eq, sql } from "drizzle-orm"
 
@@ -342,6 +343,42 @@ test("recipient ownership enforced on mark read", async () => {
     notificationId: dto.id,
   })
   expect(denied).toBeNull()
+})
+
+test("custom create strips untrusted pushSurfacePolicy metadata", async () => {
+  const recipientId = randomUUID()
+  const created = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Private", body: "Fee ₹900 due" },
+    recipients: [{ kind: "school_admin", recipientId }],
+    metadata: { pushSurfacePolicy: "approved_non_sensitive", source: "client" },
+  })
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(notifications)
+    .where(eq(notifications.id, created.notificationId))
+  expect(row?.metadata).toMatchObject({ pushSurfacePolicy: "generic", source: "client" })
+})
+
+test("approved non-sensitive custom notification is server-only", async () => {
+  const recipientId = randomUUID()
+  const created = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Maintenance", body: "Scheduled downtime tonight." },
+    recipients: [{ kind: "school_admin", recipientId }],
+    pushSurfacePolicy: "approved_non_sensitive",
+  })
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(notifications)
+    .where(eq(notifications.id, created.notificationId))
+  expect(row?.metadata).toMatchObject({ pushSurfacePolicy: "approved_non_sensitive" })
+  const definition = getNotificationDefinition("CUSTOM")
+  const policy = resolvePushSurfacePolicyFromMetadata(row?.metadata as Record<string, unknown>)
+  const push = pushContentForNotificationType(definition, row!.title, row!.body, { pushSurfacePolicy: policy })
+  expect(push.body).toContain("downtime")
 })
 
 test("transaction rollback leaves no orphan notification on forced failure", async () => {

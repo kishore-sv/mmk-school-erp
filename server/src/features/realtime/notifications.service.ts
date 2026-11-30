@@ -9,7 +9,11 @@ import { RealtimeEvents } from "../../realtime/protocol"
 import { emitToRecipient, emitUnreadCount } from "./realtime.emit"
 import type { RecipientKind } from "./recipient"
 import { enqueuePushForNotification } from "./push-dispatch"
-import { createNotificationsTransactional } from "./notifications/notification-create.service"
+import {
+  createNotificationsTransactional,
+  type CreateNotificationInput,
+} from "./notifications/notification-create.service"
+import type { PushSurfacePolicy } from "./notifications/push-privacy"
 import { toNotificationDto } from "./notifications/notification-dto"
 import type { NotificationTypeKey } from "./notifications/notification-registry"
 import { recordInlineInAppDelivery, recordInlinePushEnqueue } from "./notifications/notification-delivery-record"
@@ -210,6 +214,7 @@ export async function persistAndDeliverNotification(input: {
   title: string
   body: string
   metadata?: Record<string, unknown>
+  pushSurfacePolicy?: PushSurfacePolicy
   enqueuePush?: boolean
   type?: NotificationTypeKey
   variables?: Record<string, string>
@@ -227,6 +232,7 @@ export async function persistAndDeliverNotification(input: {
     schoolId: input.schoolId,
     tenantId: input.tenantId,
     metadata: input.metadata,
+    pushSurfacePolicy: input.pushSurfacePolicy,
     idempotencyKey: input.idempotencyKey,
     sourceModule: "realtime",
   })
@@ -282,18 +288,7 @@ export async function persistAndDeliverNotification(input: {
   return dto
 }
 
-export async function createTypedNotification(input: {
-  type: NotificationTypeKey
-  variables: Record<string, string>
-  recipients: Array<{ kind: RecipientKind; recipientId: string }>
-  schoolId?: string | null
-  tenantId?: string | null
-  metadata?: Record<string, unknown>
-  actionParams?: Record<string, unknown>
-  sourceModule?: string
-  sourceEntityId?: string
-  idempotencyKey?: string
-}) {
+export async function createTypedNotification(input: CreateNotificationInput) {
   return createNotificationsTransactional(input)
 }
 

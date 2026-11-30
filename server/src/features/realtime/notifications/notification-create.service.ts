@@ -15,6 +15,7 @@ import {
   renderNotificationContent,
   type NotificationTypeKey,
 } from "./notification-registry"
+import type { PushSurfacePolicy } from "./push-privacy"
 
 export type TrustedRecipientInput = {
   kind: RecipientKind
@@ -33,6 +34,8 @@ export type CreateNotificationInput = {
   sourceEntityId?: string
   idempotencyKey?: string
   expiresAt?: Date
+  /** Server-only; never accept from HTTP body or untrusted metadata. */
+  pushSurfacePolicy?: PushSurfacePolicy
 }
 
 export type CreatedRecipientRecord = {
@@ -73,12 +76,20 @@ export async function createNotificationsTransactional(
 
   const { definition, title, body, actionKey } = renderNotificationContent(input.type, input.variables)
 
+  const clientMetadata = { ...(input.metadata ?? {}) }
+  delete clientMetadata.pushSurfacePolicy
+  delete clientMetadata.lockScreenSafe
+
+  const pushSurfacePolicy: PushSurfacePolicy =
+    input.pushSurfacePolicy === "approved_non_sensitive" ? "approved_non_sensitive" : "generic"
+
   const mergedMetadata: Record<string, unknown> = {
-    ...(input.metadata ?? {}),
+    ...clientMetadata,
     notificationType: definition.type,
     category: definition.category,
     iconKey: definition.icon,
     priority: definition.priority,
+    pushSurfacePolicy,
   }
 
   const mergedActionParams = { ...(input.actionParams ?? {}) }

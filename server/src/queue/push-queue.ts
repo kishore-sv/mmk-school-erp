@@ -55,6 +55,12 @@ export async function enqueuePushJob(input: {
   if (existing[0]) {
     return existing[0].id
   }
+  const availableAtMs = Date.now()
+  const storedPayload = {
+    ...input.payload,
+    availableAtMs,
+    priority: input.priority ?? "normal",
+  }
   const [row] = await db
     .insert(pushDeliveryJobs)
     .values({
@@ -66,12 +72,13 @@ export async function enqueuePushJob(input: {
       maxAttempts: input.maxAttempts ?? 5,
       correlationId: input.correlationId ?? null,
       priority: input.priority ?? "normal",
-      payload: input.payload as Record<string, unknown>,
+      payload: storedPayload as Record<string, unknown>,
     })
     .returning()
   if (!row) {
     return null
   }
+
   const job: PushJobPayload = {
     ...input.payload,
     id: row.id,
@@ -87,10 +94,15 @@ export async function enqueuePushJob(input: {
     if (reserved !== "OK" && reserved !== null) {
       return row.id
     }
-    await connection.send("SET", [PAYLOAD_PREFIX + row.id, JSON.stringify(job), "EX", "86400"])
+    await connection.send("SET", [
+      PAYLOAD_PREFIX + row.id,
+      JSON.stringify({ ...job, availableAtMs }),
+      "EX",
+      "86400",
+    ])
     await connection.send("ZADD", [
       READY_KEY,
-      String(pushQueueScore(job.priority, Date.now())),
+      String(pushQueueScore(job.priority, availableAtMs)),
       row.id,
     ])
     return row.id

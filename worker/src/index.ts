@@ -52,6 +52,7 @@ await Promise.all([
     pushProvider: env.PUSH_PROVIDER,
     concurrency: env.WORKER_CONCURRENCY,
     leaseMs: env.PUSH_JOB_LEASE_MS,
+    reconcileIntervalMs: env.PUSH_RECONCILE_INTERVAL_MS,
     stopping: () => stopping,
   }),
 ])

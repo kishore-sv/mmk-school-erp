@@ -3,7 +3,10 @@ import { randomUUID } from "node:crypto"
 import type { NotificationDto } from "../../realtime/protocol"
 import type { NotificationPriority } from "./notifications/notification-priorities"
 import { getNotificationDefinition, type NotificationTypeKey } from "./notifications/notification-registry"
-import { pushContentForNotificationType } from "./notifications/push-privacy"
+import {
+  pushContentForNotificationType,
+  resolvePushSurfacePolicyFromMetadata,
+} from "./notifications/push-privacy"
 import { enqueuePushJob } from "../../queue/push-queue"
 import type { RecipientKind } from "./recipient"
 import { listActiveTokensForRecipient } from "./push-tokens.service"
@@ -20,7 +23,10 @@ export async function enqueuePushForNotification(
   const priority: NotificationPriority =
     options?.priority ?? (dto.priority as NotificationPriority | undefined) ?? "normal"
   const definition = getNotificationDefinition(dto.type as NotificationTypeKey)
-  const pushSurface = pushContentForNotificationType(definition, dto.title, dto.body)
+  const pushSurfacePolicy = resolvePushSurfacePolicyFromMetadata(dto.metadata)
+  const pushSurface = pushContentForNotificationType(definition, dto.title, dto.body, {
+    pushSurfacePolicy,
+  })
   const tokens = await listActiveTokensForRecipient(kind, recipientId, schoolId)
   for (const tokenRow of tokens) {
     const tokenDeviceId = "deviceId" in tokenRow ? tokenRow.deviceId : null
