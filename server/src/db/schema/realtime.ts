@@ -1,0 +1,225 @@
+import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+
+import { schools, tenants } from "./platform"
+import { platformAdminUsers } from "./platform"
+import { schoolAdminAccounts } from "./platform"
+
+export const realtimeRecipientKind = pgEnum("realtime_recipient_kind", [
+  "platform_admin",
+  "school_admin",
+  "portal_teacher",
+  "portal_student",
+  "portal_parent",
+])
+
+export const pushPlatform = pgEnum("push_platform", ["ios", "android", "web"])
+
+export const announcementStatus = pgEnum("announcement_status", ["draft", "published", "archived"])
+
+export const chatConversations = pgTable(
+  "chat_conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    title: text("title"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chat_conversations_school_idx").on(table.schoolId, table.updatedAt),
+    index("chat_conversations_tenant_idx").on(table.tenantId),
+  ],
+)
+
+export const chatConversationParticipants = pgTable(
+  "chat_conversation_participants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id, { onDelete: "cascade" }),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    recipientKind: realtimeRecipientKind("recipient_kind").notNull(),
+    recipientId: uuid("recipient_id").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("chat_participants_unique").on(table.conversationId, table.recipientKind, table.recipientId),
+    index("chat_participants_recipient_idx").on(table.schoolId, table.recipientKind, table.recipientId),
+  ],
+)
+
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id, { onDelete: "cascade" }),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    senderKind: realtimeRecipientKind("sender_kind").notNull(),
+    senderId: uuid("sender_id").notNull(),
+    body: text("body").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("chat_messages_idempotency_key").on(table.conversationId, table.idempotencyKey),
+    index("chat_messages_conversation_created_idx").on(table.conversationId, table.createdAt),
+  ],
+)
+
+export const chatMessageReads = pgTable(
+  "chat_message_reads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    readerKind: realtimeRecipientKind("reader_kind").notNull(),
+    readerId: uuid("reader_id").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("chat_message_reads_unique").on(table.messageId, table.readerKind, table.readerId),
+    index("chat_message_reads_reader_idx").on(table.schoolId, table.readerKind, table.readerId),
+  ],
+)
+
+export const inAppNotifications = pgTable(
+  "in_app_notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    recipientKind: realtimeRecipientKind("recipient_kind").notNull(),
+    recipientId: uuid("recipient_id").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("in_app_notifications_recipient_idx").on(
+      table.recipientKind,
+      table.recipientId,
+      table.createdAt,
+    ),
+    index("in_app_notifications_school_recipient_idx").on(
+      table.schoolId,
+      table.recipientKind,
+      table.recipientId,
+      table.readAt,
+    ),
+  ],
+)
+
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    status: announcementStatus("status").notNull().default("draft"),
+    createdBySchoolAdminId: uuid("created_by_school_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("announcements_school_status_idx").on(table.schoolId, table.status, table.updatedAt),
+  ],
+)
+
+export const userDevicePushTokens = pgTable(
+  "user_device_push_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
+    recipientKind: realtimeRecipientKind("recipient_kind").notNull(),
+    recipientId: uuid("recipient_id").notNull(),
+    platform: pushPlatform("platform").notNull(),
+    token: text("token").notNull(),
+    deviceLabel: text("device_label"),
+    active: boolean("active").notNull().default(true),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("user_device_push_tokens_token_key").on(table.token),
+    index("user_device_push_tokens_recipient_idx").on(
+      table.recipientKind,
+      table.recipientId,
+      table.active,
+    ),
+  ],
+)
+
+export const pushDeliveryJobs = pgTable(
+  "push_delivery_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
+    notificationId: uuid("notification_id").references(() => inAppNotifications.id, { onDelete: "set null" }),
+    pushTokenId: uuid("push_token_id")
+      .notNull()
+      .references(() => userDevicePushTokens.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("queued"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    lastError: text("last_error"),
+    correlationId: text("correlation_id"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("push_delivery_jobs_idempotency_key").on(table.idempotencyKey),
+    index("push_delivery_jobs_status_idx").on(table.status, table.updatedAt),
+  ],
+)
+
+export const platformPushTokens = pgTable(
+  "platform_push_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    platformAdminId: uuid("platform_admin_id")
+      .notNull()
+      .references(() => platformAdminUsers.id, { onDelete: "cascade" }),
+    platform: pushPlatform("platform").notNull(),
+    token: text("token").notNull(),
+    deviceLabel: text("device_label"),
+    active: boolean("active").notNull().default(true),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("platform_push_tokens_token_key").on(table.token),
+    index("platform_push_tokens_admin_idx").on(table.platformAdminId, table.active),
+  ],
+)

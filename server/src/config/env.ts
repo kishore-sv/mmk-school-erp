@@ -45,6 +45,13 @@ const envSchema = z.object({
   EMAIL_REPLY_TO: z.string().default(""),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
   SUPPORT_EMAIL: z.string().default("support@mmkerp.com"),
+  SOCKET_IO_PATH: z.string().min(1).default("/socket.io"),
+  SOCKET_PING_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+  SOCKET_PING_INTERVAL_MS: z.coerce.number().int().positive().default(25_000),
+  PUSH_PROVIDER: z.enum(["console", "fcm"]).default("console"),
+  FCM_PROJECT_ID: z.string().default(""),
+  FCM_CLIENT_EMAIL: z.string().default(""),
+  FCM_PRIVATE_KEY: z.string().default(""),
 })
 
 export type Env = z.infer<typeof envSchema>

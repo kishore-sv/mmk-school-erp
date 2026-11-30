@@ -31,6 +31,7 @@ import * as fees from "./fees/fee.controller"
 import * as transport from "./transport/transport.controller"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
+import { schoolAdminRealtimeRouter } from "../realtime/realtime.routes"
 
 export const schoolRouter = Router()
 
@@ -50,6 +51,7 @@ protectedRouter.use(
 )
 protectedRouter.get("/authorization/catalog", schoolAdmins.permissionCatalog)
 protectedRouter.get("/dashboard/summary", dashboard.getDashboardSummary)
+protectedRouter.use("/realtime", schoolAdminRealtimeRouter)
 
 const adminWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
 protectedRouter.get("/admins", schoolAdmins.listAdmins)

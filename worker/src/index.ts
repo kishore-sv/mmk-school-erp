@@ -3,6 +3,7 @@ import { RedisClient } from "bun"
 import { loadEnv } from "./config/env"
 import { log } from "./logger"
 import { runEmailWorker } from "./queue/email-worker"
+import { runPushWorker } from "./queue/push-worker"
 
 const env = loadEnv()
 const redis = new RedisClient(env.REDIS_URL)
@@ -30,16 +31,29 @@ if (pong !== "PONG") {
   process.exit(1)
 }
 
-log("info", "worker ready", { redis: "up", email: env.EMAIL_PROVIDER })
-
-await runEmailWorker({
-  redisUrl: env.REDIS_URL,
-  postgresUrl: env.POSTGRES_URL,
-  emailProvider: env.EMAIL_PROVIDER,
-  nodeEnv: env.NODE_ENV,
-  concurrency: env.WORKER_CONCURRENCY,
-  stopping: () => stopping,
+log("info", "worker ready", {
+  redis: "up",
+  email: env.EMAIL_PROVIDER,
+  push: env.PUSH_PROVIDER,
 })
+
+await Promise.all([
+  runEmailWorker({
+    redisUrl: env.REDIS_URL,
+    postgresUrl: env.POSTGRES_URL,
+    emailProvider: env.EMAIL_PROVIDER,
+    nodeEnv: env.NODE_ENV,
+    concurrency: env.WORKER_CONCURRENCY,
+    stopping: () => stopping,
+  }),
+  runPushWorker({
+    redisUrl: env.REDIS_URL,
+    postgresUrl: env.POSTGRES_URL,
+    pushProvider: env.PUSH_PROVIDER,
+    concurrency: env.WORKER_CONCURRENCY,
+    stopping: () => stopping,
+  }),
+])
 
 log("info", "worker stopped")
 process.exit(0)

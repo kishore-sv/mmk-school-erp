@@ -1,0 +1,107 @@
+"use client"
+
+import Link from "next/link"
+import { useCallback, useEffect, useState } from "react"
+import { IconBell } from "@tabler/icons-react"
+
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
+import type { NotificationDto } from "@/lib/realtime/protocol"
+
+export function NotificationBell() {
+  const [open, setOpen] = useState(false)
+  const [count, setCount] = useState(0)
+  const [items, setItems] = useState<NotificationDto[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [unread, list] = await Promise.all([fetchUnreadCount(), fetchNotifications()])
+      setCount(unread.count)
+      setItems(list.items)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load notifications.")
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+    const onChange = () => void load()
+    window.addEventListener("mmk:notifications-changed", onChange)
+    return () => window.removeEventListener("mmk:notifications-changed", onChange)
+  }, [load])
+
+  const onMarkAll = async () => {
+    await markAllNotificationsRead()
+    await load()
+  }
+
+  const onMarkOne = async (id: string) => {
+    await markNotificationRead(id)
+    await load()
+  }
+
+  return (
+    <div className="relative">
+      <Button
+        variant="ghost"
+        size="icon"
+        type="button"
+        onClick={() => {
+          setOpen((value) => !value)
+          if (!open) {
+            void load()
+          }
+        }}
+      >
+        <IconBell />
+        {count > 0 ? (
+          <Badge className="absolute -right-0.5 -top-0.5 min-w-5 justify-center px-1 text-[10px]" variant="destructive">
+            {count > 99 ? "99+" : count}
+          </Badge>
+        ) : null}
+        <span className="sr-only">Notifications</span>
+      </Button>
+      {open ? (
+        <div className="absolute right-0 z-50 mt-2 w-80 rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <span className="text-sm font-medium">Notifications</span>
+            <Button variant="ghost" size="sm" type="button" disabled={count === 0} onClick={() => void onMarkAll()}>
+              Mark all read
+            </Button>
+          </div>
+          {loading ? <p className="px-2 py-4 text-sm text-muted-foreground">Loading…</p> : null}
+          {error ? <p className="px-2 py-4 text-sm text-destructive">{error}</p> : null}
+          {!loading && !error && items.length === 0 ? (
+            <p className="px-2 py-4 text-sm text-muted-foreground">There are no notifications yet.</p>
+          ) : null}
+          <ul className="max-h-80 space-y-1 overflow-y-auto">
+            {items.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted ${item.readAt ? "text-muted-foreground" : ""}`}
+                  onClick={() => void onMarkOne(item.id)}
+                >
+                  <div className="font-medium">{item.title}</div>
+                  <div className="text-xs text-muted-foreground">{item.body}</div>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 border-t pt-2">
+            <Button variant="link" size="sm" nativeButton={false} render={<Link href="/notifications-communication/notifications" />} className="px-2">
+              View all
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}

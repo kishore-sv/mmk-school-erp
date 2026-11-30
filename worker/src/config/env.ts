@@ -6,6 +6,10 @@ const envSchema = z.object({
   POSTGRES_URL: z.string().min(1),
   EMAIL_PROVIDER: z.enum(["console", "ses"]).default("console"),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
+  PUSH_PROVIDER: z.enum(["console", "fcm"]).default("console"),
+  FCM_PROJECT_ID: z.string().default(""),
+  FCM_CLIENT_EMAIL: z.string().default(""),
+  FCM_PRIVATE_KEY: z.string().default(""),
 })
 
 export type Env = z.infer<typeof envSchema>

@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { IconBell, IconHeadset } from "@tabler/icons-react"
+import { IconHeadset } from "@tabler/icons-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { AuthorizationProvider } from "@/components/authorization-provider"
+import { NotificationBell } from "@/components/realtime/notification-bell"
+import { RealtimeProvider } from "@/components/realtime/realtime-provider"
 import { RouteAccessGate } from "@/components/route-access-gate"
 import { BreadcrumbProvider, HeaderCrumbs } from "@/components/page-crumbs"
 import { NavSearchProvider } from "@/components/sidebar-search"
@@ -15,6 +17,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthorizationProvider>
+    <RealtimeProvider>
     <SidebarProvider>
       <NavSearchProvider>
         <AppSidebar />
@@ -32,15 +35,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <IconHeadset />
                   <span className="sr-only">Help</span>
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  nativeButton={false}
-                  render={<Link href="/notifications-communication/notifications" />}
-                >
-                  <IconBell />
-                  <span className="sr-only">Notifications</span>
-                </Button>
+                <NotificationBell />
               </div>
             </header>
             <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">
@@ -50,6 +45,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </SidebarInset>
       </NavSearchProvider>
     </SidebarProvider>
+    </RealtimeProvider>
     </AuthorizationProvider>
   )
 }

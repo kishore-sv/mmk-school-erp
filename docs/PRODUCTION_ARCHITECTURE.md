@@ -18,6 +18,8 @@ Local Docker Compose is a developer machine only. Its MinIO service is not the p
 
 Each web client, the API, and the worker stay independent deployables. There is no shared UI package.
 
-Firebase Cloud Messaging is the planned mobile push provider. Environment placeholders exist for a project id, client email, and private key. No Firebase project is configured, and the worker does not send notifications.
+Real-time delivery uses a single Socket.IO server on the API with a Redis adapter for multi-instance fan-out. See `docs/realtime/README.md`.
+
+Mobile push uses FCM via the worker (`PUSH_PROVIDER`, `FCM_*` env on server/worker). Default local push provider is `console`; production FCM credentials are not committed.
 
 Do not add Terraform, CloudFormation, or production credentials until a deployment task explicitly asks for them.

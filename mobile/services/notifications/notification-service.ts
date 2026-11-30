@@ -1,7 +1,5 @@
-/**
- * Placeholder notification service — delivery is not implemented in this milestone.
- * Future: register Expo push tokens, sync unread counts from backend, handle deep links.
- */
+import { mobileApi } from "../api/client"
+import { connectMobileRealtime } from "../realtime/socket-client"
 
 export type NotificationItem = {
   id: string
@@ -12,13 +10,30 @@ export type NotificationItem = {
 }
 
 export const notificationService = {
-  async getUnreadCount(): Promise<number | null> {
-    return null
+  async getUnreadCount(schoolCode: string, accessToken: string): Promise<number> {
+    const result = await mobileApi<{ count: number }>("/v1/mobile/portal/realtime/notifications/unread-count", {
+      schoolCode,
+      accessToken,
+    })
+    return result.count
   },
-  async list(): Promise<NotificationItem[]> {
-    return []
+  async list(schoolCode: string, accessToken: string): Promise<NotificationItem[]> {
+    const result = await mobileApi<{ items: Array<{ id: string; title: string; body: string; readAt: string | null; createdAt: string }> }>(
+      "/v1/mobile/portal/realtime/notifications",
+      { schoolCode, accessToken },
+    )
+    return result.items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      read: Boolean(item.readAt),
+      createdAt: item.createdAt,
+    }))
   },
-  async registerPushToken(_token: string): Promise<void> {
-    /* future */
+  connectRealtime(accessToken: string, schoolCode: string) {
+    return connectMobileRealtime({ accessToken, schoolCode })
+  },
+  async registerPushToken(_schoolCode: string, _accessToken: string, _token: string): Promise<void> {
+    /* Expo push token registration wired when EAS/FCM is configured */
   },
 }

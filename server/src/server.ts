@@ -1,5 +1,6 @@
 import { createApp } from "./app"
 import { env } from "./config"
+import { initRealtime, shutdownRealtime } from "./realtime"
 import { createStorageProvider } from "./storage"
 import { log } from "./utils/logger"
 
@@ -9,21 +10,32 @@ if (env.NODE_ENV !== "production") {
 
 const app = createApp()
 
-const server = app.listen(env.PORT, "127.0.0.1", () => {
+const server = app.listen(env.PORT, "127.0.0.1", async () => {
   log("info", "server listening", { port: env.PORT })
+  try {
+    await initRealtime(server)
+  } catch (error) {
+    log("error", "realtime initialization failed", {
+      error: error instanceof Error ? error.message : "unknown",
+    })
+    if (env.NODE_ENV === "production") {
+      process.exit(1)
+    }
+  }
 })
 
-function shutdown(signal: string) {
+async function shutdown(signal: string) {
   log("info", "server shutting down", { signal })
+  await shutdownRealtime().catch(() => undefined)
   server.close(() => {
     process.exit(0)
   })
 }
 
 process.on("SIGINT", () => {
-  shutdown("SIGINT")
+  void shutdown("SIGINT")
 })
 
 process.on("SIGTERM", () => {
-  shutdown("SIGTERM")
+  void shutdown("SIGTERM")
 })

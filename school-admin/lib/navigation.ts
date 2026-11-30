@@ -240,7 +240,12 @@ export const navigation: NavSection[] = [
       {
         title: "Notifications",
         href: "/notifications-communication/notifications",
-        description: "School announcements and delivery history. Push notifications are not enabled in this milestone.",
+        description: "In-app notifications with real-time delivery when you are signed in.",
+      },
+      {
+        title: "Chat",
+        href: "/notifications-communication/chat",
+        description: "Direct messages. Recipient rules and discovery are defined in a later task.",
       },
     ],
   },

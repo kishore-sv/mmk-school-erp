@@ -10,6 +10,7 @@ import {
   selectChild as selectChildApi,
 } from "../services/auth/auth-api"
 import { clearSession, loadStoredSession, saveSession } from "../services/auth/session-store"
+import { connectMobileRealtime, disconnectMobileRealtime } from "../services/realtime/socket-client"
 
 type AuthState = {
   ready: boolean
@@ -79,6 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void restore()
   }, [restore])
+
+  useEffect(() => {
+    if (!user || !session) {
+      disconnectMobileRealtime()
+      return
+    }
+    connectMobileRealtime({ accessToken: session.accessToken, schoolCode: user.schoolCode })
+    return () => disconnectMobileRealtime()
+  }, [session?.accessToken, user?.schoolCode])
 
   const login = useCallback(
     async (input: { schoolCode: string; role: PortalRole; username: string; password: string }) => {

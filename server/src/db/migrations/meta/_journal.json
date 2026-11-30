@@ -169,6 +169,13 @@
       "when": 1797432000000,
       "tag": "0023_transport_management",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797518400000,
+      "tag": "0024_realtime_infrastructure",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,228 @@
+import type { RequestHandler } from "express"
+import { z } from "zod"
+
+import { ApiError } from "../platform/errors"
+import * as announcements from "./announcements.service"
+import * as chat from "./chat.service"
+import * as notifications from "./notifications.service"
+import * as pushTokens from "./push-tokens.service"
+import { recipientKindForPrincipal } from "./recipient"
+import type { RecipientKind } from "./recipient"
+
+function schoolRecipient(req: Parameters<RequestHandler>[0]): {
+  kind: RecipientKind
+  recipientId: string
+  schoolId: string
+  tenantId: string
+} {
+  if (!req.school) {
+    throw new ApiError(404, "NOT_FOUND", "Not found.")
+  }
+  if (req.schoolAdmin) {
+    return {
+      kind: "school_admin",
+      recipientId: req.schoolAdmin.id,
+      schoolId: req.school.id,
+      tenantId: req.school.tenantId,
+    }
+  }
+  if (req.portalUser && req.portalClaims) {
+    const kind = recipientKindForPrincipal({
+      app: "portal",
+      userId: req.portalClaims.sub,
+      sessionId: req.portalClaims.sid,
+      schoolId: req.school.id,
+      tenantId: req.school.tenantId,
+      portalRole: req.portalClaims.rol,
+      portalEntityId: req.portalClaims.eid,
+    })
+    if (!kind || kind === "platform_admin" || kind === "school_admin") {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access.")
+    }
+    return {
+      kind,
+      recipientId: req.portalClaims.sub,
+      schoolId: req.school.id,
+      tenantId: req.school.tenantId,
+    }
+  }
+  throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+}
+
+function platformRecipient(req: Parameters<RequestHandler>[0]) {
+  if (!req.platformAdmin) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+  }
+  return { kind: "platform_admin" as const, recipientId: req.platformAdmin.id }
+}
+
+export const listNotificationsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = req.baseUrl.includes("/platform") ? platformRecipient(req) : schoolRecipient(req)
+    const cursor = typeof req.query.cursor === "string" ? req.query.cursor : null
+    const result = await notifications.listNotifications({
+      ...scope,
+      schoolId: "schoolId" in scope ? scope.schoolId : null,
+      cursor,
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const unreadNotificationsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = req.baseUrl.includes("/platform") ? platformRecipient(req) : schoolRecipient(req)
+    const count = await notifications.unreadCount({
+      ...scope,
+      schoolId: "schoolId" in scope ? scope.schoolId : null,
+    })
+    res.json({ count })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const markNotificationReadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = req.baseUrl.includes("/platform") ? platformRecipient(req) : schoolRecipient(req)
+    const notificationId = z.string().uuid().parse(req.params.id)
+    const row = await notifications.markRead({
+      ...scope,
+      notificationId,
+      schoolId: "schoolId" in scope ? scope.schoolId : null,
+    })
+    if (!row) {
+      throw new ApiError(404, "NOT_FOUND", "Notification not found.")
+    }
+    res.json({ notification: row })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const markAllNotificationsReadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = req.baseUrl.includes("/platform") ? platformRecipient(req) : schoolRecipient(req)
+    const result = await notifications.markAllRead({
+      ...scope,
+      schoolId: "schoolId" in scope ? scope.schoolId : null,
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const listConversationsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = schoolRecipient(req)
+    const items = await chat.listConversations(scope)
+    res.json({ items })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const listMessagesHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = schoolRecipient(req)
+    const before = typeof req.query.before === "string" ? req.query.before : null
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const result = await chat.listMessages({
+      ...scope,
+      conversationId,
+      before,
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+const sendSchema = z.object({
+  body: z.string().min(1).max(8000),
+  idempotencyKey: z.string().min(8).max(128),
+  clientMessageId: z.string().max(128).optional(),
+})
+
+export const sendMessageHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = schoolRecipient(req)
+    const input = sendSchema.parse(req.body)
+    const senderKind =
+      scope.kind === "school_admin"
+        ? "school_admin"
+        : scope.kind
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const result = await chat.sendMessage({
+      schoolId: scope.schoolId,
+      tenantId: scope.tenantId,
+      conversationId,
+      senderKind,
+      senderId: scope.recipientId,
+      body: input.body,
+      idempotencyKey: input.idempotencyKey,
+      clientMessageId: input.clientMessageId,
+    })
+    res.status(result.duplicate ? 200 : 201).json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const listAnnouncementsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+  const items =
+      req.schoolAdmin != null
+        ? await announcements.listAnnouncementsForAdmin(req.school.id)
+        : await announcements.listPublishedAnnouncements(req.school.id)
+    res.json({ items })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const registerPushTokenHandler: RequestHandler = async (req, res, next) => {
+  try {
+    if (req.baseUrl.includes("/platform")) {
+      const scope = platformRecipient(req)
+      const row = await pushTokens.registerPlatformPushToken(scope.recipientId, req.body)
+      res.status(201).json({ token: row })
+      return
+    }
+    const scope = schoolRecipient(req)
+    const row = await pushTokens.registerSchoolPushToken({
+      schoolId: scope.schoolId,
+      kind: scope.kind,
+      recipientId: scope.recipientId,
+      body: req.body,
+    })
+    res.status(201).json({ token: row })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const deactivatePushTokenHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const token = z.object({ token: z.string().min(8) }).parse(req.body).token
+    if (req.baseUrl.includes("/platform")) {
+      res.status(204).end()
+      return
+    }
+    const scope = schoolRecipient(req)
+    await pushTokens.deactivateSchoolPushToken({
+      kind: scope.kind,
+      recipientId: scope.recipientId,
+      token,
+    })
+    res.status(204).end()
+  } catch (error) {
+    next(error)
+  }
+}

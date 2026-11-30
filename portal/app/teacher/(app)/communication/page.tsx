@@ -1,10 +1,5 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalParentTeacherChat } from "@/components/communication/portal-parent-teacher-chat"
 
 export default function Page() {
-  return (
-    <PortalPageIntro
-      title="Communication"
-      description="Messages and school announcements. This page is a placeholder until the feature ships."
-    />
-  )
+  return <PortalParentTeacherChat role="teacher" />
 }

@@ -3,6 +3,7 @@ import { Router } from "express"
 import { requireSchoolAvailable, requireSchoolHost } from "../../../middleware/tenant-host"
 import { requirePortalPasswordChanged, requirePortalUser } from "../portal-auth/middleware"
 import * as controller from "./controller"
+import { portalRealtimeRouter } from "../../realtime/realtime.routes"
 
 export const portalFeaturesRouter = Router()
 
@@ -19,3 +20,4 @@ portalFeaturesRouter.put("/attendance/class-teacher/register", controller.classT
 portalFeaturesRouter.post("/attendance/class-teacher/register/submit", controller.classTeacherSubmitRegister)
 portalFeaturesRouter.get("/transport/routes", controller.transportRoutes)
 portalFeaturesRouter.get("/transport/routes/:routeId", controller.transportRoute)
+portalFeaturesRouter.use("/realtime", portalRealtimeRouter)
