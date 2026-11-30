@@ -10,6 +10,7 @@ const envSchema = z.object({
   FCM_PROJECT_ID: z.string().default(""),
   FCM_CLIENT_EMAIL: z.string().default(""),
   FCM_PRIVATE_KEY: z.string().default(""),
+  PUSH_JOB_LEASE_MS: z.coerce.number().int().positive().default(120_000),
 })
 
 export type Env = z.infer<typeof envSchema>

@@ -10,9 +10,9 @@
  * Complete only after channel delivery succeeds (or skip when notification_deliveries already `sent`):
  *   UPDATE notification_outbox SET status = 'completed', processed_at = now() WHERE id = $id
  *
- * Inline compat (Phase A): persistAndDeliverNotification may emit Socket.IO and enqueue push jobs,
- * and updates notification_deliveries only. Outbox rows stay `pending` for the worker to claim,
- * inspect delivery rows, and complete without duplicate work.
+ * Phase B: Server outbox runner (`outbox-runner.ts`) claims pending rows, performs delivery,
+ * and sets `completed` only after success. Inline compat (`NOTIFICATION_INLINE_DELIVERY`) may
+ * pre-emit or pre-enqueue; the runner checks delivery rows / push jobs and skips duplicate work.
  */
 
 export const NotificationOutboxEventTypes = {

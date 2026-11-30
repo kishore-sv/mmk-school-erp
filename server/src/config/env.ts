@@ -52,6 +52,21 @@ const envSchema = z.object({
   FCM_PROJECT_ID: z.string().default(""),
   FCM_CLIENT_EMAIL: z.string().default(""),
   FCM_PRIVATE_KEY: z.string().default(""),
+  NOTIFICATION_INLINE_DELIVERY: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
+  NOTIFICATION_OUTBOX_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
+  NOTIFICATION_OUTBOX_POLL_MS: z.coerce.number().int().positive().default(1000),
+  NOTIFICATION_OUTBOX_CONCURRENCY: z.coerce.number().int().positive().default(2),
+  NOTIFICATION_OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(8),
+  NOTIFICATION_OUTBOX_STALE_MS: z.coerce.number().int().positive().default(300_000),
+  NOTIFICATION_PRESENCE_TTL_SECONDS: z.coerce.number().int().positive().default(120),
+  NOTIFICATION_DELIVERY_ACK_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+  PUSH_JOB_LEASE_MS: z.coerce.number().int().positive().default(120_000),
 })
 
 export type Env = z.infer<typeof envSchema>

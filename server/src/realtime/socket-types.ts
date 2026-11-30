@@ -9,6 +9,7 @@ export type SocketPrincipal = {
   tenantId: string | null
   portalRole?: PortalRole
   portalEntityId?: string
+  deviceId: string
 }
 
 export type AuthenticatedSocketData = {

@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 
+import { env } from "../../config"
 import { getDb } from "../../db"
 import { notificationRecipients, notifications } from "../../db/schema"
 import type { NotificationDto } from "../../realtime/protocol"
@@ -11,11 +12,8 @@ import { enqueuePushForNotification } from "./push-dispatch"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
 import { toNotificationDto } from "./notifications/notification-dto"
 import type { NotificationTypeKey } from "./notifications/notification-registry"
-import {
-  recordInlineInAppDelivery,
-  recordInlinePushEnqueue,
-  shouldSkipInlineInAppDelivery,
-} from "./notifications/notification-delivery-record"
+import { recordInlineInAppDelivery, recordInlinePushEnqueue } from "./notifications/notification-delivery-record"
+import { shouldRunInlineInAppDelivery, shouldRunInlinePushEnqueue } from "./notifications/inline-delivery"
 
 export type NotificationReadFilter = "all" | "read" | "unread"
 
@@ -250,8 +248,8 @@ export async function persistAndDeliverNotification(input: {
 
   const dto = toNotificationDto(row.notification, row.recipient)
 
-  const skipInline = await shouldSkipInlineInAppDelivery(recipient.recipientRowId)
-  if (!skipInline) {
+  const runInlineInApp = await shouldRunInlineInAppDelivery(recipient.recipientRowId)
+  if (runInlineInApp) {
     emitToRecipient({
       kind: input.kind,
       recipientId: input.recipientId,
@@ -269,7 +267,8 @@ export async function persistAndDeliverNotification(input: {
     await recordInlineInAppDelivery(recipient.recipientRowId)
   }
 
-  if (input.enqueuePush) {
+  const runInlinePush = input.enqueuePush && (await shouldRunInlinePushEnqueue(recipient.recipientRowId))
+  if (runInlinePush) {
     await enqueuePushForNotification(
       recipient.recipientRowId,
       input.kind,

@@ -20,6 +20,8 @@ import { assertTemplateVariables } from "./notifications/notification-templates"
 import { resolveNotificationActionKey } from "./notifications/notification-routes"
 import * as notificationService from "./notifications.service"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
+import { toNotificationDto } from "./notifications/notification-dto"
+import { enqueuePushForNotification } from "./push-dispatch"
 import { and, count, eq, sql } from "drizzle-orm"
 
 beforeAll(async () => {
@@ -184,17 +186,26 @@ test("push jobs store notification_recipient_id inbox id", async () => {
     INSERT INTO user_device_push_tokens (school_id, recipient_kind, recipient_id, platform, token)
     VALUES (NULL, 'school_admin', ${recipientId}::uuid, 'android', ${token})
   `)
-  const dto = await notificationService.persistAndDeliverNotification({
-    kind: "school_admin",
-    recipientId,
-    title: "Push",
-    body: "Job",
-    enqueuePush: true,
+  const created = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Push", body: "Job" },
+    recipients: [{ kind: "school_admin", recipientId }],
   })
+  const recipientRowId = created.recipients[0]!.recipientRowId
+  const [ctx] = await db
+    .select({
+      notification: notifications,
+      recipient: notificationRecipients,
+    })
+    .from(notificationRecipients)
+    .innerJoin(notifications, eq(notificationRecipients.notificationId, notifications.id))
+    .where(eq(notificationRecipients.id, recipientRowId))
+  const dto = toNotificationDto(ctx!.notification, ctx!.recipient)
+  await enqueuePushForNotification(recipientRowId, "school_admin", recipientId, null, dto)
   const jobs = await db
     .select()
     .from(pushDeliveryJobs)
-    .where(eq(pushDeliveryJobs.notificationRecipientId, dto.id))
+    .where(eq(pushDeliveryJobs.notificationRecipientId, recipientRowId))
   expect(jobs.length).toBeGreaterThan(0)
 })
 

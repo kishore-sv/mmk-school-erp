@@ -15,6 +15,7 @@ import * as portalService from "../features/school/portal-auth/service"
 import type { RealtimeClientApp } from "./protocol"
 import type { SocketPrincipal } from "./socket-types"
 import { log } from "../utils/logger"
+import { parseSocketDeviceId } from "./device-id"
 import { and, eq } from "drizzle-orm"
 import { getDb } from "../db"
 import { chatConversationParticipants } from "../db/schema"
@@ -73,9 +74,10 @@ function tenantHostConfig() {
 
 export async function authenticateSocket(
   request: IncomingMessage,
-  auth: { app?: unknown; token?: unknown; schoolCode?: unknown },
+  auth: { app?: unknown; token?: unknown; schoolCode?: unknown; deviceId?: unknown },
 ): Promise<SocketPrincipal | null> {
   const app = auth.app
+  const deviceId = parseSocketDeviceId(auth.deviceId)
   if (app !== "platform_admin" && app !== "school_admin" && app !== "portal" && app !== "mobile") {
     return null
   }
@@ -98,6 +100,7 @@ export async function authenticateSocket(
         sessionId: claims.sid,
         schoolId: null,
         tenantId: null,
+        deviceId,
       }
     }
 
@@ -140,6 +143,7 @@ export async function authenticateSocket(
         sessionId: claims.sid,
         schoolId: school.id,
         tenantId: school.tenantId,
+        deviceId,
       }
     }
 
@@ -165,6 +169,7 @@ export async function authenticateSocket(
       tenantId: school.tenantId,
       portalRole: claims.rol,
       portalEntityId: claims.eid,
+      deviceId,
     }
   } catch (error) {
     log("warn", "socket authentication rejected", {

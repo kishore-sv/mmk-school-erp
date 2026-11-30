@@ -10,6 +10,7 @@ const registerSchema = z.object({
   token: z.string().min(8).max(4096),
   platform: z.enum(["ios", "android", "web"]),
   deviceLabel: z.string().max(120).optional(),
+  deviceId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9._:-]+$/).optional(),
 })
 
 export async function registerSchoolPushToken(input: {
@@ -38,6 +39,7 @@ export async function registerSchoolPushToken(input: {
         recipientId: input.recipientId,
         platform: parsed.platform,
         deviceLabel: parsed.deviceLabel ?? null,
+        deviceId: parsed.deviceId ?? existing[0].deviceId ?? null,
         active: true,
         lastSeenAt: now,
         updatedAt: now,
@@ -55,6 +57,7 @@ export async function registerSchoolPushToken(input: {
       platform: parsed.platform,
       token: parsed.token,
       deviceLabel: parsed.deviceLabel ?? null,
+      deviceId: parsed.deviceId ?? null,
       active: true,
       lastSeenAt: now,
     })

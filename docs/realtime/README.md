@@ -88,7 +88,7 @@ Device tokens: `user_device_push_tokens`, `platform_push_tokens`. Delivery jobs:
 
 ## Notifications (Phase A)
 
-Normalized tables, registry, and transactional create APIs are documented in [`docs/notifications/phase-a-core.md`](../notifications/phase-a-core.md). Socket delivery still uses the existing emit path until Phase B outbox workers are added.
+Notification delivery (outbox, presence, FCM) is documented in [`docs/notifications/phase-b-delivery.md`](../notifications/phase-b-delivery.md). Schema and registry: [`phase-a-core.md`](../notifications/phase-a-core.md).
 
 ## Out of scope (later phases)
 

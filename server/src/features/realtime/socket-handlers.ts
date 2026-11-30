@@ -5,6 +5,13 @@ import { z } from "zod"
 import { RealtimeEvents, type ConnectionErrorPayload, type ConnectionReadyPayload } from "../../realtime/protocol"
 import type { SocketPrincipal } from "../../realtime/socket-types"
 import { registerConnection, unregisterConnection } from "../../realtime/connection-manager"
+import {
+  registerDevicePresence,
+  removeDeviceSocketPresence,
+  touchDevicePresence,
+} from "../../realtime/presence/redis-presence"
+import { acknowledgeNotificationDelivered } from "./notifications/delivery-acknowledgement"
+import { recipientKindForSocket } from "../../realtime/presence/recipient-kind"
 import { isJoinableServerRoom } from "../../realtime/rooms/room-manager"
 import { recipientKindForPrincipal } from "./recipient"
 import * as chat from "./chat.service"
@@ -32,6 +39,18 @@ export function registerRealtimeSocketHandlers(io: Server): void {
       return
     }
     registerConnection(socket, authPrincipal)
+    const recipientKind = recipientKindForSocket(authPrincipal)
+    if (recipientKind) {
+      void registerDevicePresence({
+        kind: recipientKind,
+        recipientUserId: authPrincipal.userId,
+        deviceId: authPrincipal.deviceId,
+        socketId: socket.id,
+        app: authPrincipal.app,
+        schoolId: authPrincipal.schoolId,
+        tenantId: authPrincipal.tenantId,
+      })
+    }
 
     const ready: ConnectionReadyPayload = {
       socketId: socket.id,
@@ -49,6 +68,14 @@ export function registerRealtimeSocketHandlers(io: Server): void {
     })
 
     socket.on("disconnect", () => {
+      if (recipientKind) {
+        void removeDeviceSocketPresence(
+          recipientKind,
+          authPrincipal.userId,
+          authPrincipal.deviceId,
+          socket.id,
+        )
+      }
       unregisterConnection(socket.id)
       const key = `${socket.id}:typing`
       const timer = typingTimers.get(key)
@@ -130,6 +157,33 @@ export function registerRealtimeSocketHandlers(io: Server): void {
           conversationId: input.data.conversationId,
           userId: auth.userId,
         })
+    })
+
+    socket.on(RealtimeEvents.notificationDelivered, async (raw, ack) => {
+      const auth = principal(socket)
+      if (!auth) {
+        ack?.({ ok: false })
+        return
+      }
+      const parsed = z.object({ notificationId: z.string().uuid() }).safeParse(raw)
+      if (!parsed.success) {
+        ack?.({ ok: false })
+        return
+      }
+      const ok = await acknowledgeNotificationDelivered(auth, parsed.data.notificationId)
+      ack?.({ ok })
+    })
+
+    socket.on("presence:heartbeat", () => {
+      const auth = principal(socket)
+      if (!auth) {
+        return
+      }
+      const kind = recipientKindForSocket(auth)
+      if (!kind) {
+        return
+      }
+      void touchDevicePresence(kind, auth.userId, auth.deviceId, socket.id)
     })
 
     socket.on(RealtimeEvents.notificationRead, async (raw, ack) => {

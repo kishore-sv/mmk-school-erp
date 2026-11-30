@@ -51,6 +51,7 @@ await Promise.all([
     postgresUrl: env.POSTGRES_URL,
     pushProvider: env.PUSH_PROVIDER,
     concurrency: env.WORKER_CONCURRENCY,
+    leaseMs: env.PUSH_JOB_LEASE_MS,
     stopping: () => stopping,
   }),
 ])

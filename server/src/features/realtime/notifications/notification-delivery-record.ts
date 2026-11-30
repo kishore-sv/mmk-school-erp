@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 
 import { getDb } from "../../../db"
 import { notificationDeliveries } from "../../../db/schema"
@@ -27,7 +27,7 @@ export async function getDeliveryStatus(
 /** Returns true when inline emit/enqueue must not run again (idempotent compat). */
 export async function shouldSkipInlineInAppDelivery(notificationRecipientId: string): Promise<boolean> {
   const status = await getDeliveryStatus(notificationRecipientId, "in_app")
-  return status === "sent" || status === "processing"
+  return status === "sent" || status === "processing" || status === "acknowledged"
 }
 
 /**
@@ -51,6 +51,7 @@ export async function recordInlineInAppDelivery(notificationRecipientId: string)
       and(
         eq(notificationDeliveries.notificationRecipientId, notificationRecipientId),
         eq(notificationDeliveries.channel, "in_app"),
+        sql`${notificationDeliveries.status} NOT IN ('sent', 'acknowledged')`,
       ),
     )
 }

@@ -15,7 +15,10 @@ import { clearSession, loadStoredSession, saveSession } from "../services/auth/s
 import { accessTokenNeedsRefresh } from "../services/auth/token-utils"
 import { refreshMobileSession } from "../services/api/client"
 import { isAuthError, isTransientError, type ApiFailure } from "../services/api/api-error"
+import { getStableDeviceId } from "../services/realtime/device-id"
 import { connectMobileRealtime, disconnectMobileRealtime, updateMobileRealtimeAuth } from "../services/realtime/socket-client"
+import { deactivatePushTokenOnServer, getNativeDevicePushToken } from "../services/notifications/push-token"
+import { notificationService } from "../services/notifications/notification-service"
 
 export type AuthStatus = "initializing" | "authenticated" | "unauthenticated" | "refreshing"
 
@@ -46,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<MobileSession | null>(null)
   const sessionRef = useRef<MobileSession | null>(null)
   const userRef = useRef<PortalUser | null>(null)
+  const deviceIdRef = useRef<string | null>(null)
   const expiringRef = useRef(false)
 
   useEffect(() => {
@@ -94,7 +98,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       onSessionRefreshed: async ({ user: nextUser, session: nextSession }) => {
         await applyAuth(nextUser, nextSession)
-        updateMobileRealtimeAuth(nextSession.accessToken, nextUser.schoolCode)
+        if (deviceIdRef.current) {
+          updateMobileRealtimeAuth(nextSession.accessToken, nextUser.schoolCode, deviceIdRef.current)
+        }
       },
       onSessionExpired: expireAuth,
     })
@@ -177,8 +183,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       disconnectMobileRealtime()
       return
     }
-    connectMobileRealtime({ accessToken: session.accessToken, schoolCode: user.schoolCode })
-    return () => disconnectMobileRealtime()
+    let cancelled = false
+    void (async () => {
+      const deviceId = await getStableDeviceId()
+      if (cancelled) {
+        return
+      }
+      deviceIdRef.current = deviceId
+      connectMobileRealtime({
+        accessToken: session.accessToken,
+        schoolCode: user.schoolCode,
+        deviceId,
+      })
+      await notificationService.registerPushToken(user.schoolCode, session.accessToken)
+    })()
+    return () => {
+      cancelled = true
+      disconnectMobileRealtime()
+    }
   }, [session?.accessToken, user?.schoolCode])
 
   useEffect(() => {
@@ -213,6 +235,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     const schoolCode = user?.schoolCode
     const refreshToken = session?.refreshToken
+    const accessToken = session?.accessToken
+    const pushToken = accessToken ? await getNativeDevicePushToken() : null
     setUser(null)
     setSession(null)
     sessionRef.current = null
@@ -220,6 +244,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("unauthenticated")
     await clearSession()
     disconnectMobileRealtime()
+    if (schoolCode && accessToken && pushToken) {
+      try {
+        await deactivatePushTokenOnServer(schoolCode, accessToken, pushToken)
+      } catch {
+        /* best effort */
+      }
+    }
     if (schoolCode && refreshToken) {
       try {
         await logoutPortal(schoolCode, refreshToken)

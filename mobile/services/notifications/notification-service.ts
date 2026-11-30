@@ -30,10 +30,13 @@ export const notificationService = {
       createdAt: item.createdAt,
     }))
   },
-  connectRealtime(accessToken: string, schoolCode: string) {
-    return connectMobileRealtime({ accessToken, schoolCode })
+  async connectRealtime(accessToken: string, schoolCode: string) {
+    const { getStableDeviceId } = await import("../realtime/device-id")
+    const deviceId = await getStableDeviceId()
+    return connectMobileRealtime({ accessToken, schoolCode, deviceId })
   },
-  async registerPushToken(_schoolCode: string, _accessToken: string, _token: string): Promise<void> {
-    /* Expo push token registration wired when EAS/FCM is configured */
+  async registerPushToken(schoolCode: string, accessToken: string): Promise<void> {
+    const { registerNativePushTokenWithServer } = await import("./push-token")
+    await registerNativePushTokenWithServer(schoolCode, accessToken)
   },
 }

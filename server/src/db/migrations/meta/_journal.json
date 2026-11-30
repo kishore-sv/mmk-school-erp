@@ -190,6 +190,20 @@
       "when": 1797691200000,
       "tag": "0026_push_job_recipient_column",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797777600000,
+      "tag": "0027_notification_delivery_phase_b",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797864000000,
+      "tag": "0028_push_priority_provider",
+      "breakpoints": true
     }
   ]
 }

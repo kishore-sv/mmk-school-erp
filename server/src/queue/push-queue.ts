@@ -5,6 +5,8 @@ import { env } from "../config"
 import { getDb } from "../db"
 import { pushDeliveryJobs } from "../db/schema"
 import { log } from "../utils/logger"
+import type { NotificationPriority } from "../features/realtime/notifications/notification-priorities"
+import { pushQueueScore } from "./push-priority"
 
 const READY_KEY = "mmk:push:ready"
 const PAYLOAD_PREFIX = "mmk:push:payload:"
@@ -28,6 +30,7 @@ export type PushJobPayload = {
   idempotencyKey: string
   attempt: number
   maxAttempts: number
+  priority: NotificationPriority
   correlationId?: string | null
   data?: Record<string, string>
 }
@@ -41,6 +44,7 @@ export async function enqueuePushJob(input: {
   payload: Omit<PushJobPayload, "id" | "pushJobId" | "attempt">
   maxAttempts?: number
   correlationId?: string | null
+  priority?: NotificationPriority
 }): Promise<string | null> {
   const db = getDb()
   const existing = await db
@@ -61,6 +65,7 @@ export async function enqueuePushJob(input: {
       idempotencyKey: input.idempotencyKey,
       maxAttempts: input.maxAttempts ?? 5,
       correlationId: input.correlationId ?? null,
+      priority: input.priority ?? "normal",
       payload: input.payload as Record<string, unknown>,
     })
     .returning()
@@ -73,6 +78,7 @@ export async function enqueuePushJob(input: {
     pushJobId: row.id,
     attempt: 0,
     maxAttempts: row.maxAttempts,
+    priority: row.priority ?? input.priority ?? "normal",
     correlationId: input.correlationId ?? null,
   }
   try {
@@ -82,7 +88,11 @@ export async function enqueuePushJob(input: {
       return row.id
     }
     await connection.send("SET", [PAYLOAD_PREFIX + row.id, JSON.stringify(job), "EX", "86400"])
-    await connection.send("ZADD", [READY_KEY, String(Date.now()), row.id])
+    await connection.send("ZADD", [
+      READY_KEY,
+      String(pushQueueScore(job.priority, Date.now())),
+      row.id,
+    ])
     return row.id
   } catch (error) {
     log("error", "push enqueue failed", { jobId: row.id, error: error instanceof Error ? error.name : "unknown" })

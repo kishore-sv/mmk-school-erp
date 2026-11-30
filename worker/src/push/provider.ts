@@ -1,3 +1,5 @@
+import { getFcmMessaging } from "./fcm-admin"
+
 export type PushJobPayload = {
   id: string
   pushJobId: string
@@ -9,6 +11,7 @@ export type PushJobPayload = {
   idempotencyKey: string
   attempt: number
   maxAttempts: number
+  priority?: "critical" | "high" | "normal" | "low"
   correlationId?: string | null
   data?: Record<string, string>
 }
@@ -16,7 +19,9 @@ export type PushJobPayload = {
 export type PushSendResult = {
   ok: boolean
   invalidToken?: boolean
+  permanentError?: boolean
   error?: string
+  providerMessageId?: string
 }
 
 export type PushProvider = {
@@ -25,13 +30,37 @@ export type PushProvider = {
 
 export function createPushProvider(name: "console" | "fcm"): PushProvider {
   if (name === "fcm") {
+    const config = {
+      projectId: process.env.FCM_PROJECT_ID ?? "",
+      clientEmail: process.env.FCM_CLIENT_EMAIL ?? "",
+      privateKey: process.env.FCM_PRIVATE_KEY ?? "",
+    }
+    const fcm = getFcmMessaging(config)
     return {
       async send(job) {
-        const projectId = process.env.FCM_PROJECT_ID ?? ""
-        if (!projectId) {
-          return { ok: false, error: "FCM is not configured." }
+        if (!fcm.configured) {
+          return { ok: false, error: fcm.reason, permanentError: true }
         }
-        return { ok: false, error: "FCM provider integration pending credentials wiring." }
+        try {
+          const messageId = await fcm.messaging.send({
+            token: job.token,
+            notification: { title: job.title, body: job.body },
+            data: {
+              ...(job.data ?? {}),
+              notificationRecipientId: job.correlationId ?? "",
+            },
+            android: { priority: "high" },
+            apns: { payload: { aps: { sound: "default" } } },
+          })
+          return { ok: true, providerMessageId: messageId }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "FCM send failed"
+          const invalid =
+            message.includes("registration-token-not-registered") ||
+            message.includes("NotRegistered") ||
+            message.includes("InvalidRegistration")
+          return { ok: false, invalidToken: invalid, error: message.slice(0, 500) }
+        }
       },
     }
   }
@@ -42,7 +71,7 @@ export function createPushProvider(name: "console" | "fcm"): PushProvider {
         platform: job.platform,
         title: job.title,
       })
-      return { ok: true }
+      return { ok: true, providerMessageId: "console" }
     },
   }
 }
