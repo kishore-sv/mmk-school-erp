@@ -30,6 +30,7 @@ const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   { key: "transport.routes", href: "/transport-management/routes" },
   { key: "transport.vehicles", href: "/transport-management/vehicles" },
   { key: "communication.announcements", href: "/notifications-communication/announcements" },
+  { key: "communication.announcements", href: "/notifications-communication/platform-announcements" },
   { key: "communication.notifications", href: "/notifications-communication/notifications" },
   { key: "reports.catalogue", href: "/reports-analytics/catalogue" },
   { key: "settings.security", href: "/settings-permissions/security" },

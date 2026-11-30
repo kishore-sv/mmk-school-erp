@@ -6,6 +6,7 @@ import { recipientKindForPrincipal } from "../realtime/recipient"
 import type { RecipientKind } from "../realtime/recipient"
 import {
   attachCompletedUpload,
+  completeAnnouncementAttachmentUpload,
   createAttachmentUploadIntent,
   presignedDownloadForRecipient,
   removeAttachment,
@@ -406,6 +407,47 @@ export const attachPlatformUploadHandler: RequestHandler = async (req, res, next
       auditFromReq(req),
     )
     res.status(201).json({ item })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const completeSchoolAttachmentUploadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const actor = schoolActor(req)
+    const result = await completeAnnouncementAttachmentUpload(req.params.id!, req.params.uploadId!, {
+      kind: "school_admin",
+      id: actor.adminId,
+      schoolId: actor.schoolId,
+      tenantId: actor.tenantId,
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const completePlatformAttachmentUploadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await completeAnnouncementAttachmentUpload(req.params.id!, req.params.uploadId!, {
+      kind: "platform_admin",
+      id: platformActor(req),
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const removePlatformAttachmentHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const item = await removeAttachment(
+      req.params.id!,
+      req.params.attachmentId!,
+      { kind: "platform_admin", id: platformActor(req) },
+      auditFromReq(req),
+    )
+    res.json(item)
   } catch (error) {
     next(error)
   }

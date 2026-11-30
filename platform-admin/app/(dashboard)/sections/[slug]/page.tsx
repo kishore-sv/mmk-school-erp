@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/page-header"
+import { PlatformAnnouncementsPage } from "@/features/announcements/platform-announcements-page"
 import { sectionTitles } from "@/lib/page-titles"
 
 export default async function SectionPage({
@@ -14,12 +15,16 @@ export default async function SectionPage({
         title={title}
         crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: title }]}
       />
-      <div className="rounded-xl border p-8">
-        <p className="font-medium">This section is not available yet.</p>
-        <p className="text-muted-foreground mt-1 text-sm">
-          It is reserved in the platform navigation. No records or actions are available here.
-        </p>
-      </div>
+      {slug === "announcements" ? (
+        <PlatformAnnouncementsPage />
+      ) : (
+        <div className="rounded-xl border p-8">
+          <p className="font-medium">This section is not available yet.</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            It is reserved in the platform navigation. No records or actions are available here.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

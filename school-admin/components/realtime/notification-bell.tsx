@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 import { IconBell } from "@tabler/icons-react"
 
+import Image from "next/image"
+
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
@@ -79,7 +81,17 @@ export function NotificationBell() {
           {loading ? <p className="px-2 py-4 text-sm text-muted-foreground">Loading…</p> : null}
           {error ? <p className="px-2 py-4 text-sm text-destructive">{error}</p> : null}
           {!loading && !error && items.length === 0 ? (
-            <p className="px-2 py-4 text-sm text-muted-foreground">There are no notifications yet.</p>
+            <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
+              <Image
+                src="/illustrations/notifications_empty.svg"
+                alt=""
+                width={72}
+                height={56}
+                className="max-w-[72px] opacity-90"
+              />
+              <p className="text-sm font-medium">No notifications yet</p>
+              <p className="text-muted-foreground text-xs">New alerts will show up here.</p>
+            </div>
           ) : null}
           <ul className="max-h-80 space-y-1 overflow-y-auto">
             {items.map((item) => (

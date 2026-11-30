@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import { and, eq, isNull, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
 
 import { env } from "../../config"
@@ -81,6 +81,78 @@ export async function createAttachmentUploadIntent(
   })
 
   return { uploadId, presigned, displayName: input.displayName }
+}
+
+export async function completeAnnouncementAttachmentUpload(
+  announcementId: string,
+  uploadId: string,
+  actor: Actor,
+) {
+  const db = getDb()
+  const [announcement] = await db.select().from(announcements).where(eq(announcements.id, announcementId)).limit(1)
+  if (!announcement) {
+    throw new ApiError(404, "NOT_FOUND", "The announcement was not found.")
+  }
+  if (announcement.status !== "draft" && announcement.status !== "scheduled") {
+    throw new ApiError(400, "INVALID_STATE", "Attachments can only be changed on drafts.")
+  }
+  if (actor.kind === "school_admin") {
+    if (announcement.scope !== "school" || announcement.schoolId !== actor.schoolId) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to this announcement.")
+    }
+  } else if (announcement.scope !== "platform") {
+    throw new ApiError(403, "FORBIDDEN", "You do not have access to this announcement.")
+  }
+
+  const [upload] = await db.select().from(storageUploads).where(eq(storageUploads.id, uploadId)).limit(1)
+  if (!upload || upload.purpose !== "announcement_attachment" || upload.status !== "pending") {
+    throw new ApiError(409, "INVALID_STATE", "This upload is not available for completion.")
+  }
+  if (!upload.objectKey.includes(announcementId)) {
+    throw new ApiError(403, "FORBIDDEN", "This upload does not belong to the announcement.")
+  }
+  if (actor.kind === "school_admin" && upload.schoolId !== actor.schoolId) {
+    throw new ApiError(403, "FORBIDDEN", "This upload does not belong to your school.")
+  }
+
+  const storage = createStorageProvider(env)
+  const metadata = await storage.getObjectMetadata({ bucket: env.STORAGE_BUCKET, key: upload.objectKey })
+  if (!metadata.size || metadata.size > upload.contentLength || metadata.size > 15_000_000) {
+    throw new ApiError(400, "FILE_TOO_LARGE", "The uploaded file does not match the declared size.")
+  }
+
+  await db
+    .update(storageUploads)
+    .set({ status: "completed", completedAt: new Date() })
+    .where(eq(storageUploads.id, upload.id))
+  return { uploadId: upload.id, status: "completed" as const }
+}
+
+export async function listAttachmentsForAnnouncement(announcementId: string) {
+  const db = getDb()
+  const rows = await db
+    .select({ attachment: announcementAttachments, upload: storageUploads })
+    .from(announcementAttachments)
+    .innerJoin(storageUploads, eq(announcementAttachments.storageUploadId, storageUploads.id))
+    .where(and(eq(announcementAttachments.announcementId, announcementId), isNull(announcementAttachments.removedAt)))
+    .orderBy(announcementAttachments.sortOrder)
+  return rows.map((row) => toAttachmentDto(row.attachment, row.upload))
+}
+
+export async function attachmentCountsForAnnouncements(announcementIds: string[]) {
+  if (announcementIds.length === 0) {
+    return new Map<string, number>()
+  }
+  const db = getDb()
+  const rows = await db
+    .select({
+      announcementId: announcementAttachments.announcementId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(announcementAttachments)
+    .where(and(inArray(announcementAttachments.announcementId, announcementIds), isNull(announcementAttachments.removedAt)))
+    .groupBy(announcementAttachments.announcementId)
+  return new Map(rows.map((row) => [row.announcementId, Number(row.count)]))
 }
 
 async function assertUploadOwned(announcement: typeof announcements.$inferSelect, uploadId: string, actor: Actor) {

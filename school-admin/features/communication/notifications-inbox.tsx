@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import { ListEmptyState } from "@/components/list-empty-state"
 import { Button } from "@/components/ui/button"
 import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
@@ -43,8 +44,13 @@ export function NotificationsInbox() {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-        There are no notifications yet.
+      <div className="rounded-lg border border-dashed bg-card">
+        <ListEmptyState
+          size="md"
+          title="No notifications yet"
+          description="In-app alerts from the platform, announcements, and other school activity will appear here."
+          illustrationSrc="/illustrations/notifications_empty.svg"
+        />
       </div>
     )
   }

@@ -236,7 +236,12 @@ export const navigation: NavSection[] = [
     icon: IconBell,
     description: "Announcements and audience-specific messages. Delivery channels are not enabled in this milestone.",
     items: [
-      { title: "Announcements", href: "/notifications-communication/announcements", description: "Announcement composition will be available here." },
+      { title: "Announcements", href: "/notifications-communication/announcements", description: "Create and publish announcements for teachers, parents, and students." },
+      {
+        title: "Platform announcements",
+        href: "/notifications-communication/platform-announcements",
+        description: "Announcements published by platform administration for your school.",
+      },
       {
         title: "Notifications",
         href: "/notifications-communication/notifications",

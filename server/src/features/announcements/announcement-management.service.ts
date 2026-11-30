@@ -16,6 +16,7 @@ import type {
   createSchoolAnnouncementSchema,
   updateAnnouncementSchema,
 } from "./announcement-schemas"
+import { listAttachmentsForAnnouncement } from "./announcement-attachments.service"
 import { toManagementDto } from "./announcement-dto"
 import { countAnnouncementRecipients, validateSchoolTargetingForPlatform } from "./announcement-targeting.service"
 
@@ -241,6 +242,7 @@ export async function getManagementAnnouncement(
       targeting: row.targeting,
     })
   }
+  dto.attachments = await listAttachmentsForAnnouncement(id)
   return dto
 }
 

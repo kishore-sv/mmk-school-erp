@@ -6,6 +6,7 @@ import { ApiError } from "../platform/errors"
 import type { RecipientKind } from "../realtime/recipient"
 import { emitSchoolAnnouncements } from "../realtime/realtime.emit"
 import { RealtimeEvents } from "../../realtime/protocol"
+import { attachmentCountsForAnnouncements, listAttachmentsForAnnouncement } from "./announcement-attachments.service"
 import { toInboxDto } from "./announcement-dto"
 
 export async function listInbox(input: {
@@ -37,6 +38,13 @@ export async function listInbox(input: {
     .limit(limit + 1)
 
   const items = rows.slice(0, limit).map((row) => toInboxDto(row.recipient, row.announcement))
+  const counts = await attachmentCountsForAnnouncements(items.map((item) => item.announcementId))
+  for (const item of items) {
+    const count = counts.get(item.announcementId) ?? 0
+    if (count > 0) {
+      item.attachmentCount = count
+    }
+  }
   const nextCursor = rows.length > limit ? items[items.length - 1]?.createdAt ?? null : null
   return { items, nextCursor }
 }
@@ -84,7 +92,13 @@ export async function getInboxItem(
   if (!row) {
     throw new ApiError(404, "NOT_FOUND", "The announcement was not found.")
   }
-  return toInboxDto(row.recipient, row.announcement)
+  const item = toInboxDto(row.recipient, row.announcement)
+  const attachments = await listAttachmentsForAnnouncement(row.announcement.id)
+  if (attachments.length > 0) {
+    item.attachments = attachments
+    item.attachmentCount = attachments.length
+  }
+  return item
 }
 
 export async function markInboxRead(

@@ -1,0 +1,92 @@
+"use client"
+
+import { useCallback, useEffect, useState } from "react"
+
+import { PortalEmptyState } from "@/components/portal-empty-state"
+import { Button } from "@/components/ui/button"
+import {
+  fetchNotifications,
+  fetchUnreadCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "@/lib/realtime/notifications-api"
+import type { NotificationDto } from "@/lib/realtime/protocol"
+
+export function PortalNotificationsInbox() {
+  const [items, setItems] = useState<NotificationDto[]>([])
+  const [count, setCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [list, unread] = await Promise.all([fetchNotifications(), fetchUnreadCount()])
+      setItems(list.items)
+      setCount(unread.count)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load notifications.")
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+    const onChange = () => void load()
+    window.addEventListener("mmk:notifications-changed", onChange)
+    return () => window.removeEventListener("mmk:notifications-changed", onChange)
+  }, [load])
+
+  if (loading) {
+    return <p className="text-muted-foreground text-sm">Loading notifications…</p>
+  }
+
+  if (error) {
+    return <p className="text-destructive text-sm">{error}</p>
+  }
+
+  if (items.length === 0) {
+    return (
+      <PortalEmptyState
+        title="No notifications yet"
+        description="Alerts from your school—attendance updates, fee reminders, announcements, and more—will appear here."
+        illustrationSrc="/illustrations/notifications_empty.svg"
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">{count} unread</p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={count === 0}
+          onClick={() => void markAllNotificationsRead().then(load)}
+        >
+          Mark all as read
+        </Button>
+      </div>
+      <ul className="divide-y rounded-lg border">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-start justify-between gap-4 px-4 py-3">
+            <div>
+              <p className={`text-sm font-medium ${item.readAt ? "text-muted-foreground" : ""}`}>{item.title}</p>
+              <p className="text-muted-foreground text-sm">{item.body}</p>
+              <p className="text-muted-foreground text-xs">{new Date(item.createdAt).toLocaleString()}</p>
+            </div>
+            {!item.readAt ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => void markNotificationRead(item.id).then(load)}>
+                Mark read
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

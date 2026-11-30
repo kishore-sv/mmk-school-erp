@@ -1,0 +1,26 @@
+/** Mirrored from server/src/realtime/protocol.ts */
+export const RealtimeEvents = {
+  connectionReady: "connection:ready",
+  connectionError: "connection:error",
+  notificationNew: "notification:new",
+  notificationUnreadCount: "notification:unread-count",
+  announcementNew: "announcement:new",
+  announcementUpdated: "announcement:updated",
+  announcementArchived: "announcement:archived",
+} as const
+
+export type RealtimeClientApp = "platform_admin" | "school_admin" | "portal" | "mobile"
+
+export type NotificationDto = {
+  id: string
+  title: string
+  body: string
+  readAt: string | null
+  createdAt: string
+  metadata: Record<string, unknown>
+  type?: string
+  category?: string
+  priority?: string
+  iconKey?: string
+  actionKey?: string | null
+}

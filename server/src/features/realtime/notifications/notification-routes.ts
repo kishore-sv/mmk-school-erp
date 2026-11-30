@@ -65,8 +65,8 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
     ],
     destinations: {
       platform_admin: "/sections/announcements",
-      school_admin: "/notifications-communication/announcements",
-      portal: "/announcements",
+      school_admin: "/notifications-communication/platform-announcements",
+      portal: "/parent/announcements",
       mobile: "/announcements",
     },
     fallback: {

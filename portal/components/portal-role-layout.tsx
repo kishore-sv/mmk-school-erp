@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { IconHeadset } from "@tabler/icons-react"
 
 import { AppCrumbs } from "@/components/app-crumbs"
+import { PortalRealtimeProvider } from "@/components/realtime/realtime-provider"
 import { PortalSessionProvider } from "@/components/portal-session-provider"
 import { NavSearchProvider } from "@/components/sidebar-search"
 import { Button } from "@/components/ui/button"
@@ -37,6 +38,7 @@ function PortalHelpHeaderButton() {
 export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
   return (
     <PortalSessionProvider>
+      <PortalRealtimeProvider>
       <SidebarProvider>
         <NavSearchProvider>
           {sidebar}
@@ -53,6 +55,7 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
           </SidebarInset>
         </NavSearchProvider>
       </SidebarProvider>
+      </PortalRealtimeProvider>
     </PortalSessionProvider>
   )
 }

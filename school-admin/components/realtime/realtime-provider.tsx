@@ -18,11 +18,20 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     const onNew = () => {
       window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
     }
+    const onAnnouncements = () => {
+      window.dispatchEvent(new CustomEvent("mmk:announcements-changed"))
+    }
     socket.on(RealtimeEvents.notificationNew, onNew)
     socket.on(RealtimeEvents.notificationUnreadCount, onNew)
+    socket.on(RealtimeEvents.announcementNew, onAnnouncements)
+    socket.on(RealtimeEvents.announcementUpdated, onAnnouncements)
+    socket.on(RealtimeEvents.announcementArchived, onAnnouncements)
     return () => {
       socket.off(RealtimeEvents.notificationNew, onNew)
       socket.off(RealtimeEvents.notificationUnreadCount, onNew)
+      socket.off(RealtimeEvents.announcementNew, onAnnouncements)
+      socket.off(RealtimeEvents.announcementUpdated, onAnnouncements)
+      socket.off(RealtimeEvents.announcementArchived, onAnnouncements)
       disconnectRealtime()
     }
   }, [ready, user])

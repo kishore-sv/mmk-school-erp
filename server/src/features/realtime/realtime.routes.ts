@@ -17,6 +17,7 @@ import {
   listSchoolManagementHandler,
   markAllInboxReadHandler,
   markInboxReadHandler,
+  completeSchoolAttachmentUploadHandler,
   previewSchoolRecipientsHandler,
   publishSchoolAnnouncementHandler,
   removeSchoolAttachmentHandler,
@@ -72,6 +73,11 @@ schoolAdminRealtimeRouter.post("/announcements/:id/schedule", ...schoolAnnouncem
 schoolAdminRealtimeRouter.post("/announcements/:id/archive", ...schoolAnnouncementWrite, archiveSchoolAnnouncementHandler)
 schoolAdminRealtimeRouter.post("/announcements/:id/attachments/intent", ...schoolAnnouncementWrite, attachmentIntentHandler)
 schoolAdminRealtimeRouter.post("/announcements/:id/attachments", ...schoolAnnouncementWrite, attachSchoolUploadHandler)
+schoolAdminRealtimeRouter.post(
+  "/announcements/:id/attachments/uploads/:uploadId/complete",
+  ...schoolAnnouncementWrite,
+  completeSchoolAttachmentUploadHandler,
+)
 schoolAdminRealtimeRouter.delete(
   "/announcements/:id/attachments/:attachmentId",
   ...schoolAnnouncementWrite,
@@ -87,12 +93,14 @@ registerTenantRealtimeRoutes(mobileRealtimeRouter, [])
 import {
   archivePlatformAnnouncementHandler,
   attachPlatformUploadHandler,
+  completePlatformAttachmentUploadHandler,
   createPlatformAnnouncementHandler,
   getPlatformManagementHandler,
   listPlatformManagementHandler,
   platformAttachmentIntentHandler,
   previewPlatformRecipientsHandler,
   publishPlatformAnnouncementHandler,
+  removePlatformAttachmentHandler,
   schedulePlatformAnnouncementHandler,
   updatePlatformAnnouncementHandler,
 } from "../announcements/announcements.controller"
@@ -116,3 +124,13 @@ platformRealtimeRouter.post("/announcements/:id/schedule", ...platformWrite, sch
 platformRealtimeRouter.post("/announcements/:id/archive", ...platformWrite, archivePlatformAnnouncementHandler)
 platformRealtimeRouter.post("/announcements/:id/attachments/intent", ...platformWrite, platformAttachmentIntentHandler)
 platformRealtimeRouter.post("/announcements/:id/attachments", ...platformWrite, attachPlatformUploadHandler)
+platformRealtimeRouter.post(
+  "/announcements/:id/attachments/uploads/:uploadId/complete",
+  ...platformWrite,
+  completePlatformAttachmentUploadHandler,
+)
+platformRealtimeRouter.delete(
+  "/announcements/:id/attachments/:attachmentId",
+  ...platformWrite,
+  removePlatformAttachmentHandler,
+)

@@ -35,6 +35,7 @@ export const teacherNavigation: PortalNavItem[] = [
   { title: "School calendar", url: "/teacher/calendar", icon: <IconCalendar /> },
   { title: "Transport routes", url: "/teacher/transport/routes", icon: <IconBus /> },
   { title: "Communication", url: "/teacher/communication", icon: <IconMessage /> },
+  { title: "Announcements", url: "/teacher/announcements", icon: <IconBell /> },
   { title: "Settings", url: "/teacher/settings", icon: <IconSettings /> },
   { title: "Help", url: "/teacher/help", icon: <IconHeadset /> },
 ]
@@ -48,6 +49,7 @@ export const studentNavigation: PortalNavItem[] = [
   { title: "Exams & results", url: "/student/exams", icon: <IconChalkboard /> },
   { title: "Calendar", url: "/student/calendar", icon: <IconCalendar /> },
   { title: "Transport routes", url: "/student/transport/routes", icon: <IconBus /> },
+  { title: "Announcements", url: "/student/announcements", icon: <IconBell /> },
   { title: "Notifications", url: "/student/notifications", icon: <IconMessage /> },
   { title: "Settings", url: "/student/settings", icon: <IconSettings /> },
   { title: "Help", url: "/student/help", icon: <IconHeadset /> },
@@ -65,6 +67,7 @@ export const parentNavigation: PortalNavItem[] = [
   { title: "Calendar", url: "/parent/calendar", icon: <IconCalendar /> },
   { title: "Transport routes", url: "/parent/transport/routes", icon: <IconBus /> },
   { title: "Communication", url: "/parent/communication", icon: <IconMessage /> },
+  { title: "Announcements", url: "/parent/announcements", icon: <IconBell /> },
   { title: "Notifications", url: "/parent/notifications", icon: <IconBell /> },
   { title: "Settings", url: "/parent/settings", icon: <IconSettings /> },
   { title: "Help", url: "/parent/help", icon: <IconHeadset /> },

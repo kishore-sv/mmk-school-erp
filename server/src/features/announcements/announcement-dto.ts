@@ -26,11 +26,13 @@ export type AnnouncementManagementDto = {
 export type AnnouncementInboxDto = {
   id: string
   announcementId: string
+  scope: "school" | "platform"
   title: string
   body: string
   publishedAt: string | null
   readAt: string | null
   createdAt: string
+  attachmentCount?: number
   attachments?: AnnouncementAttachmentDto[]
 }
 
@@ -68,6 +70,7 @@ export function toInboxDto(
   return {
     id: recipient.id,
     announcementId: announcement.id,
+    scope: announcement.scope,
     title: announcement.title,
     body: announcement.body,
     publishedAt: announcement.publishedAt?.toISOString() ?? null,
