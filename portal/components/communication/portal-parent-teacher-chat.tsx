@@ -1,6 +1,6 @@
 "use client"
 
-import { IconMessage, IconSend } from "@tabler/icons-react"
+import { IconMessage, IconPlus, IconSend } from "@tabler/icons-react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -24,6 +24,9 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
 import { Separator } from "@/components/ui/separator"
+import { Button } from "../ui/button"
+import Image from "next/image"
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 
 type PortalParentTeacherChatProps = {
   role: "parent" | "teacher"
@@ -46,12 +49,15 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   const text = copy[role]
 
   return (
-    <div className="flex flex-col">
-      <Card className="flex size-full flex-col overflow-hidden py-0">
+    <div className="flex flex-col h-full">
+      <Card className="flex size-full flex-col overflow-hidden py-0 shadow-md">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <aside className="flex w-full shrink-0 flex-col border-b lg:w-72 lg:border-b-0 lg:border-e">
             <CardHeader className="border-b py-4">
-              <CardTitle className="text-base">Conversations</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Conversations</CardTitle>
+                <Button className="cursor-pointer" size="icon"><IconPlus /></Button>
+              </div>
               <CardDescription>Parent and teacher messages</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-1 items-center justify-center p-4">
@@ -69,14 +75,22 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
 
           <section className="flex min-h-80 min-w-0 flex-1 flex-col">
             <CardHeader className="border-b py-4">
-              <CardTitle className="text-base">Messages</CardTitle>
-              <CardDescription>{text.threadEmpty}</CardDescription>
+              <div className="flex items-center gap-2">
+                <Avatar className="size-13 rounded-full overflow-hidden border border-border">
+                  <AvatarImage src="https://github.com/shadcn.png" />
+                  <AvatarFallback>CN</AvatarFallback>
+                </Avatar>
+                <div>
+                  <CardTitle className="text-base">John Doe</CardTitle>
+                  <CardDescription className="text-sm text-muted-foreground">{text.threadEmpty}</CardDescription>
+                </div>
+              </div>
             </CardHeader>
 
             <div className="flex min-h-0 flex-1 flex-col">
               <MessageScrollerProvider autoScroll={false}>
                 <MessageScroller className="min-h-0 flex-1">
-                  <MessageScrollerViewport className="p-4">
+                  <MessageScrollerViewport className="p-2">
                     <MessageScrollerContent>
                       <Empty className="my-auto min-h-48 border border-dashed">
                         <EmptyHeader>
@@ -95,26 +109,26 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                 </MessageScroller>
               </MessageScrollerProvider>
 
-              <Separator />
 
               <div className="p-4">
-                <InputGroup className="h-auto min-h-10 items-end">
+                <InputGroup className="h-auto min-h-10 items-end rounded-4xl">
                   <InputGroupTextarea
                     rows={2}
                     placeholder="Write a message…"
-                    disabled
-                    aria-disabled
-                    className="min-h-10 max-h-32"
+                    // disabled
+                    // aria-disabled
+                    className="min-h-10 max-h-32 ml-1"
                   />
                   <InputGroupAddon align="inline-end" className="pb-2">
-                    <InputGroupButton disabled aria-label="Send message" size="icon-sm" variant="secondary">
+                    <InputGroupButton
+                      // disabled={true}
+                      // aria-disabled={true}
+                      className="cursor-pointer rounded-full mr-1 hover:bg-primary hover:text-primary-foreground ring ring-border transition-all ease-in-out duration-300"
+                      aria-label="Send message" size="icon-sm" variant="secondary">
                       <IconSend data-icon="inline" />
                     </InputGroupButton>
                   </InputGroupAddon>
                 </InputGroup>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Sending is disabled until conversation access is configured.
-                </p>
               </div>
             </div>
           </section>
