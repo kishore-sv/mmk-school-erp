@@ -23,7 +23,13 @@ The following issues caused unexpected logouts and failed session restoration:
 
 Web apps never store tokens in `localStorage` or `sessionStorage`.
 
-Future **mobile** clients should use `client_type = mobile` sessions with secure OS storage and the same refresh rotation rules (separate from browser cookies).
+**School portal / mobile** share `portal_sessions` rows and the same refresh rotation rules. Mobile stores bearer tokens in `expo-secure-store`; the browser portal uses HttpOnly cookies (`mmk_portal_*`).
+
+### Portal & mobile refresh grace
+
+When a refresh token was just rotated, a concurrent client may still present the previous refresh token (second tab, or multiple API 401s on mobile). For `SESSION_REFRESH_GRACE_SECONDS` (default 60), the server accepts that stale token and rotates from the active session in the same token family instead of revoking the family.
+
+Mobile centralizes refresh in `mobile/services/api/client.ts` so concurrent 401s share one in-flight refresh.
 
 ## Lifetimes (configurable)
 
@@ -77,5 +83,6 @@ See `server/.env.example` for:
 ## Testing
 
 ```bash
-bun --cwd server test src/features/platform/platform.test.ts src/features/school/school.test.ts src/features/auth/session-policy.test.ts
+bun --cwd server test src/features/platform/platform.test.ts src/features/school/school.test.ts src/features/auth/session-policy.test.ts src/features/school/portal-auth/portal-auth-session.test.ts
+bun --cwd server test src/features/mobile/mobile-token-utils.test.ts
 ```

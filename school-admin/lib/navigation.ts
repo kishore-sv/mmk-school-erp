@@ -242,11 +242,6 @@ export const navigation: NavSection[] = [
         href: "/notifications-communication/notifications",
         description: "In-app notifications with real-time delivery when you are signed in.",
       },
-      {
-        title: "Chat",
-        href: "/notifications-communication/chat",
-        description: "Direct messages. Recipient rules and discovery are defined in a later task.",
-      },
     ],
   },
   {

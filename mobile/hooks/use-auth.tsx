@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { AppState } from "react-native"
 import { router } from "expo-router"
 
 import type { MobileSession, PortalRole, PortalUser } from "../types/portal"
@@ -9,11 +10,18 @@ import {
   refreshPortal,
   selectChild as selectChildApi,
 } from "../services/auth/auth-api"
+import { registerMobileAuthBridge } from "../services/auth/auth-bridge"
 import { clearSession, loadStoredSession, saveSession } from "../services/auth/session-store"
-import { connectMobileRealtime, disconnectMobileRealtime } from "../services/realtime/socket-client"
+import { accessTokenNeedsRefresh } from "../services/auth/token-utils"
+import { refreshMobileSession } from "../services/api/client"
+import { isAuthError, isTransientError, type ApiFailure } from "../services/api/api-error"
+import { connectMobileRealtime, disconnectMobileRealtime, updateMobileRealtimeAuth } from "../services/realtime/socket-client"
+
+export type AuthStatus = "initializing" | "authenticated" | "unauthenticated" | "refreshing"
 
 type AuthState = {
   ready: boolean
+  status: AuthStatus
   user: PortalUser | null
   session: MobileSession | null
   login: (input: { schoolCode: string; role: PortalRole; username: string; password: string }) => Promise<void>
@@ -33,45 +41,128 @@ function homeRouteForRole(role: PortalRole): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
+  const [status, setStatus] = useState<AuthStatus>("initializing")
   const [user, setUser] = useState<PortalUser | null>(null)
   const [session, setSession] = useState<MobileSession | null>(null)
+  const sessionRef = useRef<MobileSession | null>(null)
+  const userRef = useRef<PortalUser | null>(null)
+  const expiringRef = useRef(false)
+
+  useEffect(() => {
+    sessionRef.current = session
+    userRef.current = user
+  }, [session, user])
 
   const applyAuth = useCallback(async (nextUser: PortalUser, nextSession: MobileSession) => {
     setUser(nextUser)
     setSession(nextSession)
+    sessionRef.current = nextSession
+    userRef.current = nextUser
     await saveSession(nextSession, nextUser)
+    setStatus("authenticated")
   }, [])
 
+  const expireAuth = useCallback(async () => {
+    if (expiringRef.current) {
+      return
+    }
+    expiringRef.current = true
+    setUser(null)
+    setSession(null)
+    sessionRef.current = null
+    userRef.current = null
+    await clearSession()
+    setStatus("unauthenticated")
+    disconnectMobileRealtime()
+    router.replace("/(auth)/login")
+    expiringRef.current = false
+  }, [])
+
+  useEffect(() => {
+    registerMobileAuthBridge({
+      getCredentials: () => {
+        const active = sessionRef.current
+        const activeUser = userRef.current
+        if (!active || !activeUser) {
+          return null
+        }
+        return {
+          schoolCode: activeUser.schoolCode,
+          accessToken: active.accessToken,
+          refreshToken: active.refreshToken,
+        }
+      },
+      onSessionRefreshed: async ({ user: nextUser, session: nextSession }) => {
+        await applyAuth(nextUser, nextSession)
+        updateMobileRealtimeAuth(nextSession.accessToken, nextUser.schoolCode)
+      },
+      onSessionExpired: expireAuth,
+    })
+    return () => registerMobileAuthBridge(null)
+  }, [applyAuth, expireAuth])
+
   const restore = useCallback(async () => {
+    setStatus("initializing")
     const stored = await loadStoredSession()
     if (!stored) {
       setUser(null)
       setSession(null)
+      setStatus("unauthenticated")
       setReady(true)
       return
     }
-    try {
-      let active = stored
-      const absolute = Date.parse(stored.session.absoluteExpiresAt)
-      if (Number.isFinite(absolute) && absolute <= Date.now()) {
-        await clearSession()
-        setUser(null)
-        setSession(null)
-        setReady(true)
-        return
-      }
-      try {
-        const me = await fetchMe(stored.user.schoolCode, stored.session.accessToken)
-        active = { session: stored.session, user: me }
-      } catch {
-        const refreshed = await refreshPortal(stored.user.schoolCode, stored.session.refreshToken)
-        active = refreshed
-      }
-      await applyAuth(active.user, active.session)
-    } catch {
+    const absolute = Date.parse(stored.session.absoluteExpiresAt)
+    if (Number.isFinite(absolute) && absolute <= Date.now()) {
       await clearSession()
       setUser(null)
       setSession(null)
+      setStatus("unauthenticated")
+      setReady(true)
+      return
+    }
+
+    try {
+      const me = await fetchMe(stored.user.schoolCode, stored.session.accessToken)
+      await applyAuth(me, stored.session)
+    } catch (error) {
+      const failure = error as ApiFailure
+      if (isAuthError(failure)) {
+        try {
+          setStatus("refreshing")
+          const refreshed = await refreshPortal(stored.user.schoolCode, stored.session.refreshToken)
+          await applyAuth(refreshed.user, refreshed.session)
+        } catch (refreshError) {
+          const refreshFailure = refreshError as ApiFailure
+          if (isAuthError(refreshFailure)) {
+            await clearSession()
+            setUser(null)
+            setSession(null)
+            setStatus("unauthenticated")
+          } else if (isTransientError(refreshFailure)) {
+            setUser(stored.user)
+            setSession(stored.session)
+            sessionRef.current = stored.session
+            userRef.current = stored.user
+            setStatus("authenticated")
+          } else {
+            await clearSession()
+            setUser(null)
+            setSession(null)
+            setStatus("unauthenticated")
+          }
+        }
+      } else if (isTransientError(failure)) {
+        setUser(stored.user)
+        setSession(stored.session)
+        sessionRef.current = stored.session
+        userRef.current = stored.user
+        setStatus("authenticated")
+      } else {
+        await clearSession()
+        setUser(null)
+        setSession(null)
+        setStatus("unauthenticated")
+      }
     } finally {
       setReady(true)
     }
@@ -90,6 +181,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => disconnectMobileRealtime()
   }, [session?.accessToken, user?.schoolCode])
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") {
+        return
+      }
+      const active = sessionRef.current
+      const activeUser = userRef.current
+      if (!active || !activeUser) {
+        return
+      }
+      if (accessTokenNeedsRefresh(active.accessToken)) {
+        void refreshMobileSession()
+      }
+    })
+    return () => subscription.remove()
+  }, [])
+
   const login = useCallback(
     async (input: { schoolCode: string; role: PortalRole; username: string; password: string }) => {
       const result = await loginPortal(input)
@@ -107,7 +215,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const refreshToken = session?.refreshToken
     setUser(null)
     setSession(null)
+    sessionRef.current = null
+    userRef.current = null
+    setStatus("unauthenticated")
     await clearSession()
+    disconnectMobileRealtime()
     if (schoolCode && refreshToken) {
       try {
         await logoutPortal(schoolCode, refreshToken)
@@ -132,6 +244,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(
     () => ({
       ready,
+      status,
       user,
       session,
       login,
@@ -140,7 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       selectChild,
       getAccessToken: () => session?.accessToken ?? null,
     }),
-    [login, logout, ready, restore, selectChild, session, user],
+    [login, logout, ready, restore, selectChild, session, status, user],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

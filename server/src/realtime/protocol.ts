@@ -95,6 +95,12 @@ export type NotificationDto = {
   readAt: string | null
   createdAt: string
   metadata: Record<string, unknown>
+  /** Optional Phase A fields; existing clients may ignore. */
+  type?: string
+  category?: string
+  priority?: string
+  iconKey?: string
+  actionKey?: string | null
 }
 
 export type NotificationNewPayload = NotificationDto

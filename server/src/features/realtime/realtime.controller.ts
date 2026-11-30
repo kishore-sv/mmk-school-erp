@@ -56,14 +56,29 @@ function platformRecipient(req: Parameters<RequestHandler>[0]) {
   return { kind: "platform_admin" as const, recipientId: req.platformAdmin.id }
 }
 
+function parseReadFilter(value: unknown): "all" | "read" | "unread" | undefined {
+  if (value === "read" || value === "unread" || value === "all") {
+    return value
+  }
+  return undefined
+}
+
 export const listNotificationsHandler: RequestHandler = async (req, res, next) => {
   try {
     const scope = req.baseUrl.includes("/platform") ? platformRecipient(req) : schoolRecipient(req)
     const cursor = typeof req.query.cursor === "string" ? req.query.cursor : null
+    const since = typeof req.query.since === "string" ? req.query.since : null
+    const limit =
+      typeof req.query.limit === "string" && Number.isFinite(Number(req.query.limit))
+        ? Number(req.query.limit)
+        : undefined
     const result = await notifications.listNotifications({
       ...scope,
       schoolId: "schoolId" in scope ? scope.schoolId : null,
       cursor,
+      since,
+      limit,
+      read: parseReadFilter(req.query.read),
     })
     res.json(result)
   } catch (error) {

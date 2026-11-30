@@ -111,6 +111,26 @@ export async function findSessionById(db: Database, id: string): Promise<PortalS
   return row ?? null
 }
 
+export async function findActiveSessionInFamily(
+  db: Database,
+  schoolId: string,
+  familyId: string,
+): Promise<PortalSession | null> {
+  const [row] = await db
+    .select()
+    .from(portalSessions)
+    .where(
+      and(
+        eq(portalSessions.schoolId, schoolId),
+        eq(portalSessions.tokenFamilyId, familyId),
+        isNull(portalSessions.revokedAt),
+      ),
+    )
+    .orderBy(desc(portalSessions.createdAt))
+    .limit(1)
+  return row ?? null
+}
+
 export async function revokeSession(db: Database, id: string): Promise<void> {
   await db.update(portalSessions).set({ revokedAt: new Date() }).where(eq(portalSessions.id, id))
 }

@@ -26,6 +26,8 @@ Teachers use **work email** as the username (`staff_accounts.login_username`).
 
 Session policy uses `school_portal` idle/absolute timeouts (`SCHOOL_PORTAL_IDLE_TIMEOUT_SECONDS`, `SCHOOL_PORTAL_ABSOLUTE_SESSION_SECONDS`).
 
+Edge middleware and client `api()` refresh expired access JWTs using the refresh cookie. Concurrent refresh within `SESSION_REFRESH_GRACE_SECONDS` is handled server-side so tabs do not revoke the token family.
+
 ## Parent child switching
 
 - One parent account, many `guardian_relationships`.

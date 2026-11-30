@@ -16,6 +16,27 @@ export const pushPlatform = pgEnum("push_platform", ["ios", "android", "web"])
 
 export const announcementStatus = pgEnum("announcement_status", ["draft", "published", "archived"])
 
+export const notificationPriority = pgEnum("notification_priority", ["critical", "high", "normal", "low"])
+
+export const notificationDeliveryChannel = pgEnum("notification_delivery_channel", ["in_app", "push"])
+
+export const notificationDeliveryStatus = pgEnum("notification_delivery_status", [
+  "queued",
+  "processing",
+  "sent",
+  "failed",
+  "dead",
+  "skipped",
+])
+
+export const notificationOutboxStatus = pgEnum("notification_outbox_status", [
+  "pending",
+  "processing",
+  "completed",
+  "failed",
+  "dead",
+])
+
 export const chatConversations = pgTable(
   "chat_conversations",
   {
@@ -98,6 +119,7 @@ export const chatMessageReads = pgTable(
   ],
 )
 
+/** @deprecated Writes migrated to `notifications` + `notification_recipients`. Table retained for migration 0024 compatibility. */
 export const inAppNotifications = pgTable(
   "in_app_notifications",
   {
@@ -124,6 +146,55 @@ export const inAppNotifications = pgTable(
       table.recipientId,
       table.readAt,
     ),
+  ],
+)
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    notificationType: text("notification_type").notNull(),
+    category: text("category").notNull(),
+    priority: notificationPriority("priority").notNull().default("normal"),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    iconKey: text("icon_key").notNull().default("bell"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    actionKey: text("action_key"),
+    actionParams: jsonb("action_params").$type<Record<string, unknown>>().notNull().default({}),
+    sourceModule: text("source_module"),
+    sourceEntityId: uuid("source_entity_id"),
+    idempotencyKey: text("idempotency_key"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("notifications_idempotency_key").on(table.idempotencyKey),
+    index("notifications_school_created_idx").on(table.schoolId, table.createdAt),
+    index("notifications_tenant_idx").on(table.tenantId),
+    index("notifications_type_idx").on(table.notificationType),
+    index("notifications_priority_idx").on(table.priority),
+  ],
+)
+
+export const notificationRecipients = pgTable(
+  "notification_recipients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    notificationId: uuid("notification_id")
+      .notNull()
+      .references(() => notifications.id, { onDelete: "cascade" }),
+    recipientKind: realtimeRecipientKind("recipient_kind").notNull(),
+    recipientId: uuid("recipient_id").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("notification_recipients_unique").on(table.notificationId, table.recipientKind, table.recipientId),
+    index("notification_recipients_inbox_idx").on(table.recipientKind, table.recipientId, table.createdAt),
+    index("notification_recipients_unread_idx").on(table.recipientKind, table.recipientId, table.readAt),
   ],
 )
 
@@ -178,12 +249,61 @@ export const userDevicePushTokens = pgTable(
   ],
 )
 
+export const notificationDeliveries = pgTable(
+  "notification_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    notificationRecipientId: uuid("notification_recipient_id")
+      .notNull()
+      .references(() => notificationRecipients.id, { onDelete: "cascade" }),
+    channel: notificationDeliveryChannel("channel").notNull(),
+    pushTokenId: uuid("push_token_id").references(() => userDevicePushTokens.id, { onDelete: "set null" }),
+    status: notificationDeliveryStatus("status").notNull().default("queued"),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    lastAttemptedAt: timestamp("last_attempted_at", { withTimezone: true }),
+    nextRetryAt: timestamp("next_retry_at", { withTimezone: true }),
+    providerReference: text("provider_reference"),
+    errorCode: text("error_code"),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("notification_deliveries_recipient_idx").on(table.notificationRecipientId, table.channel),
+    index("notification_deliveries_status_idx").on(table.status, table.nextRetryAt),
+  ],
+)
+
+export const notificationOutbox = pgTable(
+  "notification_outbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    notificationRecipientId: uuid("notification_recipient_id")
+      .notNull()
+      .references(() => notificationRecipients.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    priority: notificationPriority("priority").notNull().default("normal"),
+    status: notificationOutboxStatus("status").notNull().default("pending"),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    nextRetryAt: timestamp("next_retry_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("notification_outbox_idempotency_key").on(table.idempotencyKey),
+    index("notification_outbox_status_idx").on(table.status, table.priority, table.createdAt),
+  ],
+)
+
 export const pushDeliveryJobs = pgTable(
   "push_delivery_jobs",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
-    notificationId: uuid("notification_id").references(() => inAppNotifications.id, { onDelete: "set null" }),
+    /** References `notification_recipients.id` (inbox id exposed to clients). */
+    notificationId: uuid("notification_id").references(() => notificationRecipients.id, { onDelete: "set null" }),
     pushTokenId: uuid("push_token_id")
       .notNull()
       .references(() => userDevicePushTokens.id, { onDelete: "cascade" }),

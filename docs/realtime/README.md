@@ -86,9 +86,13 @@ After reconnect, clients must sync from REST:
 
 Device tokens: `user_device_push_tokens`, `platform_push_tokens`. Delivery jobs: `push_delivery_jobs` via `mmk:push:*` Redis keys in the existing worker (`worker/src/queue/push-worker.ts`). Default provider is `console`; configure FCM in server/worker env for production.
 
-## Out of scope (this milestone)
+## Notifications (Phase A)
 
-Chat recipient rules, notification business triggers, announcement audience/publishing rules, and FCM production credentials are intentionally not implemented here.
+Normalized tables, registry, and transactional create APIs are documented in [`docs/notifications/phase-a-core.md`](../notifications/phase-a-core.md). Socket delivery still uses the existing emit path until Phase B outbox workers are added.
+
+## Out of scope (later phases)
+
+Notification business triggers, announcement audience/publishing rules, and FCM production credentials are not implemented yet.
 
 ## Local development
 

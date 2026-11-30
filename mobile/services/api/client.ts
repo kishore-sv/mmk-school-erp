@@ -1,5 +1,52 @@
 import { getApiBaseUrl, MOBILE_CLIENT } from "../../config/env"
-import { toApiFailure, type ApiFailure } from "./api-error"
+import { getMobileAuthBridge } from "../auth/auth-bridge"
+import { refreshPortalSession } from "../auth/refresh-session"
+import { isAuthError, type ApiFailure } from "./api-error"
+
+const AUTH_SKIP_REFRESH = [
+  "/v1/mobile/portal/auth/login",
+  "/v1/mobile/portal/auth/refresh",
+  "/v1/mobile/portal/auth/logout",
+] as const
+
+let refreshInFlight: Promise<boolean> | null = null
+
+function pathSkipsRefresh(path: string): boolean {
+  const normalized = path.startsWith("/") ? path : `/${path}`
+  return AUTH_SKIP_REFRESH.some((prefix) => normalized.startsWith(prefix))
+}
+
+export async function refreshMobileSession(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight
+  }
+  const auth = getMobileAuthBridge()
+  if (!auth) {
+    return false
+  }
+  const creds = auth.getCredentials()
+  if (!creds?.refreshToken || !creds.schoolCode) {
+    return false
+  }
+
+  refreshInFlight = (async () => {
+    try {
+      const result = await refreshPortalSession(creds.schoolCode, creds.refreshToken)
+      await auth.onSessionRefreshed(result)
+      return true
+    } catch (error) {
+      const failure = error as ApiFailure
+      if (isAuthError(failure)) {
+        await auth.onSessionExpired()
+      }
+      return false
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+
+  return refreshInFlight
+}
 
 export async function mobileApi<T>(
   path: string,
@@ -11,11 +58,23 @@ export async function mobileApi<T>(
   if (init.body && !headers.has("content-type")) {
     headers.set("content-type", "application/json")
   }
-  if (init.schoolCode) {
-    headers.set("x-mmk-school-code", init.schoolCode.trim().toLowerCase())
+
+  const auth = getMobileAuthBridge()
+  let schoolCode = init.schoolCode
+  let accessToken = init.accessToken
+  if (auth && !accessToken) {
+    const creds = auth.getCredentials()
+    if (creds) {
+      accessToken = creds.accessToken
+      schoolCode = schoolCode ?? creds.schoolCode
+    }
   }
-  if (init.accessToken) {
-    headers.set("authorization", `Bearer ${init.accessToken}`)
+
+  if (schoolCode) {
+    headers.set("x-mmk-school-code", schoolCode.trim().toLowerCase())
+  }
+  if (accessToken) {
+    headers.set("authorization", `Bearer ${accessToken}`)
   }
 
   const baseUrl = getApiBaseUrl()
@@ -23,7 +82,24 @@ export async function mobileApi<T>(
   if (baseUrl.includes("ngrok")) {
     headers.set("ngrok-skip-browser-warning", "true")
   }
-  const response = await fetch(url, { ...init, headers })
+
+  const doFetch = () => fetch(url, { ...init, headers })
+
+  let response = await doFetch()
+
+  if (response.status === 401 && !pathSkipsRefresh(path)) {
+    const refreshed = await refreshMobileSession()
+    if (refreshed) {
+      const creds = getMobileAuthBridge()?.getCredentials()
+      if (creds?.accessToken) {
+        headers.set("authorization", `Bearer ${creds.accessToken}`)
+      }
+      if (creds?.schoolCode && !schoolCode) {
+        headers.set("x-mmk-school-code", creds.schoolCode.trim().toLowerCase())
+      }
+      response = await doFetch()
+    }
+  }
 
   if (response.status === 204) {
     return undefined as T

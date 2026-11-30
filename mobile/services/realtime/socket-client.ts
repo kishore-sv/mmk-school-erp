@@ -33,3 +33,18 @@ export function disconnectMobileRealtime(): void {
   socket?.disconnect()
   socket = null
 }
+
+export function updateMobileRealtimeAuth(accessToken: string, schoolCode: string): void {
+  if (!socket) {
+    return
+  }
+  socket.auth = {
+    app: "mobile",
+    token: accessToken,
+    schoolCode,
+  }
+  if (socket.connected) {
+    socket.disconnect()
+    socket.connect()
+  }
+}

@@ -77,6 +77,17 @@ See `docs/mobile/notifications.md`. `services/notifications/notification-service
 
 Release APK/IPA sizes were **not measured** in this milestone (no EAS production build run in CI). The 5 MB target depends on production bundling, Hermes, and asset pruning; run `eas build --profile production` and record artifact sizes before claiming compliance.
 
+## Session lifecycle
+
+1. **Login** persists `accessToken`, `refreshToken`, and `absoluteExpiresAt` in SecureStore.
+2. **`AuthProvider`** boots with `status: initializing` and does not send users to login until restore finishes.
+3. **`mobileApi`** attaches bearer tokens, retries once after a shared refresh on HTTP 401, and skips refresh for login/refresh/logout paths.
+4. **Transient failures** during restore (timeouts / 5xx) keep the stored session; only `INVALID_SESSION` / HTTP 401 clears credentials.
+5. **Foreground** (`AppState` → `active`) proactively refreshes when the access JWT is within 60s of expiry.
+6. **Realtime** sockets reconnect with the latest access token after refresh.
+
+Auth states: `initializing` | `authenticated` | `unauthenticated` | `refreshing`.
+
 ## Security notes
 
 - Tokens only in SecureStore

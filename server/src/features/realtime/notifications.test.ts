@@ -1,0 +1,286 @@
+import { afterAll, beforeAll, expect, test } from "bun:test"
+import { randomUUID } from "node:crypto"
+
+import { getDb, resetDbForTests } from "../../db"
+import { ensurePostgresDatabase, resolveTestPostgresUrl } from "../../db/postgres-test"
+import {
+  notificationDeliveries,
+  notificationOutbox,
+  notificationRecipients,
+  notifications,
+  schools,
+} from "../../db/schema"
+import { ApiError } from "../platform/errors"
+import {
+  getNotificationDefinition,
+  renderNotificationContent,
+} from "./notifications/notification-registry"
+import { assertTemplateVariables } from "./notifications/notification-templates"
+import { resolveNotificationActionKey } from "./notifications/notification-routes"
+import * as notificationService from "./notifications.service"
+import { createNotificationsTransactional } from "./notifications/notification-create.service"
+import { count, eq, sql } from "drizzle-orm"
+
+beforeAll(async () => {
+  process.env.NODE_ENV = "test"
+  process.env.POSTGRES_URL = resolveTestPostgresUrl(process.env)
+  await ensurePostgresDatabase(process.env.POSTGRES_URL)
+  resetDbForTests()
+  const { spawnSync } = await import("node:child_process")
+  const migrated = spawnSync("bun", ["src/db/migrate.ts"], {
+    cwd: process.cwd(),
+    env: process.env,
+    encoding: "utf8",
+  })
+  if (migrated.status !== 0) {
+    throw new Error(migrated.stderr || migrated.stdout || "Migration failed.")
+  }
+})
+
+afterAll(() => {
+  resetDbForTests()
+})
+
+test("registry contains example notification types", () => {
+  const absent = getNotificationDefinition("STUDENT_ABSENT")
+  expect(absent.category).toBe("attendance")
+  expect(absent.priority).toBe("high")
+  const fee = getNotificationDefinition("FEE_REMINDER")
+  expect(fee.icon).toBe("wallet")
+  expect(getNotificationDefinition("ANNOUNCEMENT_PUBLISHED").channels.push).toBe(true)
+})
+
+test("registry rejects unknown notification types", () => {
+  expect(() => getNotificationDefinition("NOT_A_TYPE")).toThrow(ApiError)
+})
+
+test("template rendering substitutes variables", () => {
+  const rendered = renderNotificationContent("STUDENT_ABSENT", {
+    studentName: "Ananya",
+    studentId: randomUUID(),
+  })
+  expect(rendered.title).toBe("Attendance Alert")
+  expect(rendered.body).toContain("Ananya")
+  expect(rendered.actionKey).toBe("attendance.student")
+})
+
+test("template validation requires variables", () => {
+  expect(() => assertTemplateVariables(["studentName"], {})).toThrow(ApiError)
+})
+
+test("route registry rejects URL action keys", () => {
+  expect(resolveNotificationActionKey("https://evil.example")).toBeNull()
+  expect(resolveNotificationActionKey("announcements.detail")?.routeKey).toBe("announcements.detail")
+})
+
+test("creates notification with recipients, outbox and delivery rows", async () => {
+  const recipientId = randomUUID()
+  const idempotencyKey = `test:${randomUUID()}`
+  const result = await createNotificationsTransactional({
+    type: "FEE_REMINDER",
+    variables: { studentName: "Ravi", studentId: randomUUID() },
+    recipients: [{ kind: "portal_parent", recipientId }],
+    schoolId: null,
+    idempotencyKey,
+    actionParams: { studentId: randomUUID() },
+  })
+  expect(result.idempotent).toBe(false)
+  expect(result.recipients).toHaveLength(1)
+
+  const db = getDb()
+  const outboxRows = await db.select().from(notificationOutbox)
+  expect(outboxRows.some((row) => row.notificationRecipientId === result.recipients[0]!.recipientRowId)).toBe(
+    true,
+  )
+  const deliveries = await db
+    .select()
+    .from(notificationDeliveries)
+    .where(eq(notificationDeliveries.notificationRecipientId, result.recipients[0]!.recipientRowId))
+  expect(deliveries.length).toBeGreaterThanOrEqual(2)
+})
+
+test("idempotent notification create returns existing recipients", async () => {
+  const recipientId = randomUUID()
+  const idempotencyKey = `idem:${randomUUID()}`
+  const first = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Hello", body: "World" },
+    recipients: [{ kind: "school_admin", recipientId }],
+    idempotencyKey,
+  })
+  const second = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Hello", body: "World" },
+    recipients: [{ kind: "school_admin", recipientId }],
+    idempotencyKey,
+  })
+  expect(second.idempotent).toBe(true)
+  expect(second.notificationId).toBe(first.notificationId)
+  const db = getDb()
+  const total = await db.select({ c: count() }).from(notifications).where(eq(notifications.idempotencyKey, idempotencyKey))
+  expect(total[0]?.c).toBe(1)
+})
+
+test("persistAndDeliver maintains API DTO compatibility fields", async () => {
+  const recipientId = randomUUID()
+  const dto = await notificationService.persistAndDeliverNotification({
+    kind: "platform_admin",
+    recipientId,
+    title: "Test title",
+    body: "Test body",
+    metadata: { source: "test" },
+  })
+  expect(dto.id).toBeTruthy()
+  expect(dto.title).toBe("Test title")
+  expect(dto.body).toBe("Test body")
+  expect(dto.metadata.source).toBe("test")
+  expect(dto.type).toBe("CUSTOM")
+  expect(dto.iconKey).toBe("bell")
+})
+
+test("list, unread count, pagination and read filters", async () => {
+  const recipientId = randomUUID()
+  for (let i = 0; i < 3; i++) {
+    await notificationService.persistAndDeliverNotification({
+      kind: "school_admin",
+      recipientId,
+      schoolId: null,
+      title: `N${i}`,
+      body: `Body ${i}`,
+    })
+  }
+  const page1 = await notificationService.listNotifications({
+    kind: "school_admin",
+    recipientId,
+    limit: 2,
+  })
+  expect(page1.items).toHaveLength(2)
+  expect(page1.nextCursor).toBeTruthy()
+  const page2 = await notificationService.listNotifications({
+    kind: "school_admin",
+    recipientId,
+    limit: 2,
+    cursor: page1.nextCursor,
+  })
+  expect(page2.items.length).toBeGreaterThanOrEqual(1)
+
+  const unread = await notificationService.unreadCount({ kind: "school_admin", recipientId })
+  expect(unread).toBe(3)
+
+  const unreadOnly = await notificationService.listNotifications({
+    kind: "school_admin",
+    recipientId,
+    read: "unread",
+  })
+  expect(unreadOnly.items.every((item) => !item.readAt)).toBe(true)
+
+  const firstId = page1.items[0]!.id
+  const marked = await notificationService.markRead({
+    kind: "school_admin",
+    recipientId,
+    notificationId: firstId,
+  })
+  expect(marked?.readAt).toBeTruthy()
+
+  const unreadAfter = await notificationService.unreadCount({ kind: "school_admin", recipientId })
+  expect(unreadAfter).toBe(2)
+
+  await notificationService.markAllRead({ kind: "school_admin", recipientId })
+  expect(await notificationService.unreadCount({ kind: "school_admin", recipientId })).toBe(0)
+})
+
+test("tenant isolation via school filter on list and unread count", async () => {
+  const db = getDb()
+  const [school] = await db.select({ id: schools.id, tenantId: schools.tenantId }).from(schools).limit(1)
+  if (!school) {
+    return
+  }
+  const otherSchool = await db
+    .select({ id: schools.id })
+    .from(schools)
+    .where(sql`${schools.id} <> ${school.id}`)
+    .limit(1)
+  const recipientId = randomUUID()
+  await notificationService.persistAndDeliverNotification({
+    kind: "portal_teacher",
+    recipientId,
+    schoolId: school.id,
+    tenantId: school.tenantId,
+    title: "Scoped",
+    body: "Only this school",
+  })
+  const visible = await notificationService.listNotifications({
+    kind: "portal_teacher",
+    recipientId,
+    schoolId: school.id,
+  })
+  expect(visible.items).toHaveLength(1)
+  if (otherSchool[0]) {
+    const hidden = await notificationService.listNotifications({
+      kind: "portal_teacher",
+      recipientId,
+      schoolId: otherSchool[0].id,
+    })
+    expect(hidden.items).toHaveLength(0)
+  }
+})
+
+test("legacy in_app rows were migrated into normalized tables", async () => {
+  const db = getDb()
+  const [legacyCount] = await db.execute<{ count: string }>(sql`
+    SELECT count(*)::text AS count FROM in_app_notifications
+  `)
+  const [normalizedCount] = await db.execute<{ count: string }>(sql`
+    SELECT count(*)::text AS count FROM notification_recipients
+    WHERE notification_id IN (SELECT id FROM notifications WHERE source_module = 'legacy_migration')
+  `)
+  const legacy = Number(legacyCount?.count ?? 0)
+  const normalized = Number(normalizedCount?.count ?? 0)
+  expect(normalized).toBe(legacy)
+})
+
+test("recipient ownership enforced on mark read", async () => {
+  const owner = randomUUID()
+  const other = randomUUID()
+  const dto = await notificationService.persistAndDeliverNotification({
+    kind: "school_admin",
+    recipientId: owner,
+    title: "Private",
+    body: "Body",
+  })
+  const denied = await notificationService.markRead({
+    kind: "school_admin",
+    recipientId: other,
+    notificationId: dto.id,
+  })
+  expect(denied).toBeNull()
+})
+
+test("transaction rollback leaves no orphan notification on forced failure", async () => {
+  const db = getDb()
+  const before = await db.select({ c: count() }).from(notifications)
+  const beforeCount = before[0]?.c ?? 0
+  try {
+    await db.transaction(async (tx) => {
+      const [notification] = await tx
+        .insert(notifications)
+        .values({
+          notificationType: "CUSTOM",
+          category: "system",
+          title: "Rollback",
+          body: "Test",
+        })
+        .returning()
+      await tx.insert(notificationRecipients).values({
+        notificationId: notification!.id,
+        recipientKind: "school_admin",
+        recipientId: randomUUID(),
+      })
+      throw new Error("forced rollback")
+    })
+  } catch {
+    /* expected */
+  }
+  const after = await db.select({ c: count() }).from(notifications)
+  expect(after[0]?.c).toBe(beforeCount)
+})

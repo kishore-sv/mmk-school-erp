@@ -8,7 +8,13 @@ import { staffProfiles, students } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { enqueueEmail } from "../../../queue/email-queue"
 import { assetUrl } from "../../../storage/asset-url"
-import { extendIdleDeadline, sessionDeadlines, sessionIsValid } from "../../../auth/session-policy"
+import {
+  extendIdleDeadline,
+  refreshGraceSeconds,
+  reuseDetectionEnabled,
+  sessionDeadlines,
+  sessionIsValid,
+} from "../../../auth/session-policy"
 import { ApiError } from "../../platform/errors"
 import { assertPasswordPolicy, hashPassword, verifyPassword } from "../../platform/auth/password"
 import { normalizeTeacherLoginUsername } from "../teachers/teacher-credentials"
@@ -316,22 +322,12 @@ export async function reissueSessionFromId(
   }
 }
 
-export async function refresh(school: ResolvedSchool, refreshToken: string, meta: RequestMeta): Promise<IssuedPortalSession> {
-  assertSchoolOpen(school)
+async function rotatePortalSession(
+  school: ResolvedSchool,
+  session: repo.PortalSession,
+  meta: RequestMeta,
+): Promise<IssuedPortalSession> {
   const db = getDb()
-  const session = await repo.findSessionByHash(db, hashPortalRefreshToken(refreshToken, env.SCHOOL_ACCESS_TOKEN_SECRET))
-  if (!session || session.schoolId !== school.id) {
-    throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
-  }
-  if (session.revokedAt || !sessionIsValid(session)) {
-    if (session.revokedAt) {
-      await repo.revokeFamily(db, session.tokenFamilyId)
-    } else {
-      await repo.revokeSession(db, session.id)
-    }
-    throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
-  }
-
   const account = await lookup.loadPortalAccountBySession(db, session)
   if (!account || account.status !== "active") {
     await repo.revokeFamily(db, session.tokenFamilyId)
@@ -342,7 +338,7 @@ export async function refresh(school: ResolvedSchool, refreshToken: string, meta
   const idleExpiresAt = extendIdleDeadline("school_portal")
   await repo.revokeSession(db, session.id)
   const nextRefresh = createRefreshToken()
-  const created = await repo.insertSession(getDb(), {
+  const created = await repo.insertSession(db, {
     schoolId: school.id,
     role: session.role,
     staffAccountId: session.staffAccountId,
@@ -377,6 +373,42 @@ export async function refresh(school: ResolvedSchool, refreshToken: string, meta
     ),
     absoluteExpiresAt,
   }
+}
+
+function revokedWithinRefreshGrace(revokedAt: Date, now = Date.now()): boolean {
+  if (!reuseDetectionEnabled()) {
+    return false
+  }
+  return now - revokedAt.getTime() <= refreshGraceSeconds() * 1000
+}
+
+export async function refresh(school: ResolvedSchool, refreshToken: string, meta: RequestMeta): Promise<IssuedPortalSession> {
+  assertSchoolOpen(school)
+  const db = getDb()
+  const session = await repo.findSessionByHash(db, hashPortalRefreshToken(refreshToken, env.SCHOOL_ACCESS_TOKEN_SECRET))
+  if (!session || session.schoolId !== school.id) {
+    throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
+  }
+
+  if (session.revokedAt) {
+    if (revokedWithinRefreshGrace(session.revokedAt)) {
+      const active = await repo.findActiveSessionInFamily(db, school.id, session.tokenFamilyId)
+      if (active && sessionIsValid(active)) {
+        return rotatePortalSession(school, active, meta)
+      }
+    }
+    if (reuseDetectionEnabled()) {
+      await repo.revokeFamily(db, session.tokenFamilyId)
+    }
+    throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
+  }
+
+  if (!sessionIsValid(session)) {
+    await repo.revokeSession(db, session.id)
+    throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
+  }
+
+  return rotatePortalSession(school, session, meta)
 }
 
 export async function logout(

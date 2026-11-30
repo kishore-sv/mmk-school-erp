@@ -17,7 +17,6 @@ import { TeacherDirectory } from "@/features/teacher-management/teacher-director
 import { StudentDirectory } from "@/features/student-management/student-directory"
 import { StudentAttendanceRegister } from "@/features/attendance/student-attendance-register"
 import { TeacherAttendanceRegister } from "@/features/attendance/teacher-attendance-register"
-import { ChatInbox } from "@/features/communication/chat-inbox"
 import { NotificationsInbox } from "@/features/communication/notifications-inbox"
 import { ReportCatalogue } from "@/features/reports-analytics/report-catalogue"
 import { AuditLog } from "@/features/settings-permissions/audit-log"
@@ -89,7 +88,6 @@ export default async function SectionPage({
       {item.href === "/attendance-management/students" ? <StudentAttendanceRegister /> : null}
       {item.href === "/attendance-management/teachers" ? <TeacherAttendanceRegister /> : null}
       {item.href === "/notifications-communication/notifications" ? <NotificationsInbox /> : null}
-      {item.href === "/notifications-communication/chat" ? <ChatInbox /> : null}
       {item.href === "/reports-analytics/catalogue" ? <ReportCatalogue /> : null}
       {item.href === "/settings-permissions/security" ? <SecuritySettings /> : null}
       {item.href === "/settings-permissions/audit" ? <AuditLog /> : null}

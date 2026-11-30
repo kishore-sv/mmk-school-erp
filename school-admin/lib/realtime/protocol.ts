@@ -27,6 +27,11 @@ export type NotificationDto = {
   readAt: string | null
   createdAt: string
   metadata: Record<string, unknown>
+  type?: string
+  category?: string
+  priority?: string
+  iconKey?: string
+  actionKey?: string | null
 }
 
 export type ChatMessageDto = {

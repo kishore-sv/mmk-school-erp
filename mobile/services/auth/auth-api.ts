@@ -1,5 +1,6 @@
 import type { MobileSession, PortalRole, PortalUser, PublicSchool } from "../../types/portal"
 import { mobileApi } from "../api/client"
+import { refreshPortalSession } from "./refresh-session"
 
 export async function lookupSchool(schoolCode: string): Promise<PublicSchool> {
   const code = schoolCode.trim().toLowerCase()
@@ -20,10 +21,7 @@ export async function loginPortal(input: {
 }
 
 export async function refreshPortal(schoolCode: string, refreshToken: string): Promise<{ user: PortalUser; session: MobileSession }> {
-  return mobileApi("/v1/mobile/portal/auth/refresh", {
-    method: "POST",
-    body: JSON.stringify({ schoolCode: schoolCode.trim().toLowerCase(), refreshToken }),
-  })
+  return refreshPortalSession(schoolCode, refreshToken)
 }
 
 export async function logoutPortal(schoolCode: string, refreshToken: string): Promise<void> {
