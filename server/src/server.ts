@@ -1,6 +1,7 @@
 import { createApp } from "./app"
 import { env } from "./config"
 import { initRealtime, shutdownRealtime } from "./realtime"
+import { startAnnouncementScheduler, stopAnnouncementScheduler } from "./features/announcements/announcement-scheduler"
 import {
   startNotificationOutboxRunner,
   stopNotificationOutboxRunner,
@@ -19,6 +20,7 @@ const server = app.listen(env.PORT, "127.0.0.1", async () => {
   try {
     await initRealtime(server)
     startNotificationOutboxRunner()
+    startAnnouncementScheduler()
   } catch (error) {
     log("error", "realtime initialization failed", {
       error: error instanceof Error ? error.message : "unknown",
@@ -31,6 +33,7 @@ const server = app.listen(env.PORT, "127.0.0.1", async () => {
 
 async function shutdown(signal: string) {
   log("info", "server shutting down", { signal })
+  stopAnnouncementScheduler()
   await stopNotificationOutboxRunner()
   await shutdownRealtime().catch(() => undefined)
   server.close(() => {

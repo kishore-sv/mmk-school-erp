@@ -88,6 +88,7 @@ export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "student_photo",
   "teacher_photo",
   "parent_photo",
+  "announcement_attachment",
 ])
 
 export const studentStatus = pgEnum("student_status", ["active", "inactive", "archived"])
@@ -1151,12 +1152,8 @@ export const storageUploads = pgTable(
   "storage_uploads",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    schoolId: uuid("school_id")
-      .notNull()
-      .references(() => schools.id),
-    tenantId: uuid("tenant_id")
-      .notNull()
-      .references(() => tenants.id),
+    schoolId: uuid("school_id").references(() => schools.id),
+    tenantId: uuid("tenant_id").references(() => tenants.id),
     purpose: storageUploadPurpose("purpose").notNull(),
     objectKey: text("object_key").notNull(),
     contentType: text("content_type").notNull(),

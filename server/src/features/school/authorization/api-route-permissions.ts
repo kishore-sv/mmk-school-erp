@@ -116,6 +116,16 @@ const PREFIX_RULES: PrefixRule[] = [
   { prefix: "/transport/routes", resource: "transport.routes" },
   { prefix: "/transport/vehicles", resource: "transport.vehicles" },
   { prefix: "/audit-events", resource: "settings.audit" },
+  {
+    prefix: "/realtime/announcements",
+    resource: "communication.announcements",
+    action: (path, method) => {
+      if (method === "POST" && /\/publish$/.test(path)) return "announcement.publish"
+      if (method === "POST" && /\/schedule$/.test(path)) return "announcement.schedule"
+      if (method === "POST" && /\/archive$/.test(path)) return "announcement.archive"
+      return undefined
+    },
+  },
 ].sort((a, b) => b.prefix.length - a.prefix.length)
 
 export function apiRouteRequirement(path: string, method: string): ApiRouteRequirement | null {

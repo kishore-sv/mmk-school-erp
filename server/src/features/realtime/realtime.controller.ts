@@ -2,7 +2,6 @@ import type { RequestHandler } from "express"
 import { z } from "zod"
 
 import { ApiError } from "../platform/errors"
-import * as announcements from "./announcements.service"
 import * as chat from "./chat.service"
 import * as notifications from "./notifications.service"
 import * as pushTokens from "./push-tokens.service"
@@ -192,11 +191,20 @@ export const listAnnouncementsHandler: RequestHandler = async (req, res, next) =
     if (!req.school) {
       throw new ApiError(404, "NOT_FOUND", "Not found.")
     }
-  const items =
-      req.schoolAdmin != null
-        ? await announcements.listAnnouncementsForAdmin(req.school.id)
-        : await announcements.listPublishedAnnouncements(req.school.id)
-    res.json({ items })
+    if (req.schoolAdmin != null) {
+      const { listSchoolManagement } = await import("../announcements/announcement-management.service")
+      const items = await listSchoolManagement(req.school.id)
+      res.json({ items })
+      return
+    }
+    const scope = schoolRecipient(req)
+    const { listInbox } = await import("../announcements/announcement-inbox.service")
+    const result = await listInbox({
+      kind: scope.kind,
+      recipientId: scope.recipientId,
+      schoolId: scope.schoolId,
+    })
+    res.json({ items: result.items, nextCursor: result.nextCursor })
   } catch (error) {
     next(error)
   }

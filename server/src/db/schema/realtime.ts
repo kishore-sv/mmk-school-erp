@@ -1,8 +1,6 @@
 import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
-import { schools, tenants } from "./platform"
-import { platformAdminUsers } from "./platform"
-import { schoolAdminAccounts } from "./platform"
+import { platformAdminUsers, schoolAdminAccounts, schools, storageUploads, tenants } from "./platform"
 
 export const realtimeRecipientKind = pgEnum("realtime_recipient_kind", [
   "platform_admin",
@@ -14,7 +12,9 @@ export const realtimeRecipientKind = pgEnum("realtime_recipient_kind", [
 
 export const pushPlatform = pgEnum("push_platform", ["ios", "android", "web"])
 
-export const announcementStatus = pgEnum("announcement_status", ["draft", "published", "archived"])
+export const announcementStatus = pgEnum("announcement_status", ["draft", "scheduled", "published", "archived"])
+
+export const announcementScope = pgEnum("announcement_scope", ["school", "platform"])
 
 export const notificationPriority = pgEnum("notification_priority", ["critical", "high", "normal", "low"])
 
@@ -199,30 +199,108 @@ export const notificationRecipients = pgTable(
   ],
 )
 
+export type AnnouncementTargetingJson = {
+  schoolMode?: "all_active" | "selected"
+  schoolIds?: string[]
+  audiences?: Array<"school_admin" | "portal_teacher" | "portal_parent" | "portal_student">
+  classSections?: Array<{ gradeId: string; sectionId: string }>
+}
+
 export const announcements = pgTable(
   "announcements",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    scope: announcementScope("scope").notNull().default("school"),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    status: announcementStatus("status").notNull().default("draft"),
+    targeting: jsonb("targeting").$type<AnnouncementTargetingJson>().notNull().default({}),
+    scheduledPublishAt: timestamp("scheduled_publish_at", { withTimezone: true }),
+    createdBySchoolAdminId: uuid("created_by_school_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    createdByPlatformAdminId: uuid("created_by_platform_admin_id").references(() => platformAdminUsers.id, {
+      onDelete: "set null",
+    }),
+    publishedBySchoolAdminId: uuid("published_by_school_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    publishedByPlatformAdminId: uuid("published_by_platform_admin_id").references(() => platformAdminUsers.id, {
+      onDelete: "set null",
+    }),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    publishIdempotencyKey: text("publish_idempotency_key"),
+    notificationId: uuid("notification_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("announcements_school_status_idx").on(table.schoolId, table.status, table.updatedAt),
+    index("announcements_scope_status_idx").on(table.scope, table.status, table.updatedAt),
+    index("announcements_scheduled_publish_idx").on(table.status, table.scheduledPublishAt),
+    uniqueIndex("announcements_publish_idempotency_key").on(table.publishIdempotencyKey),
+  ],
+)
+
+export const announcementRecipients = pgTable(
+  "announcement_recipients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    announcementId: uuid("announcement_id")
+      .notNull()
+      .references(() => announcements.id, { onDelete: "cascade" }),
     schoolId: uuid("school_id")
       .notNull()
       .references(() => schools.id, { onDelete: "cascade" }),
     tenantId: uuid("tenant_id")
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
-    title: text("title").notNull(),
-    body: text("body").notNull(),
-    status: announcementStatus("status").notNull().default("draft"),
-    createdBySchoolAdminId: uuid("created_by_school_admin_id").references(() => schoolAdminAccounts.id, {
-      onDelete: "set null",
-    }),
-    publishedAt: timestamp("published_at", { withTimezone: true }),
-    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    recipientKind: realtimeRecipientKind("recipient_kind").notNull(),
+    recipientId: uuid("recipient_id").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("announcements_school_status_idx").on(table.schoolId, table.status, table.updatedAt),
+    uniqueIndex("announcement_recipients_unique").on(
+      table.announcementId,
+      table.recipientKind,
+      table.recipientId,
+    ),
+    index("announcement_recipients_inbox_idx").on(
+      table.recipientKind,
+      table.recipientId,
+      table.readAt,
+      table.createdAt,
+    ),
+    index("announcement_recipients_school_inbox_idx").on(
+      table.schoolId,
+      table.recipientKind,
+      table.recipientId,
+      table.readAt,
+    ),
+    index("announcement_recipients_announcement_idx").on(table.announcementId),
   ],
+)
+
+export const announcementAttachments = pgTable(
+  "announcement_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    announcementId: uuid("announcement_id")
+      .notNull()
+      .references(() => announcements.id, { onDelete: "cascade" }),
+    storageUploadId: uuid("storage_upload_id")
+      .notNull()
+      .references(() => storageUploads.id, { onDelete: "restrict" }),
+    displayName: text("display_name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("announcement_attachments_announcement_idx").on(table.announcementId)],
 )
 
 export const userDevicePushTokens = pgTable(

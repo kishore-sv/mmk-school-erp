@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 
-import { getDb } from "../../../db"
+import { getDb, type Database } from "../../../db"
 import {
   notificationDeliveries,
   notificationOutbox,
@@ -50,12 +50,13 @@ export type CreatedRecipientRecord = {
 
 export async function createNotificationsTransactional(
   input: CreateNotificationInput,
+  executor?: Database,
 ): Promise<{ notificationId: string; recipients: CreatedRecipientRecord[]; idempotent: boolean }> {
   if (input.recipients.length === 0) {
     throw new ApiError(400, "VALIDATION_ERROR", "At least one recipient is required.")
   }
 
-  const db = getDb()
+  const db = executor ?? getDb()
 
   if (input.idempotencyKey) {
     const existing = await db

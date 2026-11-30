@@ -119,7 +119,7 @@ export type AnnouncementDto = {
   id: string
   title: string
   body: string
-  status: "draft" | "published" | "archived"
+  status: "draft" | "scheduled" | "published" | "archived"
   publishedAt: string | null
   archivedAt: string | null
   updatedAt: string
