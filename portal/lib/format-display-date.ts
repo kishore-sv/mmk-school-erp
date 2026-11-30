@@ -44,6 +44,26 @@ export function formatWeekRangeLong(from: string, to: string): string {
   return `${formatDisplayDateLong(from)} to ${formatDisplayDateLong(to)}`
 }
 
+/** Inbox message header: Wed, Nov 25, 03:38 PM (Asia/Kolkata). */
+export function formatAnnouncementInboxDateTime(value: string | null | undefined): string {
+  if (!value?.trim()) {
+    return "—"
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date)
+}
+
 /** ISO date-time in DD/MM/YYYY, hh:mm AM/PM (Asia/Kolkata). */
 export function formatDisplayDateTime(value: string | null | undefined): string {
   if (!value?.trim()) {

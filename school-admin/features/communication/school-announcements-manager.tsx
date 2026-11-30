@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { IconPaperclip, IconPlus, IconRefresh } from "@tabler/icons-react"
 
+import { AnnouncementFooterSettingsButton } from "@/features/communication/announcement-footer-settings-sheet"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
@@ -219,12 +220,15 @@ export function SchoolAnnouncementsManager() {
             <IconRefresh />
           </Button>
         </div>
-        {canWrite ? (
-          <Button type="button" onClick={openCreate}>
-            <IconPlus />
-            New announcement
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <AnnouncementFooterSettingsButton />
+          {canWrite ? (
+            <Button type="button" onClick={openCreate}>
+              <IconPlus />
+              New announcement
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <Card>

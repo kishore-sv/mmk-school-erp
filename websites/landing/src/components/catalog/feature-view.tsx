@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { CtaBand, PageContainer } from "@/components/marketing/page-shell"
 import { FaqList } from "@/components/marketing/faq-list"
+import { CommunicationChatPreview } from "@/components/marketing/communication-chat-preview"
 import { ProductPreview } from "@/components/marketing/product-preview"
 import { JsonLd, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo/schema"
 import { getModule } from "@/data/modules"
@@ -56,7 +57,11 @@ export function FeatureView({ feature }: { feature: FeatureRecord }) {
             <section>
               <h2 className="text-xl font-semibold">What this looks like</h2>
               <div className="mt-3">
-                <ProductPreview />
+                {feature.slug === "parent-communication" ? (
+                  <CommunicationChatPreview />
+                ) : (
+                  <ProductPreview />
+                )}
               </div>
             </section>
             <section>

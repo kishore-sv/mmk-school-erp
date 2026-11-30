@@ -125,6 +125,14 @@ export async function createSection(
       userAgent: meta.userAgent,
       correlationId: meta.correlationId,
     })
+    const { afterClassTeacherAssignmentChange } = await import("../../realtime/chat/chat-hooks")
+    afterClassTeacherAssignmentChange({
+      schoolId: school.id,
+      tenantId: school.tenantId,
+      academicYearId: row.academicYearId,
+      gradeId: row.gradeId,
+      sectionId: row.id,
+    })
     return toPublic(row)
   } catch (error) {
     if (error instanceof ApiError) {

@@ -225,6 +225,20 @@
       "when": 1798123200000,
       "tag": "0031_announcements_phase_c_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798209600000,
+      "tag": "0032_announcement_footer",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798296000000,
+      "tag": "0033_parent_teacher_chat",
+      "breakpoints": true
     }
   ]
 }

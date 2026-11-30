@@ -67,6 +67,18 @@ export const notificationRegistry = {
     actionable: true,
     variables: ["announcementTitle", "announcementId"],
   },
+  CHAT_MESSAGE_RECEIVED: {
+    type: "CHAT_MESSAGE_RECEIVED",
+    category: "communication",
+    priority: "normal",
+    icon: "message",
+    title: "New message",
+    message: "You have a new message",
+    destination: { type: "route", routeKey: "chat.conversation" },
+    channels: { inApp: true, push: true },
+    actionable: true,
+    variables: ["contextTitle"],
+  },
 } as const satisfies Record<string, NotificationTypeDefinition>
 
 export type NotificationTypeKey = keyof typeof notificationRegistry

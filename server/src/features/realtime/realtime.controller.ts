@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { ApiError } from "../platform/errors"
 import * as chat from "./chat.service"
+import { assertTeacherMayOpenPrivate } from "./chat/chat-provisioning.service"
+import { searchTeacherEligibleContacts } from "./chat/chat-eligibility.service"
 import * as notifications from "./notifications.service"
 import * as pushTokens from "./push-tokens.service"
 import { recipientKindForPrincipal } from "./recipient"
@@ -46,6 +48,29 @@ function schoolRecipient(req: Parameters<RequestHandler>[0]): {
     }
   }
   throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+}
+
+function portalChatScope(req: Parameters<RequestHandler>[0]): {
+  kind: "portal_teacher" | "portal_parent"
+  recipientId: string
+  schoolId: string
+  tenantId: string
+  staffId: string | null
+  parentProfileId: string | null
+} {
+  const scope = schoolRecipient(req)
+  if (scope.kind !== "portal_teacher" && scope.kind !== "portal_parent") {
+    throw new ApiError(403, "FORBIDDEN", "Chat is only available to teachers and parents.")
+  }
+  const entityId = req.portalClaims?.eid ?? null
+  return {
+    kind: scope.kind,
+    recipientId: scope.recipientId,
+    schoolId: scope.schoolId,
+    tenantId: scope.tenantId,
+    staffId: scope.kind === "portal_teacher" ? entityId : null,
+    parentProfileId: scope.kind === "portal_parent" ? entityId : null,
+  }
 }
 
 function platformRecipient(req: Parameters<RequestHandler>[0]) {
@@ -131,7 +156,7 @@ export const markAllNotificationsReadHandler: RequestHandler = async (req, res, 
 
 export const listConversationsHandler: RequestHandler = async (req, res, next) => {
   try {
-    const scope = schoolRecipient(req)
+    const scope = portalChatScope(req)
     const items = await chat.listConversations(scope)
     res.json({ items })
   } catch (error) {
@@ -139,17 +164,112 @@ export const listConversationsHandler: RequestHandler = async (req, res, next) =
   }
 }
 
+export const chatUnreadCountHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    const count = await chat.unreadMessageCount(scope)
+    res.json({ count })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getConversationHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const conversation = await chat.getConversationMeta({
+      schoolId: scope.schoolId,
+      conversationId,
+      kind: scope.kind,
+      recipientId: scope.recipientId,
+    })
+    res.json({ conversation })
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const listMessagesHandler: RequestHandler = async (req, res, next) => {
   try {
-    const scope = schoolRecipient(req)
+    const scope = portalChatScope(req)
     const before = typeof req.query.before === "string" ? req.query.before : null
     const conversationId = z.string().uuid().parse(req.params.conversationId)
     const result = await chat.listMessages({
-      ...scope,
+      schoolId: scope.schoolId,
+      kind: scope.kind,
+      recipientId: scope.recipientId,
       conversationId,
       before,
     })
     res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const markConversationReadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const result = await chat.markConversationRead({
+      schoolId: scope.schoolId,
+      tenantId: scope.tenantId,
+      conversationId,
+      readerKind: scope.kind,
+      readerId: scope.recipientId,
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const searchTeacherChatContactsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    if (scope.kind !== "portal_teacher" || !scope.staffId) {
+      throw new ApiError(403, "FORBIDDEN", "Only class teachers can search parent contacts.")
+    }
+    const query = typeof req.query.q === "string" ? req.query.q : undefined
+    const items = await searchTeacherEligibleContacts({
+      schoolId: scope.schoolId,
+      teacherAccountId: scope.recipientId,
+      staffId: scope.staffId,
+      query,
+    })
+    res.json({ items })
+  } catch (error) {
+    next(error)
+  }
+}
+
+const openPrivateSchema = z.object({
+  studentId: z.string().uuid(),
+  parentAccountId: z.string().uuid(),
+})
+
+export const openPrivateConversationHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    if (scope.kind !== "portal_teacher" || !scope.staffId) {
+      throw new ApiError(403, "FORBIDDEN", "Only class teachers can start private conversations.")
+    }
+    const body = openPrivateSchema.parse(req.body)
+    const conversationId = await assertTeacherMayOpenPrivate({
+      schoolId: scope.schoolId,
+      tenantId: scope.tenantId,
+      teacherAccountId: scope.recipientId,
+      studentId: body.studentId,
+      parentAccountId: body.parentAccountId,
+    })
+    const conversation = await chat.getConversationMeta({
+      schoolId: scope.schoolId,
+      conversationId,
+      kind: scope.kind,
+      recipientId: scope.recipientId,
+    })
+    res.status(200).json({ conversation })
   } catch (error) {
     next(error)
   }
@@ -163,18 +283,14 @@ const sendSchema = z.object({
 
 export const sendMessageHandler: RequestHandler = async (req, res, next) => {
   try {
-    const scope = schoolRecipient(req)
+    const scope = portalChatScope(req)
     const input = sendSchema.parse(req.body)
-    const senderKind =
-      scope.kind === "school_admin"
-        ? "school_admin"
-        : scope.kind
     const conversationId = z.string().uuid().parse(req.params.conversationId)
     const result = await chat.sendMessage({
       schoolId: scope.schoolId,
       tenantId: scope.tenantId,
       conversationId,
-      senderKind,
+      senderKind: scope.kind,
       senderId: scope.recipientId,
       body: input.body,
       idempotencyKey: input.idempotencyKey,

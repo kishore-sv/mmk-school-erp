@@ -663,6 +663,18 @@ export async function createTeacher(
     }
     throw error
   }
+  if (body.classTeacherAssignments?.length) {
+    const { afterClassTeacherAssignmentChange } = await import("../../realtime/chat/chat-hooks")
+    for (const assignment of body.classTeacherAssignments) {
+      afterClassTeacherAssignmentChange({
+        schoolId: school.id,
+        tenantId: school.tenantId,
+        academicYearId: assignment.academicYearId,
+        gradeId: assignment.gradeId,
+        sectionId: assignment.sectionId,
+      })
+    }
+  }
   return getTeacherDetail(school, staffId, true)
 }
 
@@ -789,6 +801,18 @@ export async function updateTeacher(
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
+  if (body.classTeacherAssignments?.length) {
+    const { afterClassTeacherAssignmentChange } = await import("../../realtime/chat/chat-hooks")
+    for (const assignment of body.classTeacherAssignments) {
+      afterClassTeacherAssignmentChange({
+        schoolId: school.id,
+        tenantId: school.tenantId,
+        academicYearId: assignment.academicYearId,
+        gradeId: assignment.gradeId,
+        sectionId: assignment.sectionId,
+      })
+    }
+  }
   return getTeacherDetail(school, id, true)
 }
 

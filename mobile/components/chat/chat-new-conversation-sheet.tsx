@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState, type RefObject } from "react"
-import { Pressable, Text, View } from "react-native"
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import { ActivityIndicator, Pressable, Text, View } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import {
   BottomSheetBackdrop,
@@ -9,10 +9,16 @@ import {
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet"
 
+import { useAuth } from "../../hooks/use-auth"
+import { searchContacts } from "../../services/chat/chat-api"
+
 export type ChatCandidateUser = {
   id: string
   displayName: string
   subtitle?: string | null
+  studentId: string
+  parentAccountId: string
+  conversationId?: string | null
 }
 
 const copy = {
@@ -35,20 +41,20 @@ const copy = {
 type ChatNewConversationSheetProps = {
   sheetRef: RefObject<BottomSheetModal | null>
   role: "parent" | "teacher"
-  /** Populated later when the contact directory API is available. */
-  users?: ChatCandidateUser[]
   onSelectUser?: (user: ChatCandidateUser) => void
 }
 
-export function ChatNewConversationSheet({
-  sheetRef,
-  role,
-  users = [],
-  onSelectUser,
-}: ChatNewConversationSheetProps) {
+export function ChatNewConversationSheet({ sheetRef, role, onSelectUser }: ChatNewConversationSheetProps) {
   const text = copy[role]
   const snapPoints = useMemo(() => ["72%"], [])
+  const { user, getAccessToken } = useAuth()
+
   const [query, setQuery] = useState("")
+  const [users, setUsers] = useState<ChatCandidateUser[]>([])
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -57,21 +63,72 @@ export function ChatNewConversationSheet({
     [],
   )
 
+  const loadContacts = useCallback(
+    async (searchQuery: string) => {
+      if (role !== "teacher" || !user) {
+        setUsers([])
+        return
+      }
+      const token = getAccessToken()
+      if (!token) {
+        return
+      }
+      setLoading(true)
+      setLoadError(null)
+      try {
+        const result = await searchContacts(user.schoolCode, token, searchQuery)
+        setUsers(
+          result.items.map((item) => ({
+            id: item.parentAccountId,
+            displayName: item.parentName,
+            subtitle: `${item.studentName} · ${item.gradeName} ${item.sectionName}`,
+            studentId: item.studentId,
+            parentAccountId: item.parentAccountId,
+            conversationId: item.conversationId,
+          })),
+        )
+      } catch (e) {
+        setUsers([])
+        setLoadError(e instanceof Error ? e.message : "Could not load contacts.")
+      } finally {
+        setLoading(false)
+      }
+    },
+    [getAccessToken, role, user],
+  )
+
+  useEffect(() => {
+    if (!sheetOpen || role !== "teacher") {
+      return
+    }
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current)
+    }
+    debounceRef.current = setTimeout(() => {
+      void loadContacts(query)
+    }, 300)
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current)
+      }
+    }
+  }, [loadContacts, query, role, sheetOpen])
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) {
+    if (!needle || role === "teacher") {
       return users
     }
     return users.filter(
-      (user) =>
-        user.displayName.toLowerCase().includes(needle) ||
-        user.subtitle?.toLowerCase().includes(needle),
+      (user) => user.displayName.toLowerCase().includes(needle) || user.subtitle?.toLowerCase().includes(needle),
     )
-  }, [query, users])
+  }, [query, role, users])
 
   function dismiss() {
     sheetRef.current?.dismiss()
     setQuery("")
+    setSheetOpen(false)
+    setLoadError(null)
   }
 
   function pick(user: ChatCandidateUser) {
@@ -87,7 +144,18 @@ export function ChatNewConversationSheet({
       enableDynamicSizing={false}
       enablePanDownToClose
       backdropComponent={renderBackdrop}
-      onDismiss={() => setQuery("")}
+      onChange={(index) => {
+        const open = index >= 0
+        setSheetOpen(open)
+        if (open) {
+          void loadContacts("")
+        }
+      }}
+      onDismiss={() => {
+        setQuery("")
+        setSheetOpen(false)
+        setLoadError(null)
+      }}
       backgroundStyle={{ backgroundColor: "#ffffff" }}
       handleIndicatorStyle={{ backgroundColor: "rgba(115, 115, 115, 0.4)" }}
       keyboardBehavior="interactive"
@@ -129,7 +197,20 @@ export function ChatNewConversationSheet({
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
-        {filtered.length === 0 ? (
+        {loading ? (
+          <View className="items-center py-10">
+            <ActivityIndicator color="#625DF2" />
+          </View>
+        ) : null}
+        {!loading && loadError ? (
+          <View className="items-center px-4 py-10">
+            <Text className="text-center text-sm text-destructive">{loadError}</Text>
+            <Pressable onPress={() => void loadContacts(query)} className="mt-3 rounded-full bg-muted px-4 py-2">
+              <Text className="text-sm text-foreground">Try again</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {!loading && !loadError && filtered.length === 0 ? (
           <View className="items-center px-4 py-10">
             <Ionicons name="people-outline" size={40} color="#a3a3a3" />
             <Text className="mt-3 text-center text-base font-semibold text-foreground">{text.emptyTitle}</Text>
@@ -137,33 +218,34 @@ export function ChatNewConversationSheet({
               {query.trim() ? "No results match your search." : text.emptyDescription}
             </Text>
           </View>
-        ) : (
-          filtered.map((user) => (
-            <Pressable
-              key={user.id}
-              accessibilityRole="button"
-              onPress={() => pick(user)}
-              className="mb-2 flex-row items-center rounded-xl border border-border bg-background px-3 py-3.5 active:bg-muted/40"
-            >
-              <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-primary/10">
-                <Text className="text-sm font-semibold text-primary">
-                  {user.displayName.trim().charAt(0).toUpperCase() || "?"}
-                </Text>
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text className="text-base font-medium text-foreground" numberOfLines={1}>
-                  {user.displayName}
-                </Text>
-                {user.subtitle ? (
-                  <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
-                    {user.subtitle}
+        ) : null}
+        {!loading && !loadError
+          ? filtered.map((user) => (
+              <Pressable
+                key={`${user.parentAccountId}:${user.studentId}`}
+                accessibilityRole="button"
+                onPress={() => pick(user)}
+                className="mb-2 flex-row items-center rounded-xl border border-border bg-background px-3 py-3.5 active:bg-muted/40"
+              >
+                <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+                  <Text className="text-sm font-semibold text-primary">
+                    {user.displayName.trim().charAt(0).toUpperCase() || "?"}
                   </Text>
-                ) : null}
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#a3a3a3" />
-            </Pressable>
-          ))
-        )}
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className="text-base font-medium text-foreground" numberOfLines={1}>
+                    {user.displayName}
+                  </Text>
+                  {user.subtitle ? (
+                    <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
+                      {user.subtitle}
+                    </Text>
+                  ) : null}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#a3a3a3" />
+              </Pressable>
+            ))
+          : null}
       </BottomSheetScrollView>
     </BottomSheetModal>
   )

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { IconArrowLeft, IconPaperclip } from "@tabler/icons-react"
 
 import { ListEmptyState } from "@/components/list-empty-state"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,49 +16,14 @@ import {
   markInboxRead,
 } from "@/lib/announcements/api"
 import type { AnnouncementInboxDto } from "@/lib/announcements/types"
+import { AnnouncementMessageDetail } from "./announcement-message-detail"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { notifyApiFailure, notifyError } from "@/lib/notify"
 import { RealtimeEvents } from "@/lib/realtime/protocol"
 import { getRealtimeSocket } from "@/lib/realtime/socket-client"
 
-function sourceLabel(scope: AnnouncementInboxDto["scope"]) {
-  return scope === "platform" ? "Platform Admin" : "School"
-}
-
-function AnnouncementReader({
-  item,
-  onDownload,
-}: {
-  item: AnnouncementInboxDto
-  onDownload: (attachmentId: string, displayName: string) => void
-}) {
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">{sourceLabel(item.scope)}</Badge>
-        {!item.readAt ? <Badge>Unread</Badge> : null}
-      </div>
-      <h2 className="text-xl font-semibold">{item.title}</h2>
-      <p className="text-muted-foreground text-sm">{formatDisplayDateTime(item.publishedAt)}</p>
-      <AnnouncementBody text={item.body} />
-      {item.attachments?.length ? (
-        <ul className="space-y-2">
-          {item.attachments.map((file) => (
-            <li key={file.id}>
-              <Button type="button" variant="outline" size="sm" onClick={() => onDownload(file.id, file.displayName)}>
-                <IconPaperclip />
-                {file.displayName}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  )
-}
-
-function AnnouncementBody({ text }: { text: string }) {
-  return <div className="whitespace-pre-wrap text-sm leading-relaxed">{text}</div>
+function listFromName(scope: AnnouncementInboxDto["scope"]) {
+  return scope === "platform" ? "Platform" : "School"
 }
 
 export function AnnouncementInboxPanel({
@@ -90,6 +54,11 @@ export function AnnouncementInboxPanel({
       setItems(inbox.items)
       setNextCursor(inbox.nextCursor)
       setUnread(count.count)
+      if (count.count === 0 && inbox.items.length > 0) {
+        void markAllInboxRead().then(() => {
+          window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
+        })
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load inbox.")
     } finally {
@@ -142,8 +111,9 @@ export function AnnouncementInboxPanel({
     try {
       const { item } = await getInboxAnnouncement(inboxId)
       setSelected(item)
+      await markInboxRead(inboxId)
+      window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
       if (!item.readAt) {
-        await markInboxRead(inboxId)
         setItems((prev) =>
           prev.map((row) => (row.id === inboxId ? { ...row, readAt: new Date().toISOString() } : row)),
         )
@@ -184,7 +154,18 @@ export function AnnouncementInboxPanel({
         <Button type="button" size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((v) => !v)}>
           Unread
         </Button>
-        <Button type="button" size="sm" variant="outline" disabled={unread === 0} onClick={() => void markAllInboxRead().then(load)}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={unread === 0}
+          onClick={() =>
+            void markAllInboxRead().then(() => {
+              window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
+              void load()
+            })
+          }
+        >
           Mark all read
         </Button>
       </div>
@@ -220,7 +201,7 @@ export function AnnouncementInboxPanel({
                 {(item.attachmentCount ?? 0) > 0 ? <IconPaperclip className="size-4 text-muted-foreground" /> : null}
               </div>
               <div className="text-muted-foreground mt-1 text-xs">
-                {sourceLabel(item.scope)} · {formatDisplayDateTime(item.publishedAt)}
+                {item.fromName ?? listFromName(item.scope)} · {formatDisplayDateTime(item.publishedAt)}
               </div>
               <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.body}</p>
             </button>
@@ -246,7 +227,7 @@ export function AnnouncementInboxPanel({
   )
 
   const detailPane = selected ? (
-    <AnnouncementReader item={selected} onDownload={(id) => void download(id)} />
+    <AnnouncementMessageDetail item={selected} onDownload={(id) => void download(id)} />
   ) : (
     <ListEmptyState
       size="md"

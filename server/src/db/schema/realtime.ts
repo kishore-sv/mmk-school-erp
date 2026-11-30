@@ -1,6 +1,18 @@
+import { sql } from "drizzle-orm"
 import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
-import { platformAdminUsers, schoolAdminAccounts, schools, storageUploads, tenants } from "./platform"
+import {
+  academicYears,
+  grades,
+  platformAdminUsers,
+  schoolAdminAccounts,
+  schools,
+  sections,
+  storageUploads,
+  students,
+  tenants,
+} from "./platform"
+import { parentAccounts } from "./people-management"
 
 export const realtimeRecipientKind = pgEnum("realtime_recipient_kind", [
   "platform_admin",
@@ -38,6 +50,14 @@ export const notificationOutboxStatus = pgEnum("notification_outbox_status", [
   "dead",
 ])
 
+export const chatConversationType = pgEnum("chat_conversation_type", ["PRIVATE", "CLASS_GROUP"])
+
+export const chatParticipantRole = pgEnum("chat_participant_role", ["member", "admin", "read_only"])
+
+export const chatMembershipStatus = pgEnum("chat_membership_status", ["active", "left", "revoked"])
+
+export const chatConversationStatus = pgEnum("chat_conversation_status", ["active", "archived"])
+
 export const chatConversations = pgTable(
   "chat_conversations",
   {
@@ -49,12 +69,32 @@ export const chatConversations = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
     title: text("title"),
+    conversationType: chatConversationType("conversation_type"),
+    studentId: uuid("student_id").references(() => students.id, { onDelete: "set null" }),
+    parentAccountId: uuid("parent_account_id").references(() => parentAccounts.id, { onDelete: "set null" }),
+    academicYearId: uuid("academic_year_id").references(() => academicYears.id, { onDelete: "set null" }),
+    gradeId: uuid("grade_id").references(() => grades.id, { onDelete: "set null" }),
+    sectionId: uuid("section_id").references(() => sections.id, { onDelete: "set null" }),
+    status: chatConversationStatus("status").notNull().default("active"),
+    messagingEnabled: boolean("messaging_enabled").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("chat_conversations_school_idx").on(table.schoolId, table.updatedAt),
     index("chat_conversations_tenant_idx").on(table.tenantId),
+    index("chat_conversations_group_scope_idx").on(
+      table.schoolId,
+      table.academicYearId,
+      table.gradeId,
+      table.sectionId,
+    ),
+    uniqueIndex("chat_conversations_private_unique")
+      .on(table.schoolId, table.studentId, table.parentAccountId)
+      .where(sql`${table.conversationType} = 'PRIVATE' and ${table.studentId} is not null and ${table.parentAccountId} is not null`),
+    uniqueIndex("chat_conversations_group_unique")
+      .on(table.schoolId, table.academicYearId, table.gradeId, table.sectionId)
+      .where(sql`${table.conversationType} = 'CLASS_GROUP'`),
   ],
 )
 
@@ -70,11 +110,22 @@ export const chatConversationParticipants = pgTable(
       .references(() => schools.id, { onDelete: "cascade" }),
     recipientKind: realtimeRecipientKind("recipient_kind").notNull(),
     recipientId: uuid("recipient_id").notNull(),
+    participantRole: chatParticipantRole("participant_role").notNull().default("member"),
+    membershipStatus: chatMembershipStatus("membership_status").notNull().default("active"),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+    leftAt: timestamp("left_at", { withTimezone: true }),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("chat_participants_unique").on(table.conversationId, table.recipientKind, table.recipientId),
     index("chat_participants_recipient_idx").on(table.schoolId, table.recipientKind, table.recipientId),
+    index("chat_participants_conversation_status_idx").on(table.conversationId, table.membershipStatus),
+    index("chat_participants_last_read_idx").on(
+      table.schoolId,
+      table.recipientKind,
+      table.recipientId,
+      table.lastReadAt,
+    ),
   ],
 )
 
@@ -284,6 +335,37 @@ export const announcementRecipients = pgTable(
     index("announcement_recipients_announcement_idx").on(table.announcementId),
   ],
 )
+
+export const platformAnnouncementFooter = pgTable("platform_announcement_footer", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  enabled: boolean("enabled").notNull().default(false),
+  bodyText: text("body_text"),
+  imageStorageUploadId: uuid("image_storage_upload_id").references(() => storageUploads.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedByPlatformAdminId: uuid("updated_by_platform_admin_id").references(() => platformAdminUsers.id, {
+    onDelete: "set null",
+  }),
+})
+
+export const schoolAnnouncementFooter = pgTable("school_announcement_footer", {
+  schoolId: uuid("school_id")
+    .primaryKey()
+    .references(() => schools.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  bodyText: text("body_text"),
+  imageStorageUploadId: uuid("image_storage_upload_id").references(() => storageUploads.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBySchoolAdminId: uuid("updated_by_school_admin_id").references(() => schoolAdminAccounts.id, {
+    onDelete: "set null",
+  }),
+})
 
 export const announcementAttachments = pgTable(
   "announcement_attachments",

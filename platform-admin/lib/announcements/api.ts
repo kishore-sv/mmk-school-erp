@@ -89,3 +89,40 @@ export async function removeAnnouncementAttachment(announcementId: string, attac
     method: "DELETE",
   })
 }
+
+export type AnnouncementFooterSettingsDto = {
+  enabled: boolean
+  bodyText: string | null
+  imageStorageUploadId: string | null
+  imageUrl: string | null
+}
+
+export async function getAnnouncementFooterSettings() {
+  return api<{ settings: AnnouncementFooterSettingsDto }>(`${base}/footer/settings`)
+}
+
+export async function updateAnnouncementFooterSettings(body: {
+  enabled: boolean
+  bodyText: string | null
+  imageStorageUploadId?: string | null
+  clearImage?: boolean
+}) {
+  return api<{ settings: AnnouncementFooterSettingsDto }>(`${base}/footer/settings`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function footerImageUploadIntent(input: { contentType: string; contentLength: number }) {
+  return api<{
+    uploadId: string
+    presigned: { url: string; headers?: Record<string, string> }
+  }>(`${base}/footer/image/intent`, { method: "POST", body: JSON.stringify(input) })
+}
+
+export async function completeFooterImageUpload(uploadId: string) {
+  return api<{ uploadId: string; status: "completed" }>(`${base}/footer/image/${uploadId}/complete`, {
+    method: "POST",
+    body: "{}",
+  })
+}

@@ -2,15 +2,17 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { IconBell } from "@tabler/icons-react"
 
 import Image from "next/image"
 
+import { NotificationListItem } from "@/components/notifications/notification-list-item"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
+import { useCloseOnOutsideClick } from "@/lib/use-close-on-outside-click"
 
 function notificationActionHref(item: NotificationDto): string | null {
   const href = item.metadata?.actionHref
@@ -24,6 +26,10 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationDto[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  const close = useCallback(() => setOpen(false), [])
+  useCloseOnOutsideClick(panelRef, open, close)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -65,7 +71,7 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={panelRef}>
       <Button
         variant="ghost"
         size="icon"
@@ -108,17 +114,21 @@ export function NotificationBell() {
               <p className="text-muted-foreground text-xs">New alerts will show up here.</p>
             </div>
           ) : null}
-          <ul className="max-h-80 space-y-1 overflow-y-auto">
+          <ul className="max-h-80 divide-y overflow-y-auto border-t">
             {items.map((item) => (
               <li key={item.id}>
-                <button
-                  type="button"
-                  className={`w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted ${item.readAt ? "text-muted-foreground" : ""}`}
+                <NotificationListItem
+                  compact
+                  unreadDotSurfaceClass="border-popover"
+                  title={item.title}
+                  body={item.body}
+                  createdAt={item.createdAt}
+                  readAt={item.readAt}
+                  type={item.type}
+                  iconKey={item.iconKey}
+                  category={item.category}
                   onClick={() => void onOpen(item)}
-                >
-                  <div className="font-medium">{item.title}</div>
-                  <div className="text-xs text-muted-foreground">{item.body}</div>
-                </button>
+                />
               </li>
             ))}
           </ul>

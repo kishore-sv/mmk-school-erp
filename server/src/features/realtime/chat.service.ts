@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, sql } from "drizzle-orm"
+import { and, count, desc, eq, gt, ne, sql } from "drizzle-orm"
 
 import { getDb } from "../../db"
 import {
@@ -6,12 +6,33 @@ import {
   chatConversations,
   chatMessageReads,
   chatMessages,
+  grades,
+  sections,
+  students,
 } from "../../db/schema"
 import type { ChatMessageDto } from "../../realtime/protocol"
 import { RealtimeEvents } from "../../realtime/protocol"
 import { ApiError } from "../platform/errors"
 import { emitChatConversation } from "./realtime.emit"
 import type { RecipientKind } from "./recipient"
+import { notifyChatMessageRecipients } from "./chat/chat-notifications.service"
+import { canParticipantSendMessage } from "./chat/chat-permissions"
+import { provisionPortalUserConversations } from "./chat/chat-provisioning.service"
+
+export type ConversationListItem = {
+  id: string
+  title: string | null
+  conversationType: "PRIVATE" | "CLASS_GROUP" | null
+  studentId: string | null
+  studentName: string | null
+  gradeName: string | null
+  sectionName: string | null
+  updatedAt: string
+  lastMessagePreview: string | null
+  unreadCount: number
+  canSend: boolean
+  readOnlyReason: string | null
+}
 
 function messageDto(row: typeof chatMessages.$inferSelect): ChatMessageDto {
   return {
@@ -25,7 +46,7 @@ function messageDto(row: typeof chatMessages.$inferSelect): ChatMessageDto {
   }
 }
 
-async function assertParticipant(
+async function getActiveParticipant(
   schoolId: string,
   conversationId: string,
   kind: RecipientKind,
@@ -33,7 +54,11 @@ async function assertParticipant(
 ) {
   const db = getDb()
   const [row] = await db
-    .select({ id: chatConversationParticipants.id })
+    .select({
+      id: chatConversationParticipants.id,
+      participantRole: chatConversationParticipants.participantRole,
+      membershipStatus: chatConversationParticipants.membershipStatus,
+    })
     .from(chatConversationParticipants)
     .where(
       and(
@@ -41,44 +66,158 @@ async function assertParticipant(
         eq(chatConversationParticipants.conversationId, conversationId),
         eq(chatConversationParticipants.recipientKind, kind),
         eq(chatConversationParticipants.recipientId, recipientId),
+        eq(chatConversationParticipants.membershipStatus, "active"),
       ),
     )
     .limit(1)
   if (!row) {
     throw new ApiError(403, "FORBIDDEN", "You do not have access to this conversation.")
   }
+  return row
+}
+
+async function assertParticipant(
+  schoolId: string,
+  conversationId: string,
+  kind: RecipientKind,
+  recipientId: string,
+) {
+  await getActiveParticipant(schoolId, conversationId, kind, recipientId)
 }
 
 export async function listConversations(input: {
   schoolId: string
+  tenantId: string
   kind: RecipientKind
   recipientId: string
-}) {
+  staffId?: string | null
+  parentProfileId?: string | null
+}): Promise<ConversationListItem[]> {
+  if (input.kind === "portal_teacher" || input.kind === "portal_parent") {
+    await provisionPortalUserConversations({
+      schoolId: input.schoolId,
+      tenantId: input.tenantId,
+      kind: input.kind,
+      accountId: input.recipientId,
+      staffId: input.staffId,
+      parentProfileId: input.parentProfileId,
+    })
+  }
+
   const db = getDb()
   const rows = await db
     .select({
       id: chatConversations.id,
       title: chatConversations.title,
+      conversationType: chatConversations.conversationType,
+      studentId: chatConversations.studentId,
+      studentName: students.displayName,
+      gradeName: grades.name,
+      sectionName: sections.name,
       updatedAt: chatConversations.updatedAt,
+      messagingEnabled: chatConversations.messagingEnabled,
+      participantRole: chatConversationParticipants.participantRole,
+      lastReadAt: chatConversationParticipants.lastReadAt,
     })
     .from(chatConversations)
     .innerJoin(
       chatConversationParticipants,
       eq(chatConversationParticipants.conversationId, chatConversations.id),
     )
+    .leftJoin(students, eq(students.id, chatConversations.studentId))
+    .leftJoin(grades, eq(grades.id, chatConversations.gradeId))
+    .leftJoin(sections, eq(sections.id, chatConversations.sectionId))
     .where(
       and(
         eq(chatConversations.schoolId, input.schoolId),
         eq(chatConversationParticipants.recipientKind, input.kind),
         eq(chatConversationParticipants.recipientId, input.recipientId),
+        eq(chatConversationParticipants.membershipStatus, "active"),
       ),
     )
     .orderBy(desc(chatConversations.updatedAt))
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    updatedAt: row.updatedAt.toISOString(),
-  }))
+
+  const items: ConversationListItem[] = []
+  for (const row of rows) {
+    const [lastMessage] = await db
+      .select({ body: chatMessages.body, createdAt: chatMessages.createdAt })
+      .from(chatMessages)
+      .where(and(eq(chatMessages.conversationId, row.id), eq(chatMessages.schoolId, input.schoolId)))
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(1)
+
+    const unreadConditions = [
+      eq(chatMessages.conversationId, row.id),
+      eq(chatMessages.schoolId, input.schoolId),
+      ne(chatMessages.senderId, input.recipientId),
+    ]
+    if (row.lastReadAt) {
+      unreadConditions.push(gt(chatMessages.createdAt, row.lastReadAt))
+    }
+
+    const [unread] = await db
+      .select({ value: count() })
+      .from(chatMessages)
+      .where(and(...unreadConditions))
+
+    const sendPolicy = canParticipantSendMessage({
+      conversationType: row.conversationType,
+      participantRole: row.participantRole,
+      messagingEnabled: row.messagingEnabled,
+    })
+
+    items.push({
+      id: row.id,
+      title: row.title,
+      conversationType: row.conversationType,
+      studentId: row.studentId,
+      studentName: row.studentName,
+      gradeName: row.gradeName,
+      sectionName: row.sectionName,
+      updatedAt: row.updatedAt.toISOString(),
+      lastMessagePreview: lastMessage?.body ?? null,
+      unreadCount: Number(unread?.value ?? 0),
+      canSend: sendPolicy.canSend,
+      readOnlyReason: sendPolicy.reason,
+    })
+  }
+  return items
+}
+
+export async function getConversationMeta(input: {
+  schoolId: string
+  conversationId: string
+  kind: RecipientKind
+  recipientId: string
+}) {
+  const participant = await getActiveParticipant(
+    input.schoolId,
+    input.conversationId,
+    input.kind,
+    input.recipientId,
+  )
+  const db = getDb()
+  const [conversation] = await db
+    .select()
+    .from(chatConversations)
+    .where(and(eq(chatConversations.id, input.conversationId), eq(chatConversations.schoolId, input.schoolId)))
+    .limit(1)
+  if (!conversation) {
+    throw new ApiError(404, "NOT_FOUND", "Conversation not found.")
+  }
+  const sendPolicy = canParticipantSendMessage({
+    conversationType: conversation.conversationType,
+    participantRole: participant.participantRole,
+    messagingEnabled: conversation.messagingEnabled,
+  })
+  return {
+    id: conversation.id,
+    title: conversation.title,
+    conversationType: conversation.conversationType,
+    studentId: conversation.studentId,
+    canSend: sendPolicy.canSend,
+    readOnlyReason: sendPolicy.reason,
+  }
 }
 
 export async function listMessages(input: {
@@ -122,8 +261,30 @@ export async function sendMessage(input: {
   idempotencyKey: string
   clientMessageId?: string
 }) {
-  await assertParticipant(input.schoolId, input.conversationId, input.senderKind, input.senderId)
+  const participant = await getActiveParticipant(
+    input.schoolId,
+    input.conversationId,
+    input.senderKind,
+    input.senderId,
+  )
   const db = getDb()
+  const [conversation] = await db
+    .select()
+    .from(chatConversations)
+    .where(and(eq(chatConversations.id, input.conversationId), eq(chatConversations.schoolId, input.schoolId)))
+    .limit(1)
+  if (!conversation) {
+    throw new ApiError(404, "NOT_FOUND", "Conversation not found.")
+  }
+  const sendPolicy = canParticipantSendMessage({
+    conversationType: conversation.conversationType,
+    participantRole: participant.participantRole,
+    messagingEnabled: conversation.messagingEnabled,
+  })
+  if (!sendPolicy.canSend) {
+    throw new ApiError(403, "FORBIDDEN", sendPolicy.reason ?? "You cannot send messages in this conversation.")
+  }
+
   const existing = await db
     .select()
     .from(chatMessages)
@@ -161,7 +322,77 @@ export async function sendMessage(input: {
     .where(eq(chatConversations.id, input.conversationId))
   const dto = messageDto(row)
   emitChatConversation(input.schoolId, input.conversationId, RealtimeEvents.chatMessageNew, dto, input.tenantId)
+
+  const recipients = await db
+    .select({
+      kind: chatConversationParticipants.recipientKind,
+      recipientId: chatConversationParticipants.recipientId,
+    })
+    .from(chatConversationParticipants)
+    .where(
+      and(
+        eq(chatConversationParticipants.conversationId, input.conversationId),
+        eq(chatConversationParticipants.membershipStatus, "active"),
+      ),
+    )
+
+  await notifyChatMessageRecipients({
+    schoolId: input.schoolId,
+    tenantId: input.tenantId,
+    conversationId: input.conversationId,
+    conversationType: conversation.conversationType ?? "PRIVATE",
+    messageId: row.id,
+    senderKind: input.senderKind,
+    senderId: input.senderId,
+    recipients: recipients.map((recipient) => ({
+      kind: recipient.kind,
+      recipientId: recipient.recipientId,
+    })),
+    contextTitle: conversation.title ?? "Conversation",
+    studentId: conversation.studentId,
+  })
+
   return { message: dto, duplicate: false, clientMessageId: input.clientMessageId }
+}
+
+export async function markConversationRead(input: {
+  schoolId: string
+  tenantId: string
+  conversationId: string
+  readerKind: RecipientKind
+  readerId: string
+}) {
+  await assertParticipant(input.schoolId, input.conversationId, input.readerKind, input.readerId)
+  const db = getDb()
+  const readAt = new Date()
+  await db
+    .update(chatConversationParticipants)
+    .set({ lastReadAt: readAt })
+    .where(
+      and(
+        eq(chatConversationParticipants.conversationId, input.conversationId),
+        eq(chatConversationParticipants.recipientKind, input.readerKind),
+        eq(chatConversationParticipants.recipientId, input.readerId),
+      ),
+    )
+
+  const [latest] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.conversationId, input.conversationId), eq(chatMessages.schoolId, input.schoolId)))
+    .orderBy(desc(chatMessages.createdAt))
+    .limit(1)
+  if (latest) {
+    await markMessageRead({
+      schoolId: input.schoolId,
+      tenantId: input.tenantId,
+      conversationId: input.conversationId,
+      messageId: latest.id,
+      readerKind: input.readerKind,
+      readerId: input.readerId,
+    })
+  }
+  return { readAt: readAt.toISOString() }
 }
 
 export async function markMessageRead(input: {
@@ -214,10 +445,39 @@ export async function markMessageRead(input: {
   return { readAt: readAt.toISOString() }
 }
 
-export async function unreadMessageCount(_input: {
+export async function unreadMessageCount(input: {
   schoolId: string
   kind: RecipientKind
   recipientId: string
 }): Promise<number> {
-  return 0
+  const db = getDb()
+  const participants = await db
+    .select({
+      conversationId: chatConversationParticipants.conversationId,
+      lastReadAt: chatConversationParticipants.lastReadAt,
+    })
+    .from(chatConversationParticipants)
+    .where(
+      and(
+        eq(chatConversationParticipants.schoolId, input.schoolId),
+        eq(chatConversationParticipants.recipientKind, input.kind),
+        eq(chatConversationParticipants.recipientId, input.recipientId),
+        eq(chatConversationParticipants.membershipStatus, "active"),
+      ),
+    )
+
+  let total = 0
+  for (const participant of participants) {
+    const conditions = [
+      eq(chatMessages.conversationId, participant.conversationId),
+      eq(chatMessages.schoolId, input.schoolId),
+      ne(chatMessages.senderId, input.recipientId),
+    ]
+    if (participant.lastReadAt) {
+      conditions.push(gt(chatMessages.createdAt, participant.lastReadAt))
+    }
+    const [row] = await db.select({ value: count() }).from(chatMessages).where(and(...conditions))
+    total += Number(row?.value ?? 0)
+  }
+  return total
 }

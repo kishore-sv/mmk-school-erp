@@ -125,13 +125,28 @@ export function registerRealtimeSocketHandlers(io: Server): void {
 
     const typingSchema = z.object({ conversationId: z.string().uuid() })
 
-    socket.on(RealtimeEvents.chatTypingStart, (raw) => {
+    socket.on(RealtimeEvents.chatTypingStart, async (raw) => {
       const auth = principal(socket)
       if (!auth?.schoolId) {
         return
       }
       const input = typingSchema.safeParse(raw)
       if (!input.success) {
+        return
+      }
+      const kind = recipientKindForPrincipal(auth)
+      if (!kind || kind === "platform_admin" || kind === "school_admin") {
+        return
+      }
+      try {
+        await chat.listMessages({
+          schoolId: auth.schoolId,
+          conversationId: input.data.conversationId,
+          kind,
+          recipientId: auth.userId,
+          limit: 1,
+        })
+      } catch {
         return
       }
       socket
@@ -142,13 +157,28 @@ export function registerRealtimeSocketHandlers(io: Server): void {
         })
     })
 
-    socket.on(RealtimeEvents.chatTypingStop, (raw) => {
+    socket.on(RealtimeEvents.chatTypingStop, async (raw) => {
       const auth = principal(socket)
       if (!auth?.schoolId) {
         return
       }
       const input = typingSchema.safeParse(raw)
       if (!input.success) {
+        return
+      }
+      const kind = recipientKindForPrincipal(auth)
+      if (!kind || kind === "platform_admin" || kind === "school_admin") {
+        return
+      }
+      try {
+        await chat.listMessages({
+          schoolId: auth.schoolId,
+          conversationId: input.data.conversationId,
+          kind,
+          recipientId: auth.userId,
+          limit: 1,
+        })
+      } catch {
         return
       }
       socket

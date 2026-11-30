@@ -23,10 +23,17 @@ export type AnnouncementManagementDto = {
   attachments?: AnnouncementAttachmentDto[]
 }
 
+export type AnnouncementFooterDto = {
+  enabled: boolean
+  bodyText: string | null
+  imageUrl: string | null
+}
+
 export type AnnouncementInboxDto = {
   id: string
   announcementId: string
   scope: "school" | "platform"
+  fromName: string
   title: string
   body: string
   publishedAt: string | null
@@ -34,6 +41,7 @@ export type AnnouncementInboxDto = {
   createdAt: string
   attachmentCount?: number
   attachments?: AnnouncementAttachmentDto[]
+  footer?: AnnouncementFooterDto
 }
 
 export type AnnouncementAttachmentDto = {
@@ -66,11 +74,13 @@ export function toManagementDto(row: typeof announcements.$inferSelect): Announc
 export function toInboxDto(
   recipient: typeof announcementRecipients.$inferSelect,
   announcement: typeof announcements.$inferSelect,
+  fromName: string,
 ): AnnouncementInboxDto {
   return {
     id: recipient.id,
     announcementId: announcement.id,
     scope: announcement.scope,
+    fromName,
     title: announcement.title,
     body: announcement.body,
     publishedAt: announcement.publishedAt?.toISOString() ?? null,

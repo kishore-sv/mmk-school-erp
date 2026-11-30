@@ -10,6 +10,9 @@ export type NotificationDestinationConfig = {
   routeKey: string
 } | null
 
+/**
+ * `icon` must be a key in each web client's `components/notifications/notification-visual.ts`.
+ */
 export type NotificationTypeDefinition = {
   type: string
   category: string

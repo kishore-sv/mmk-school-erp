@@ -18,21 +18,30 @@ import {
   markAllInboxReadHandler,
   markInboxReadHandler,
   completeSchoolAttachmentUploadHandler,
+  completeSchoolFooterImageUploadHandler,
+  getSchoolFooterSettingsHandler,
   previewSchoolRecipientsHandler,
   publishSchoolAnnouncementHandler,
   removeSchoolAttachmentHandler,
   scheduleSchoolAnnouncementHandler,
+  schoolFooterImageIntentHandler,
   updateSchoolAnnouncementHandler,
+  updateSchoolFooterSettingsHandler,
 } from "../announcements/announcements.controller"
 import {
   deactivatePushTokenHandler,
   listAnnouncementsHandler,
+  chatUnreadCountHandler,
+  getConversationHandler,
   listConversationsHandler,
   listMessagesHandler,
   listNotificationsHandler,
   markAllNotificationsReadHandler,
+  markConversationReadHandler,
   markNotificationReadHandler,
+  openPrivateConversationHandler,
   registerPushTokenHandler,
+  searchTeacherChatContactsHandler,
   sendMessageHandler,
   unreadNotificationsHandler,
 } from "./realtime.controller"
@@ -44,7 +53,12 @@ function registerTenantRealtimeRoutes(router: Router, write: RequestHandler[]) {
   router.patch("/notifications/:id/read", ...write, markNotificationReadHandler)
 
   router.get("/chat/conversations", listConversationsHandler)
+  router.get("/chat/conversations/unread-count", chatUnreadCountHandler)
+  router.get("/chat/contacts", searchTeacherChatContactsHandler)
+  router.post("/chat/conversations/private", ...write, openPrivateConversationHandler)
+  router.get("/chat/conversations/:conversationId", getConversationHandler)
   router.get("/chat/conversations/:conversationId/messages", listMessagesHandler)
+  router.post("/chat/conversations/:conversationId/read", ...write, markConversationReadHandler)
   router.post("/chat/conversations/:conversationId/messages", ...write, sendMessageHandler)
 
   router.get("/announcements", listAnnouncementsHandler)
@@ -63,6 +77,14 @@ export const schoolAdminRealtimeRouter = Router()
 registerTenantRealtimeRoutes(schoolAdminRealtimeRouter, [requireSchoolOrigin, requireSchoolCsrf])
 
 const schoolAnnouncementWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
+schoolAdminRealtimeRouter.get("/announcements/footer/settings", getSchoolFooterSettingsHandler)
+schoolAdminRealtimeRouter.patch("/announcements/footer/settings", ...schoolAnnouncementWrite, updateSchoolFooterSettingsHandler)
+schoolAdminRealtimeRouter.post("/announcements/footer/image/intent", ...schoolAnnouncementWrite, schoolFooterImageIntentHandler)
+schoolAdminRealtimeRouter.post(
+  "/announcements/footer/image/:uploadId/complete",
+  ...schoolAnnouncementWrite,
+  completeSchoolFooterImageUploadHandler,
+)
 schoolAdminRealtimeRouter.get("/announcements/manage", listSchoolManagementHandler)
 schoolAdminRealtimeRouter.get("/announcements/manage/:id", getSchoolManagementHandler)
 schoolAdminRealtimeRouter.post("/announcements", ...schoolAnnouncementWrite, createSchoolAnnouncementHandler)
@@ -94,7 +116,9 @@ import {
   archivePlatformAnnouncementHandler,
   attachPlatformUploadHandler,
   completePlatformAttachmentUploadHandler,
+  completePlatformFooterImageUploadHandler,
   createPlatformAnnouncementHandler,
+  getPlatformFooterSettingsHandler,
   getPlatformManagementHandler,
   listPlatformManagementHandler,
   platformAttachmentIntentHandler,
@@ -103,6 +127,8 @@ import {
   removePlatformAttachmentHandler,
   schedulePlatformAnnouncementHandler,
   updatePlatformAnnouncementHandler,
+  updatePlatformFooterSettingsHandler,
+  platformFooterImageIntentHandler,
 } from "../announcements/announcements.controller"
 
 export const platformRealtimeRouter = Router()
@@ -114,6 +140,14 @@ platformRealtimeRouter.post("/push-tokens", requireOrigin, requireCsrf, register
 platformRealtimeRouter.post("/push-tokens/deactivate", requireOrigin, requireCsrf, deactivatePushTokenHandler)
 
 const platformWrite = [requireOrigin, requireCsrf] as const
+platformRealtimeRouter.get("/announcements/footer/settings", getPlatformFooterSettingsHandler)
+platformRealtimeRouter.patch("/announcements/footer/settings", ...platformWrite, updatePlatformFooterSettingsHandler)
+platformRealtimeRouter.post("/announcements/footer/image/intent", ...platformWrite, platformFooterImageIntentHandler)
+platformRealtimeRouter.post(
+  "/announcements/footer/image/:uploadId/complete",
+  ...platformWrite,
+  completePlatformFooterImageUploadHandler,
+)
 platformRealtimeRouter.get("/announcements/manage", listPlatformManagementHandler)
 platformRealtimeRouter.get("/announcements/manage/:id", getPlatformManagementHandler)
 platformRealtimeRouter.post("/announcements", ...platformWrite, createPlatformAnnouncementHandler)

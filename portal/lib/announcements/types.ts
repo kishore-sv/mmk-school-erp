@@ -1,7 +1,14 @@
+export type AnnouncementFooterDto = {
+  enabled: boolean
+  bodyText: string | null
+  imageUrl: string | null
+}
+
 export type AnnouncementInboxDto = {
   id: string
   announcementId: string
   scope: "school" | "platform"
+  fromName: string
   title: string
   body: string
   publishedAt: string | null
@@ -15,4 +22,5 @@ export type AnnouncementInboxDto = {
     contentLength: number
     sortOrder: number
   }>
+  footer?: AnnouncementFooterDto
 }

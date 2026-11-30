@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { CtaBand, PageContainer } from "@/components/marketing/page-shell"
+import { CommunicationChatPreview } from "@/components/marketing/communication-chat-preview"
 import { FaqList } from "@/components/marketing/faq-list"
 import { JsonLd, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo/schema"
 import { getModule, modules, type ModuleRecord } from "@/data/modules"
@@ -46,6 +47,14 @@ export function ModuleView({ module }: { module: ModuleRecord }) {
                 ))}
               </ul>
             </section>
+            {module.slug === "notifications-communication" ? (
+              <section>
+                <h2 className="text-xl font-semibold">What messaging looks like</h2>
+                <div className="mt-3">
+                  <CommunicationChatPreview />
+                </div>
+              </section>
+            ) : null}
             <section>
               <h2 className="text-xl font-semibold">Why it matters</h2>
               <ul className="mt-3 flex flex-col gap-2 text-sm leading-6 text-muted-foreground">

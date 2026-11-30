@@ -1,0 +1,84 @@
+import { portalApi } from "@/lib/api"
+import type { ChatMessageDto } from "@/lib/realtime/protocol"
+
+export type ConversationListItem = {
+  id: string
+  title: string | null
+  conversationType: "PRIVATE" | "CLASS_GROUP" | null
+  studentId: string | null
+  studentName: string | null
+  gradeName: string | null
+  sectionName: string | null
+  updatedAt: string
+  lastMessagePreview: string | null
+  unreadCount: number
+  canSend: boolean
+  readOnlyReason: string | null
+}
+
+export type ConversationMeta = {
+  id: string
+  title: string | null
+  conversationType: "PRIVATE" | "CLASS_GROUP" | null
+  studentId: string | null
+  canSend: boolean
+  readOnlyReason: string | null
+}
+
+export type TeacherChatContact = {
+  studentId: string
+  studentName: string
+  studentNumber: string | null
+  parentAccountId: string
+  parentName: string
+  relationshipType: string | null
+  gradeName: string
+  sectionName: string
+  conversationId: string | null
+}
+
+export async function fetchConversations() {
+  return portalApi<{ items: ConversationListItem[] }>("/realtime/chat/conversations")
+}
+
+export async function fetchChatUnreadCount() {
+  return portalApi<{ count: number }>("/realtime/chat/conversations/unread-count")
+}
+
+export async function fetchConversationMessages(conversationId: string, before?: string | null) {
+  const query = before ? `?before=${encodeURIComponent(before)}` : ""
+  return portalApi<{ items: ChatMessageDto[]; nextBefore: string | null }>(
+    `/realtime/chat/conversations/${conversationId}/messages${query}`,
+  )
+}
+
+export async function sendConversationMessage(
+  conversationId: string,
+  body: string,
+  idempotencyKey: string,
+  clientMessageId?: string,
+) {
+  return portalApi<{ message: ChatMessageDto; duplicate: boolean; clientMessageId?: string }>(
+    `/realtime/chat/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      body: JSON.stringify({ body, idempotencyKey, clientMessageId }),
+    },
+  )
+}
+
+export async function markConversationRead(conversationId: string) {
+  return portalApi<{ readAt: string }>(`/realtime/chat/conversations/${conversationId}/read`, { method: "POST" })
+}
+
+export async function searchTeacherChatContacts(query: string) {
+  const q = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""
+  return portalApi<{ items: TeacherChatContact[] }>(`/realtime/chat/contacts${q}`)
+}
+
+export async function openPrivateConversation(studentId: string, parentAccountId: string) {
+  return portalApi<{ conversation: ConversationMeta }>("/realtime/chat/conversations/private", {
+    method: "POST",
+    body: JSON.stringify({ studentId, parentAccountId }),
+  })
+}

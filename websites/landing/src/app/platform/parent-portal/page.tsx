@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { CommunicationChatPreview } from "@/components/marketing/communication-chat-preview"
 import { CtaBand, PageContainer, PageHero } from "@/components/marketing/page-shell"
 import { createMetadata } from "@/lib/seo/create-metadata"
 
@@ -26,6 +27,9 @@ export default function Page() {
           <li className="border border-border px-3 py-2 text-sm" key="Fee information and leave applications">Fee information and leave applications</li>
           <li className="border border-border px-3 py-2 text-sm" key="Communication, calendar, and notifications">Communication, calendar, and notifications</li>
         </ul>
+        <div className="mt-10">
+          <CommunicationChatPreview />
+        </div>
       </PageContainer>
       <CtaBand title="Compare this experience in a demo" description="We will sign in as the role you care about and stay inside one school." />
     </>

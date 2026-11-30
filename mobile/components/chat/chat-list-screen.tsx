@@ -6,11 +6,15 @@ import type { BottomSheetModal } from "@gorhom/bottom-sheet"
 import { router } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
-import { fetchConversations, type ConversationSummary } from "../../services/chat/chat-api"
+import {
+  fetchConversations,
+  openPrivateConversation,
+  type ConversationSummary,
+} from "../../services/chat/chat-api"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { ChatListRow } from "./chat-list-row"
-import { ChatNewConversationSheet } from "./chat-new-conversation-sheet"
+import { ChatNewConversationSheet, type ChatCandidateUser } from "./chat-new-conversation-sheet"
 
 type ChatListScreenProps = {
   role: "parent" | "teacher"
@@ -44,6 +48,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  const [openingChat, setOpeningChat] = useState(false)
   const newChatSheetRef = useRef<BottomSheetModal>(null)
 
   const load = useCallback(async () => {
@@ -90,6 +95,36 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
     router.push(`${routePrefix}/${item.id}?title=${label}`)
   }
 
+  const handleSelectContact = async (contact: ChatCandidateUser) => {
+    if (!user || openingChat) {
+      return
+    }
+    const token = getAccessToken()
+    if (!token) {
+      return
+    }
+    setOpeningChat(true)
+    try {
+      let conversationId = contact.conversationId?.trim() || null
+      let title = contact.displayName
+      if (!conversationId) {
+        const opened = await openPrivateConversation(user.schoolCode, token, {
+          studentId: contact.studentId,
+          parentAccountId: contact.parentAccountId,
+        })
+        conversationId = opened.conversation.id
+        title = opened.conversation.title?.trim() || contact.displayName
+      }
+      const label = encodeURIComponent(title)
+      router.push(`${routePrefix}/${conversationId}?title=${label}`)
+      void load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start the conversation.")
+    } finally {
+      setOpeningChat(false)
+    }
+  }
+
   return (
     <View className="flex-1 bg-muted/30">
       <ScreenHeader title={text.title} showBack />
@@ -109,14 +144,21 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
             />
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Start new chat"
-            onPress={() => newChatSheetRef.current?.present()}
-            className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary active:opacity-90"
-          >
-            <Ionicons name="add" size={24} color="#ffffff" />
-          </Pressable>
+          {role === "teacher" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Start new chat"
+              disabled={openingChat}
+              onPress={() => newChatSheetRef.current?.present()}
+              className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary active:opacity-90"
+            >
+              {openingChat ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Ionicons name="add" size={24} color="#ffffff" />
+              )}
+            </Pressable>
+          ) : null}
         </View>
 
         <View className="mt-3 min-h-0 flex-1 overflow-hidden">
@@ -152,7 +194,11 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
               keyboardShouldPersistTaps="handled"
               ItemSeparatorComponent={() => <View className="ml-[4.25rem] h-px bg-border" />}
               renderItem={({ item }) => (
-                <ChatListRow item={item} subtitle={text.rowPreview} onPress={() => openConversation(item)} />
+                <ChatListRow
+                  item={item}
+                  subtitle={item.lastMessagePreview?.trim() || text.rowPreview}
+                  onPress={() => openConversation(item)}
+                />
               )}
               contentContainerStyle={{ paddingBottom: 8 }}
               style={{ flex: 1 }}
@@ -161,7 +207,13 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
         </View>
       </View>
 
-      <ChatNewConversationSheet sheetRef={newChatSheetRef} role={role} />
+      {role === "teacher" ? (
+        <ChatNewConversationSheet
+          sheetRef={newChatSheetRef}
+          role={role}
+          onSelectUser={(contact) => void handleSelectContact(contact)}
+        />
+      ) : null}
     </View>
   )
 }

@@ -1,139 +1,653 @@
 "use client"
 
-import { IconMessage, IconPlus, IconSend } from "@tabler/icons-react"
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
+  IconLoader2,
+  IconMessage,
+  IconPlus,
+  IconSearch,
+  IconSend,
+  IconUser,
+  IconUsers,
+} from "@tabler/icons-react"
+
+import { PortalEmptyState } from "@/components/portal-empty-state"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group"
+import { Input } from "@/components/ui/input"
 import {
   MessageScroller,
   MessageScrollerButton,
   MessageScrollerContent,
+  MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
-import { Separator } from "@/components/ui/separator"
-import { Button } from "../ui/button"
-import Image from "next/image"
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
+import { Skeleton } from "@/components/ui/skeleton"
+import { usePortalSession } from "@/components/portal-session-provider"
+import {
+  fetchConversationMessages,
+  fetchConversations,
+  markConversationRead,
+  openPrivateConversation,
+  searchTeacherChatContacts,
+  sendConversationMessage,
+  type ConversationListItem,
+  type TeacherChatContact,
+} from "@/lib/chat/api"
+import { CHAT_CHANGED_EVENT, CHAT_MESSAGE_NEW_EVENT, useChatRealtime } from "@/lib/chat/use-chat-realtime"
+import { formatDisplayDateTime } from "@/lib/format-display-date"
+import type { ChatMessageDto } from "@/lib/realtime/protocol"
+import { getRealtimeSocket } from "@/lib/realtime/socket-client"
+import { cn } from "@/lib/utils"
 
 type PortalParentTeacherChatProps = {
   role: "parent" | "teacher"
 }
 
-const copy = {
-  parent: {
-    subtitle: "Message your child’s teachers. Conversations are not available yet.",
-    listEmpty: "No conversations with teachers yet.",
-    threadEmpty: "Select a conversation to view messages. Parent–teacher chat access rules will be enabled by your school.",
-  },
-  teacher: {
-    subtitle: "Message parents of students in your classes. Conversations are not available yet.",
-    listEmpty: "No conversations with parents yet.",
-    threadEmpty: "Select a conversation to view messages. Parent–teacher chat access rules will be configured by your school.",
-  },
-} as const
+function conversationTitle(item: ConversationListItem): string {
+  if (item.title?.trim()) {
+    return item.title.trim()
+  }
+  const classLabel =
+    item.gradeName && item.sectionName
+      ? `${item.gradeName} · ${item.sectionName}`
+      : item.gradeName ?? item.sectionName ?? null
+  if (item.studentName && classLabel) {
+    return `${item.studentName} (${classLabel})`
+  }
+  return item.studentName ?? classLabel ?? "Conversation"
+}
+
+function conversationSubtitle(item: ConversationListItem): string | null {
+  if (item.conversationType === "CLASS_GROUP") {
+    return "Class group"
+  }
+  if (item.conversationType === "PRIVATE") {
+    return "Private chat"
+  }
+  return null
+}
+
+function isOwnMessage(message: ChatMessageDto, accountId: string, role: "parent" | "teacher"): boolean {
+  const kind = role === "teacher" ? "portal_teacher" : "portal_parent"
+  return message.senderKind === kind && message.senderId === accountId
+}
+
+function formatListTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) {
+    return ""
+  }
+  const now = new Date()
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+  if (sameDay) {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).format(date)
+  }
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+  }).format(date)
+}
 
 export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) {
-  const text = copy[role]
+  const { user, ready } = usePortalSession()
+  useChatRealtime()
+
+  const [conversations, setConversations] = useState<ConversationListItem[]>([])
+  const [listLoading, setListLoading] = useState(true)
+  const [listError, setListError] = useState<string | null>(null)
+  const [listQuery, setListQuery] = useState("")
+
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<ChatMessageDto[]>([])
+  const [messagesLoading, setMessagesLoading] = useState(false)
+  const [messagesError, setMessagesError] = useState<string | null>(null)
+  const [olderBefore, setOlderBefore] = useState<string | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+
+  const [draft, setDraft] = useState("")
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+
+  const [contactOpen, setContactOpen] = useState(false)
+  const [contactQuery, setContactQuery] = useState("")
+  const [contacts, setContacts] = useState<TeacherChatContact[]>([])
+  const [contactsLoading, setContactsLoading] = useState(false)
+  const [contactsError, setContactsError] = useState<string | null>(null)
+  const [openingContact, setOpeningContact] = useState(false)
+
+  const joinedRoomRef = useRef<string | null>(null)
+
+  const selected = useMemo(
+    () => conversations.find((c) => c.id === selectedId) ?? null,
+    [conversations, selectedId],
+  )
+
+  const filteredConversations = useMemo(() => {
+    const q = listQuery.trim().toLowerCase()
+    if (!q) {
+      return conversations
+    }
+    return conversations.filter((item) => {
+      const haystack = [
+        conversationTitle(item),
+        item.lastMessagePreview ?? "",
+        item.studentName ?? "",
+        item.gradeName ?? "",
+        item.sectionName ?? "",
+      ]
+        .join(" ")
+        .toLowerCase()
+      return haystack.includes(q)
+    })
+  }, [conversations, listQuery])
+
+  const loadConversations = useCallback(async (preferId?: string | null) => {
+    setListError(null)
+    try {
+      const result = await fetchConversations()
+      setConversations(result.items)
+      if (preferId && result.items.some((c) => c.id === preferId)) {
+        setSelectedId(preferId)
+      } else if (selectedId && !result.items.some((c) => c.id === selectedId)) {
+        setSelectedId(result.items[0]?.id ?? null)
+      }
+    } catch (e) {
+      setListError(e instanceof Error ? e.message : "Could not load conversations.")
+    } finally {
+      setListLoading(false)
+    }
+  }, [selectedId])
+
+  const joinConversationRoom = useCallback((conversationId: string) => {
+    const socket = getRealtimeSocket()
+    if (!socket) {
+      return
+    }
+    if (joinedRoomRef.current === conversationId) {
+      return
+    }
+    joinedRoomRef.current = conversationId
+    socket.emit("chat:conversation:join", { conversationId })
+  }, [])
+
+  const loadMessages = useCallback(async (conversationId: string) => {
+    setMessagesLoading(true)
+    setMessagesError(null)
+    setOlderBefore(null)
+    try {
+      const result = await fetchConversationMessages(conversationId)
+      setMessages(result.items)
+      setOlderBefore(result.nextBefore)
+      await markConversationRead(conversationId)
+      joinConversationRoom(conversationId)
+      void loadConversations()
+    } catch (e) {
+      setMessagesError(e instanceof Error ? e.message : "Could not load messages.")
+      setMessages([])
+    } finally {
+      setMessagesLoading(false)
+    }
+  }, [joinConversationRoom, loadConversations])
+
+  useEffect(() => {
+    if (!ready) {
+      return
+    }
+    void loadConversations()
+    const onChange = () => void loadConversations()
+    window.addEventListener(CHAT_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(CHAT_CHANGED_EVENT, onChange)
+  }, [ready, loadConversations])
+
+  useEffect(() => {
+    if (!selectedId) {
+      setMessages([])
+      return
+    }
+    void loadMessages(selectedId)
+  }, [selectedId, loadMessages])
+
+  useEffect(() => {
+    const onNew = (event: Event) => {
+      const detail = (event as CustomEvent<ChatMessageDto>).detail
+      if (!detail?.conversationId) {
+        return
+      }
+      if (detail.conversationId === selectedId) {
+        setMessages((prev) => (prev.some((m) => m.id === detail.id) ? prev : [...prev, detail]))
+        void markConversationRead(detail.conversationId).then(() => loadConversations())
+      } else {
+        void loadConversations()
+      }
+    }
+    window.addEventListener(CHAT_MESSAGE_NEW_EVENT, onNew)
+    return () => window.removeEventListener(CHAT_MESSAGE_NEW_EVENT, onNew)
+  }, [selectedId, loadConversations])
+
+  const loadOlder = useCallback(async () => {
+    if (!selectedId || !olderBefore || loadingOlder) {
+      return
+    }
+    setLoadingOlder(true)
+    try {
+      const result = await fetchConversationMessages(selectedId, olderBefore)
+      setMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id))
+        const merged = [...result.items.filter((m) => !seen.has(m.id)), ...prev]
+        return merged
+      })
+      setOlderBefore(result.nextBefore)
+    } catch {
+      /* keep existing messages */
+    } finally {
+      setLoadingOlder(false)
+    }
+  }, [selectedId, olderBefore, loadingOlder])
+
+  const handleSend = useCallback(async () => {
+    if (!selectedId || !selected?.canSend || !draft.trim() || sending) {
+      return
+    }
+    setSending(true)
+    setSendError(null)
+    const body = draft.trim()
+    const idempotencyKey = crypto.randomUUID()
+    try {
+      const result = await sendConversationMessage(selectedId, body, idempotencyKey)
+      setDraft("")
+      setMessages((prev) => (prev.some((m) => m.id === result.message.id) ? prev : [...prev, result.message]))
+      void loadConversations()
+    } catch (e) {
+      setSendError(e instanceof Error ? e.message : "Message could not be sent.")
+    } finally {
+      setSending(false)
+    }
+  }, [selectedId, selected?.canSend, draft, sending, loadConversations])
+
+  useEffect(() => {
+    if (!contactOpen || role !== "teacher") {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setContactsLoading(true)
+      setContactsError(null)
+      void searchTeacherChatContacts(contactQuery)
+        .then((result) => setContacts(result.items))
+        .catch((e) => setContactsError(e instanceof Error ? e.message : "Could not search contacts."))
+        .finally(() => setContactsLoading(false))
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [contactOpen, contactQuery, role])
+
+  const openContactChat = useCallback(
+    async (contact: TeacherChatContact) => {
+      setOpeningContact(true)
+      setContactsError(null)
+      try {
+        let conversationId = contact.conversationId
+        if (!conversationId) {
+          const result = await openPrivateConversation(contact.studentId, contact.parentAccountId)
+          conversationId = result.conversation.id
+        }
+        setContactOpen(false)
+        setContactQuery("")
+        await loadConversations(conversationId)
+        setSelectedId(conversationId)
+      } catch (e) {
+        setContactsError(e instanceof Error ? e.message : "Could not open conversation.")
+      } finally {
+        setOpeningContact(false)
+      }
+    },
+    [loadConversations],
+  )
+
+  const accountId = user?.accountId ?? ""
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full flex-col">
       <Card className="flex size-full flex-col overflow-hidden py-0 shadow-md">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <aside className="flex w-full shrink-0 flex-col border-b lg:w-72 lg:border-b-0 lg:border-e">
-            <CardHeader className="border-b py-4">
-              <div className="flex items-center justify-between">
+          <aside className="flex w-full shrink-0 flex-col border-b lg:w-80 lg:border-b-0 lg:border-e">
+            <CardHeader className="space-y-3 border-b py-4">
+              <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">Conversations</CardTitle>
-                <Button className="cursor-pointer" size="icon"><IconPlus /></Button>
+                {role === "teacher" ? (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    aria-label="Start private chat"
+                    onClick={() => setContactOpen(true)}
+                  >
+                    <IconPlus />
+                  </Button>
+                ) : null}
               </div>
-              <CardDescription>Parent and teacher messages</CardDescription>
+              <CardDescription>
+                {role === "teacher"
+                  ? "Message parents of students in your classes."
+                  : "Message your child’s teachers."}
+              </CardDescription>
+              <div className="relative">
+                <IconSearch className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4" />
+                <Input
+                  value={listQuery}
+                  onChange={(e) => setListQuery(e.target.value)}
+                  placeholder="Search conversations…"
+                  className="pl-8"
+                />
+              </div>
             </CardHeader>
-            <CardContent className="flex flex-1 items-center justify-center p-4">
-              <Empty className="border-0 p-4">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <IconMessage />
-                  </EmptyMedia>
-                  <EmptyTitle>No conversations</EmptyTitle>
-                  <EmptyDescription>{text.listEmpty}</EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </CardContent>
+
+            <div className="flex min-h-48 flex-1 flex-col overflow-hidden">
+              {listLoading ? (
+                <div className="space-y-2 p-4">
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </div>
+              ) : listError ? (
+                <div className="text-destructive p-4 text-sm">{listError}</div>
+              ) : filteredConversations.length === 0 ? (
+                <div className="flex flex-1 p-4">
+                  <PortalEmptyState
+                    className="w-full border-0 py-8"
+                    title={conversations.length === 0 ? "No conversations yet" : "No matches"}
+                    description={
+                      conversations.length === 0
+                        ? role === "teacher"
+                          ? "Class groups and parent chats appear here once your school enables messaging."
+                          : "When your school enables parent–teacher chat, conversations will show up here."
+                        : "Try a different search term."
+                    }
+                    illustrationSrc="/illustrations/list_empty_dark.svg"
+                  />
+                </div>
+              ) : (
+                <ul className="divide-y overflow-y-auto">
+                  {filteredConversations.map((item) => {
+                    const active = item.id === selectedId
+                    const typeLabel = conversationSubtitle(item)
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(item.id)}
+                          className={cn(
+                            "hover:bg-muted/60 flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors",
+                            active && "bg-muted",
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                {item.conversationType === "CLASS_GROUP" ? (
+                                  <IconUsers className="text-muted-foreground size-3.5 shrink-0" />
+                                ) : (
+                                  <IconUser className="text-muted-foreground size-3.5 shrink-0" />
+                                )}
+                                <span className="truncate text-sm font-medium">{conversationTitle(item)}</span>
+                              </div>
+                              {typeLabel ? (
+                                <p className="text-muted-foreground mt-0.5 text-xs">{typeLabel}</p>
+                              ) : null}
+                            </div>
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              <span className="text-muted-foreground text-[10px]">{formatListTime(item.updatedAt)}</span>
+                              {item.unreadCount > 0 ? (
+                                <Badge variant="destructive" className="h-5 min-w-5 justify-center px-1 text-[10px]">
+                                  {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                                </Badge>
+                              ) : null}
+                            </div>
+                          </div>
+                          {item.lastMessagePreview ? (
+                            <p className="text-muted-foreground line-clamp-2 text-xs">{item.lastMessagePreview}</p>
+                          ) : null}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
           </aside>
 
           <section className="flex min-h-80 min-w-0 flex-1 flex-col">
-            <CardHeader className="border-b py-4">
-              <div className="flex items-center gap-2">
-                <Avatar className="size-13 rounded-full overflow-hidden border border-border">
-                  <AvatarImage src="https://github.com/shadcn.png" />
-                  <AvatarFallback>CN</AvatarFallback>
-                </Avatar>
-                <div>
-                  <CardTitle className="text-base">John Doe</CardTitle>
-                  <CardDescription className="text-sm text-muted-foreground">{text.threadEmpty}</CardDescription>
+            {!selected ? (
+              <div className="flex flex-1 items-center justify-center p-6">
+                <PortalEmptyState
+                  className="max-w-md border-0"
+                  title="Select a conversation"
+                  description={
+                    role === "teacher"
+                      ? "Pick a thread from the list, or start a private chat with a parent."
+                      : "Pick a conversation from the list to read and reply to messages."
+                  }
+                  illustrationSrc="/illustrations/list_empty_dark.svg"
+                />
+              </div>
+            ) : (
+              <>
+                <CardHeader className="border-b py-4">
+                  <div className="flex items-start gap-2">
+                    {selected.conversationType === "CLASS_GROUP" ? (
+                      <IconUsers className="text-muted-foreground mt-0.5 size-5" />
+                    ) : (
+                      <IconUser className="text-muted-foreground mt-0.5 size-5" />
+                    )}
+                    <div className="min-w-0">
+                      <CardTitle className="text-base">{conversationTitle(selected)}</CardTitle>
+                      <CardDescription className="text-sm">
+                        {[selected.studentName, selected.gradeName, selected.sectionName].filter(Boolean).join(" · ") ||
+                          conversationSubtitle(selected) ||
+                          "Messages"}
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <div className="flex min-h-0 flex-1 flex-col">
+                  {messagesLoading ? (
+                    <div className="flex flex-1 items-center justify-center p-6">
+                      <IconLoader2 className="text-muted-foreground size-6 animate-spin" />
+                    </div>
+                  ) : messagesError ? (
+                    <div className="text-destructive flex flex-1 items-center justify-center p-6 text-sm">{messagesError}</div>
+                  ) : (
+                    <MessageScrollerProvider autoScroll>
+                      <MessageScroller className="min-h-0 flex-1">
+                        <MessageScrollerViewport className="p-4">
+                          <MessageScrollerContent className="gap-3">
+                            {olderBefore ? (
+                              <div className="flex justify-center pb-2">
+                                <Button type="button" variant="ghost" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>
+                                  {loadingOlder ? <IconLoader2 className="size-4 animate-spin" /> : "Load earlier messages"}
+                                </Button>
+                              </div>
+                            ) : null}
+                            {messages.length === 0 ? (
+                              <PortalEmptyState
+                                className="my-auto min-h-40 border border-dashed py-8"
+                                title="No messages yet"
+                                description="Send a message to start the conversation."
+                                illustrationSrc="/illustrations/list_empty_dark.svg"
+                              />
+                            ) : (
+                              messages.map((message) => {
+                                const own = isOwnMessage(message, accountId, role)
+                                return (
+                                  <MessageScrollerItem key={message.id} className={cn("flex", own ? "justify-end" : "justify-start")}>
+                                    <div
+                                      className={cn(
+                                        "max-w-[min(100%,28rem)] rounded-2xl px-3 py-2 text-sm shadow-sm",
+                                        own
+                                          ? "bg-primary text-primary-foreground rounded-br-md"
+                                          : "bg-muted rounded-bl-md",
+                                      )}
+                                    >
+                                      <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                                      <p
+                                        className={cn(
+                                          "mt-1 text-[10px] opacity-80",
+                                          own ? "text-primary-foreground/80" : "text-muted-foreground",
+                                        )}
+                                      >
+                                        {formatDisplayDateTime(message.createdAt)}
+                                      </p>
+                                    </div>
+                                  </MessageScrollerItem>
+                                )
+                              })
+                            )}
+                          </MessageScrollerContent>
+                        </MessageScrollerViewport>
+                        <MessageScrollerButton />
+                      </MessageScroller>
+                    </MessageScrollerProvider>
+                  )}
+
+                  <div className="space-y-2 border-t p-4">
+                    {!selected.canSend && selected.readOnlyReason ? (
+                      <p className="text-muted-foreground text-xs">{selected.readOnlyReason}</p>
+                    ) : null}
+                    {sendError ? <p className="text-destructive text-xs">{sendError}</p> : null}
+                    <InputGroup className="h-auto min-h-10 items-end rounded-4xl">
+                      <InputGroupTextarea
+                        rows={2}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault()
+                            void handleSend()
+                          }
+                        }}
+                        placeholder={selected.canSend ? "Write a message…" : "Messaging is read-only"}
+                        disabled={!selected.canSend || sending}
+                        className="min-h-10 max-h-32 ml-1"
+                      />
+                      <InputGroupAddon align="inline-end" className="pb-2">
+                        <InputGroupButton
+                          type="button"
+                          disabled={!selected.canSend || sending || !draft.trim()}
+                          onClick={() => void handleSend()}
+                          className="mr-1 rounded-full ring ring-border transition-all duration-300 ease-in-out hover:bg-primary hover:text-primary-foreground"
+                          aria-label="Send message"
+                          size="icon-sm"
+                          variant="secondary"
+                        >
+                          {sending ? (
+                            <IconLoader2 className="size-4 animate-spin" data-icon="inline" />
+                          ) : (
+                            <IconSend data-icon="inline" />
+                          )}
+                        </InputGroupButton>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  </div>
                 </div>
-              </div>
-            </CardHeader>
-
-            <div className="flex min-h-0 flex-1 flex-col">
-              <MessageScrollerProvider autoScroll={false}>
-                <MessageScroller className="min-h-0 flex-1">
-                  <MessageScrollerViewport className="p-2">
-                    <MessageScrollerContent>
-                      <Empty className="my-auto min-h-48 border border-dashed">
-                        <EmptyHeader>
-                          <EmptyMedia variant="icon">
-                            <IconMessage />
-                          </EmptyMedia>
-                          <EmptyTitle>Nothing to show yet</EmptyTitle>
-                          <EmptyDescription>
-                            When a conversation is available, message history will appear here in real time.
-                          </EmptyDescription>
-                        </EmptyHeader>
-                      </Empty>
-                    </MessageScrollerContent>
-                  </MessageScrollerViewport>
-                  <MessageScrollerButton />
-                </MessageScroller>
-              </MessageScrollerProvider>
-
-
-              <div className="p-4">
-                <InputGroup className="h-auto min-h-10 items-end rounded-4xl">
-                  <InputGroupTextarea
-                    rows={2}
-                    placeholder="Write a message…"
-                    // disabled
-                    // aria-disabled
-                    className="min-h-10 max-h-32 ml-1"
-                  />
-                  <InputGroupAddon align="inline-end" className="pb-2">
-                    <InputGroupButton
-                      // disabled={true}
-                      // aria-disabled={true}
-                      className="cursor-pointer rounded-full mr-1 hover:bg-primary hover:text-primary-foreground ring ring-border transition-all ease-in-out duration-300"
-                      aria-label="Send message" size="icon-sm" variant="secondary">
-                      <IconSend data-icon="inline" />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-            </div>
+              </>
+            )}
           </section>
         </div>
       </Card>
+
+      {role === "teacher" ? (
+        <Dialog open={contactOpen} onOpenChange={setContactOpen}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Message a parent</DialogTitle>
+              <DialogDescription>Search students in your class sections to start or open a private chat.</DialogDescription>
+            </DialogHeader>
+            <ContactSearchInput
+              value={contactQuery}
+              onChange={setContactQuery}
+              placeholder="Search by student or parent name…"
+            />
+            <div className="max-h-80 overflow-y-auto rounded-lg border">
+              {contactsLoading ? (
+                <div className="text-muted-foreground flex items-center justify-center gap-2 p-6 text-sm">
+                  <IconLoader2 className="size-4 animate-spin" />
+                  Searching…
+                </div>
+              ) : contactsError ? (
+                <p className="text-destructive p-4 text-sm">{contactsError}</p>
+              ) : contacts.length === 0 ? (
+                <p className="text-muted-foreground flex items-center gap-2 p-4 text-sm">
+                  <IconMessage className="size-4 shrink-0" />
+                  No contacts found. Try another search.
+                </p>
+              ) : (
+                <ul className="divide-y">
+                  {contacts.map((contact) => (
+                    <li key={`${contact.studentId}-${contact.parentAccountId}`}>
+                      <button
+                        type="button"
+                        disabled={openingContact}
+                        className="hover:bg-muted/60 flex w-full flex-col gap-0.5 px-4 py-3 text-left disabled:opacity-60"
+                        onClick={() => void openContactChat(contact)}
+                      >
+                        <span className="text-sm font-medium">{contact.parentName}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {contact.studentName}
+                          {contact.studentNumber ? ` (${contact.studentNumber})` : ""} · {contact.gradeName} {contact.sectionName}
+                        </span>
+                        {contact.relationshipType ? (
+                          <span className="text-muted-foreground text-[10px] capitalize">{contact.relationshipType}</span>
+                        ) : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  )
+}
+
+function ContactSearchInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+}) {
+  return (
+    <div className="relative">
+      <IconSearch className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4" />
+      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pl-8" />
     </div>
   )
 }

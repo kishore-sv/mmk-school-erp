@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import { NotificationListItem } from "@/components/notifications/notification-list-item"
 import { PortalEmptyState } from "@/components/portal-empty-state"
 import { Button } from "@/components/ui/button"
 import {
@@ -73,17 +74,24 @@ export function PortalNotificationsInbox() {
       </div>
       <ul className="divide-y rounded-lg border">
         {items.map((item) => (
-          <li key={item.id} className="flex items-start justify-between gap-4 px-4 py-3">
-            <div>
-              <p className={`text-sm font-medium ${item.readAt ? "text-muted-foreground" : ""}`}>{item.title}</p>
-              <p className="text-muted-foreground text-sm">{item.body}</p>
-              <p className="text-muted-foreground text-xs">{new Date(item.createdAt).toLocaleString()}</p>
-            </div>
-            {!item.readAt ? (
-              <Button type="button" variant="ghost" size="sm" onClick={() => void markNotificationRead(item.id).then(load)}>
-                Mark read
-              </Button>
-            ) : null}
+          <li key={item.id}>
+            <NotificationListItem
+              className="px-4 py-3"
+              title={item.title}
+              body={item.body}
+              createdAt={item.createdAt}
+              readAt={item.readAt}
+              type={item.type}
+              iconKey={item.iconKey}
+              category={item.category}
+              trailing={
+                !item.readAt ? (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => void markNotificationRead(item.id).then(load)}>
+                    Mark read
+                  </Button>
+                ) : null
+              }
+            />
           </li>
         ))}
       </ul>

@@ -46,6 +46,10 @@ export function connectMobileRealtime(input: {
   return socket
 }
 
+export function getMobileRealtimeSocket(): Socket | null {
+  return socket
+}
+
 export function disconnectMobileRealtime(): void {
   stopPresenceHeartbeat()
   socket?.disconnect()

@@ -1,7 +1,6 @@
 import type { Socket } from "socket.io-client"
 
-const NOTIFICATION_NEW = "notification:new"
-const NOTIFICATION_DELIVERED = "notification:delivered"
+import { RealtimeEvents } from "./protocol"
 
 const HEARTBEAT_MS = 25_000
 
@@ -10,13 +9,13 @@ let heartbeatTimer: ReturnType<typeof setInterval> | null = null
 type NotificationNewPayload = { id: string }
 
 export function attachNotificationRealtimeHandlers(socket: Socket): void {
-  socket.off(NOTIFICATION_NEW)
-  socket.on(NOTIFICATION_NEW, (envelope: { payload?: NotificationNewPayload }) => {
+  socket.off(RealtimeEvents.notificationNew)
+  socket.on(RealtimeEvents.notificationNew, (envelope: { payload?: NotificationNewPayload }) => {
     const inboxId = envelope?.payload?.id
     if (!inboxId) {
       return
     }
-    socket.emit(NOTIFICATION_DELIVERED, { notificationId: inboxId })
+    socket.emit(RealtimeEvents.notificationDelivered, { notificationId: inboxId })
   })
 
   socket.off("connect")

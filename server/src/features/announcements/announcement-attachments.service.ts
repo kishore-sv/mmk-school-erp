@@ -314,9 +314,9 @@ export async function presignedDownloadForRecipient(
   }
 
   const storage = createStorageProvider(env)
-  const url = await storage.createPresignedDownloadUrl(
-    { bucket: env.STORAGE_BUCKET, key: row.upload.objectKey },
-    { expiresInSeconds: 300 },
-  )
-  return { url, expiresInSeconds: 300, displayName: row.attachment.displayName }
+  const signed = await storage.createPresignedDownloadUrl({
+    bucket: env.STORAGE_BUCKET,
+    key: row.upload.objectKey,
+  })
+  return { url: signed.url, expiresInSeconds: 300, displayName: row.attachment.displayName }
 }

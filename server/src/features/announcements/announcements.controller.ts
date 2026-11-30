@@ -19,6 +19,8 @@ import {
   scheduleAnnouncementSchema,
   updateAnnouncementSchema,
 } from "./announcement-schemas"
+import * as footer from "./announcement-footer.service"
+import { footerImageIntentSchema, updateAnnouncementFooterSchema } from "./announcement-footer-schemas"
 import * as inbox from "./announcement-inbox.service"
 import * as management from "./announcement-management.service"
 import * as publish from "./announcement-publish.service"
@@ -477,6 +479,95 @@ export const downloadAttachmentHandler: RequestHandler = async (req, res, next) 
       scope.recipientId,
       scope.schoolId,
     )
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getPlatformFooterSettingsHandler: RequestHandler = async (_req, res, next) => {
+  try {
+    res.json({ settings: await footer.getPlatformFooterSettings() })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const updatePlatformFooterSettingsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const input = updateAnnouncementFooterSchema.parse(req.body)
+    const settings = await footer.updatePlatformFooterSettings(platformActor(req), input, auditFromReq(req))
+    res.json({ settings })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const platformFooterImageIntentHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const input = footerImageIntentSchema.parse(req.body)
+    const result = await footer.createPlatformFooterImageIntent(platformActor(req), input)
+    res.status(201).json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const completePlatformFooterImageUploadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await footer.completePlatformFooterImageUpload(platformActor(req), req.params.uploadId!)
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getSchoolFooterSettingsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const actor = schoolActor(req)
+    res.json({ settings: await footer.getSchoolFooterSettings(actor.schoolId, actor.tenantId) })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const updateSchoolFooterSettingsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const input = updateAnnouncementFooterSchema.parse(req.body)
+    const actor = schoolActor(req)
+    const settings = await footer.updateSchoolFooterSettings(
+      actor.schoolId,
+      actor.tenantId,
+      actor.adminId,
+      input,
+      auditFromReq(req),
+    )
+    res.json({ settings })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const schoolFooterImageIntentHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const input = footerImageIntentSchema.parse(req.body)
+    const actor = schoolActor(req)
+    const result = await footer.createSchoolFooterImageIntent(
+      actor.schoolId,
+      actor.tenantId,
+      actor.adminId,
+      input,
+    )
+    res.status(201).json(result)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const completeSchoolFooterImageUploadHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const actor = schoolActor(req)
+    const result = await footer.completeSchoolFooterImageUpload(actor.schoolId, actor.adminId, req.params.uploadId!)
     res.json(result)
   } catch (error) {
     next(error)

@@ -19,6 +19,7 @@ import { getStableDeviceId } from "../services/realtime/device-id"
 import { connectMobileRealtime, disconnectMobileRealtime, updateMobileRealtimeAuth } from "../services/realtime/socket-client"
 import { deactivatePushTokenOnServer, getNativeDevicePushToken } from "../services/notifications/push-token"
 import { notificationService } from "../services/notifications/notification-service"
+import { setupNotificationDeepLinks } from "../services/notifications/notification-deep-link"
 
 export type AuthStatus = "initializing" | "authenticated" | "unauthenticated" | "refreshing"
 
@@ -202,6 +203,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       disconnectMobileRealtime()
     }
   }, [session?.accessToken, user?.schoolCode])
+
+  useEffect(() => {
+    if (status !== "authenticated" || !user) {
+      return
+    }
+    if (user.role !== "parent" && user.role !== "teacher") {
+      return
+    }
+    return setupNotificationDeepLinks(() => userRef.current?.role ?? null)
+  }, [status, user?.role])
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {

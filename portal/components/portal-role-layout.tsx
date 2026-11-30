@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { IconHeadset } from "@tabler/icons-react"
 
 import { AppCrumbs } from "@/components/app-crumbs"
+import { NotificationBell } from "@/components/realtime/notification-bell"
 import { PortalRealtimeProvider } from "@/components/realtime/realtime-provider"
 import { PortalSessionProvider } from "@/components/portal-session-provider"
 import { NavSearchProvider } from "@/components/sidebar-search"
@@ -28,7 +29,7 @@ function PortalHelpHeaderButton() {
     return null
   }
   return (
-    <Button variant="ghost" size="icon" nativeButton={false} className="ml-auto shrink-0" render={<Link href={href} />}>
+    <Button variant="ghost" size="icon" nativeButton={false} className="shrink-0" render={<Link href={href} />}>
       <IconHeadset className="size-5" />
       <span className="sr-only">Help</span>
     </Button>
@@ -47,7 +48,10 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 h-4! w-px! shrink-0 self-center! bg-border" />
               <AppCrumbs />
-              <PortalHelpHeaderButton />
+              <div className="ml-auto flex items-center gap-1">
+                <PortalHelpHeaderButton />
+                <NotificationBell />
+              </div>
             </header>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 md:p-6">
               {children}

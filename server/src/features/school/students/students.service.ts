@@ -601,6 +601,8 @@ export async function createStudent(
     }
     throw error
   }
+  const { afterStudentPlacementChange } = await import("../../realtime/chat/chat-hooks")
+  afterStudentPlacementChange({ schoolId: school.id, tenantId: school.tenantId, studentId })
   return getStudentDetail(school, studentId, true)
 }
 
@@ -846,6 +848,8 @@ export async function updateStudent(
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
+  const { afterStudentPlacementChange } = await import("../../realtime/chat/chat-hooks")
+  afterStudentPlacementChange({ schoolId: school.id, tenantId: school.tenantId, studentId: id })
   return getStudentDetail(school, id, true)
 }
 

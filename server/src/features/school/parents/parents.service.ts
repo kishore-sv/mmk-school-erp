@@ -605,6 +605,8 @@ export async function createParent(
     }
     throw error
   }
+  const { afterParentGuardianChange } = await import("../../realtime/chat/chat-hooks")
+  afterParentGuardianChange({ schoolId: school.id, tenantId: school.tenantId, parentProfileId: parentId })
   return getParentDetail(school, parentId)
 }
 

@@ -3,21 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { IconPaperclip, IconPlus, IconRefresh } from "@tabler/icons-react"
 
+import { AnnouncementFooterSettingsButton } from "@/features/announcements/announcement-footer-settings-sheet"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { ListEmptyState } from "@/components/list-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select"
 import {
   Select,
   SelectContent,
@@ -25,6 +22,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -371,7 +376,7 @@ export function PlatformAnnouncementsPage() {
   const readOnly = editorMode === "view" || !canEdit
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -396,17 +401,20 @@ export function PlatformAnnouncementsPage() {
             <IconRefresh />
           </Button>
         </div>
-        <Button type="button" onClick={openCreate}>
-          <IconPlus />
-          New announcement
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <AnnouncementFooterSettingsButton />
+          <Button type="button" onClick={openCreate}>
+            <IconPlus />
+            New announcement
+          </Button>
+        </div>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Platform announcements</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0">
           {loading ? (
             <div className="space-y-2">
               <Skeleton className="h-10 w-full" />
@@ -428,39 +436,50 @@ export function PlatformAnnouncementsPage() {
             />
           ) : null}
           {!loading && filtered.length > 0 ? (
-            <Table>
+            <Table className="min-w-[72rem] table-fixed">
+              <colgroup>
+                <col style={{ width: "17%" }} />
+                <col style={{ width: "11%" }} />
+                <col style={{ width: "13%" }} />
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "7%" }} />
+                <col style={{ width: "10%" }} />
+                <col style={{ width: "10%" }} />
+                <col style={{ width: "10%" }} />
+                <col style={{ width: "14%" }} />
+              </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Audience</TableHead>
-                  <TableHead>Schools</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Recipients</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Scheduled</TableHead>
-                  <TableHead>Published</TableHead>
+                  <TableHead className="pr-3">Title</TableHead>
+                  <TableHead className="pr-3">Audience</TableHead>
+                  <TableHead className="pr-3">Schools</TableHead>
+                  <TableHead className="pr-3">Status</TableHead>
+                  <TableHead className="pr-3 text-right">Recipients</TableHead>
+                  <TableHead className="pr-3">Created</TableHead>
+                  <TableHead className="pr-3">Scheduled</TableHead>
+                  <TableHead className="pr-3">Published</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="pr-3 font-medium whitespace-normal">
                       {item.title}
                       {(item.attachments?.length ?? 0) > 0 ? (
                         <IconPaperclip className="ml-1 inline size-4 text-muted-foreground" aria-hidden />
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-sm">{formatAudienceSummary(item.targeting)}</TableCell>
-                    <TableCell className="text-sm">{formatSchoolTargeting(item.targeting)}</TableCell>
-                    <TableCell>
+                    <TableCell className="pr-3 text-sm whitespace-normal">{formatAudienceSummary(item.targeting)}</TableCell>
+                    <TableCell className="pr-3 text-sm whitespace-normal">{formatSchoolTargeting(item.targeting)}</TableCell>
+                    <TableCell className="pr-3">
                       <StatusBadge value={item.status} />
                     </TableCell>
-                    <TableCell>{item.recipientCount ?? "—"}</TableCell>
-                    <TableCell className="text-sm">{formatDisplayDateTime(item.createdAt)}</TableCell>
-                    <TableCell className="text-sm">{formatDisplayDateTime(item.scheduledPublishAt)}</TableCell>
-                    <TableCell className="text-sm">{formatDisplayDateTime(item.publishedAt)}</TableCell>
-                    <TableCell className="text-right space-x-1">
+                    <TableCell className="pr-3 text-right tabular-nums">{item.recipientCount ?? "—"}</TableCell>
+                    <TableCell className="pr-3 text-sm">{formatDisplayDateTime(item.createdAt)}</TableCell>
+                    <TableCell className="pr-3 text-sm">{formatDisplayDateTime(item.scheduledPublishAt)}</TableCell>
+                    <TableCell className="pr-3 text-sm">{formatDisplayDateTime(item.publishedAt)}</TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
                       <Button type="button" size="sm" variant="ghost" onClick={() => void openItem(item.id, "view")}>
                         View
                       </Button>
@@ -478,18 +497,18 @@ export function PlatformAnnouncementsPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
+      <Sheet open={editorOpen} onOpenChange={setEditorOpen}>
+        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <SheetHeader className="shrink-0 border-b px-6 py-5">
+            <SheetTitle>
               {editorMode === "create" ? "Create announcement" : editorMode === "edit" ? "Edit announcement" : "Announcement details"}
-            </DialogTitle>
-            <DialogDescription>
+            </SheetTitle>
+            <SheetDescription>
               Platform scope. Recipients are resolved on the server when you preview or publish.
-            </DialogDescription>
-          </DialogHeader>
+            </SheetDescription>
+          </SheetHeader>
 
-          <div className="grid gap-4">
+          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 py-5">
             <div className="grid gap-2">
               <Label htmlFor="ann-title">Title</Label>
               <Input id="ann-title" value={title} disabled={readOnly} onChange={(e) => { setTitle(e.target.value); invalidatePreview() }} />
@@ -499,25 +518,23 @@ export function PlatformAnnouncementsPage() {
               <Textarea id="ann-body" rows={8} value={body} disabled={readOnly} onChange={(e) => { setBody(e.target.value); invalidatePreview() }} />
             </div>
             <div className="grid gap-2">
-              <Label>School targeting</Label>
-              <Select
+              <Label htmlFor="ann-school-mode">School targeting</Label>
+              <NativeSelect
+                id="ann-school-mode"
+                className="w-full"
                 value={schoolMode}
                 disabled={readOnly}
-                onValueChange={(value) => {
+                onChange={(e) => {
+                  const value = e.target.value
                   if (value === "all_active" || value === "selected") {
                     setSchoolMode(value)
                     invalidatePreview()
                   }
                 }}
               >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all_active">All active schools</SelectItem>
-                  <SelectItem value="selected">Selected schools</SelectItem>
-                </SelectContent>
-              </Select>
+                <NativeSelectOption value="all_active">All active schools</NativeSelectOption>
+                <NativeSelectOption value="selected">Selected schools</NativeSelectOption>
+              </NativeSelect>
               {schoolMode === "selected" ? (
                 <div className="rounded-lg border p-3 space-y-2">
                   <Input
@@ -630,7 +647,7 @@ export function PlatformAnnouncementsPage() {
             ) : null}
           </div>
 
-          <DialogFooter className="gap-2 sm:justify-between">
+          <SheetFooter className="shrink-0 gap-3 border-t px-6 py-5 sm:flex-row sm:justify-between">
             <div className="flex flex-wrap gap-2">
               {canEdit && !readOnly ? (
                 <Button type="button" variant="outline" disabled={pending} onClick={() => void saveDraft()}>
@@ -656,9 +673,9 @@ export function PlatformAnnouncementsPage() {
             <Button type="button" variant="ghost" onClick={() => setEditorOpen(false)}>
               Close
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmDialog
         open={publishOpen}

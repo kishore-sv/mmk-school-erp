@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { randomUUID } from "node:crypto"
-import { eq, sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 
 import { getDb, resetDbForTests } from "../../db"
 import { ensurePostgresDatabase, resolveTestPostgresUrl } from "../../db/postgres-test"
 import {
   announcementRecipients,
   announcements,
+  notificationRecipients,
   notifications,
   platformAdminUsers,
   schoolAdminAccounts,
@@ -202,6 +203,20 @@ test("inbox lists only published announcements for recipient", async () => {
   await markInboxRead(inboxRow.id, "school_admin", admin!.id, school.id, school.tenantId)
   const unreadAfter = await inboxUnreadCount("school_admin", admin!.id, school.id)
   expect(unreadAfter).toBe(unread - 1)
+
+  const [notifRecipient] = await db
+    .select({ readAt: notificationRecipients.readAt })
+    .from(notificationRecipients)
+    .innerJoin(notifications, eq(notificationRecipients.notificationId, notifications.id))
+    .where(
+      and(
+        eq(notifications.sourceEntityId, draft.id),
+        eq(notificationRecipients.recipientId, admin!.id),
+        eq(notificationRecipients.recipientKind, "school_admin"),
+      ),
+    )
+    .limit(1)
+  expect(notifRecipient?.readAt).not.toBeNull()
 })
 
 test("platform announcement resolves active schools", async () => {

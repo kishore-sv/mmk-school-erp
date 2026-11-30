@@ -3,7 +3,25 @@ import { mobileApi } from "../api/client"
 export type ConversationSummary = {
   id: string
   title: string | null
+  conversationType: "PRIVATE" | "CLASS_GROUP" | null
+  studentId: string | null
+  studentName: string | null
+  gradeName: string | null
+  sectionName: string | null
   updatedAt: string
+  lastMessagePreview: string | null
+  unreadCount: number
+  canSend: boolean
+  readOnlyReason: string | null
+}
+
+export type ConversationMeta = {
+  id: string
+  title: string | null
+  conversationType: "PRIVATE" | "CLASS_GROUP" | null
+  studentId: string | null
+  canSend: boolean
+  readOnlyReason: string | null
 }
 
 export async function fetchConversations(schoolCode: string, accessToken: string) {
@@ -13,6 +31,24 @@ export async function fetchConversations(schoolCode: string, accessToken: string
   })
 }
 
+export async function fetchUnreadCount(schoolCode: string, accessToken: string) {
+  return mobileApi<{ count: number }>("/v1/mobile/portal/realtime/chat/conversations/unread-count", {
+    schoolCode,
+    accessToken,
+  })
+}
+
+export async function fetchConversationMeta(
+  schoolCode: string,
+  accessToken: string,
+  conversationId: string,
+) {
+  return mobileApi<{ conversation: ConversationMeta }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}`,
+    { schoolCode, accessToken },
+  )
+}
+
 export type ChatMessage = {
   id: string
   conversationId: string
@@ -20,11 +56,82 @@ export type ChatMessage = {
   senderKind: string
   senderId: string
   createdAt: string
+  idempotencyKey?: string
 }
 
-export async function fetchMessages(schoolCode: string, accessToken: string, conversationId: string) {
+export async function fetchMessages(
+  schoolCode: string,
+  accessToken: string,
+  conversationId: string,
+  options?: { before?: string | null },
+) {
+  const before = options?.before?.trim()
+  const qs = before ? `?before=${encodeURIComponent(before)}` : ""
   return mobileApi<{ items: ChatMessage[]; nextBefore: string | null }>(
-    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/messages`,
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/messages${qs}`,
     { schoolCode, accessToken },
   )
+}
+
+export async function sendMessage(
+  schoolCode: string,
+  accessToken: string,
+  conversationId: string,
+  input: { body: string; idempotencyKey: string; clientMessageId?: string },
+) {
+  return mobileApi<{ message: ChatMessage; duplicate?: boolean }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/messages`,
+    {
+      schoolCode,
+      accessToken,
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  )
+}
+
+export async function markConversationRead(schoolCode: string, accessToken: string, conversationId: string) {
+  return mobileApi<{ readAt: string }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/read`,
+    {
+      schoolCode,
+      accessToken,
+      method: "POST",
+      body: JSON.stringify({}),
+    },
+  )
+}
+
+export type TeacherChatContact = {
+  studentId: string
+  studentName: string
+  studentNumber: string | null
+  parentAccountId: string
+  parentName: string
+  relationshipType: string | null
+  gradeName: string
+  sectionName: string
+  conversationId: string | null
+}
+
+export async function searchContacts(schoolCode: string, accessToken: string, query?: string) {
+  const q = query?.trim()
+  const qs = q ? `?q=${encodeURIComponent(q)}` : ""
+  return mobileApi<{ items: TeacherChatContact[] }>(`/v1/mobile/portal/realtime/chat/contacts${qs}`, {
+    schoolCode,
+    accessToken,
+  })
+}
+
+export async function openPrivateConversation(
+  schoolCode: string,
+  accessToken: string,
+  input: { studentId: string; parentAccountId: string },
+) {
+  return mobileApi<{ conversation: ConversationMeta }>("/v1/mobile/portal/realtime/chat/conversations/private", {
+    schoolCode,
+    accessToken,
+    method: "POST",
+    body: JSON.stringify(input),
+  })
 }

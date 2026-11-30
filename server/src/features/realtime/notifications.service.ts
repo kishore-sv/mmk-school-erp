@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 
 import { env } from "../../config"
 import { getDb } from "../../db"
-import { notificationRecipients, notifications } from "../../db/schema"
+import { notificationRecipients, notifications, schools } from "../../db/schema"
 import type { NotificationDto } from "../../realtime/protocol"
 import { RealtimeEvents } from "../../realtime/protocol"
 import { emitToRecipient, emitUnreadCount } from "./realtime.emit"
@@ -17,6 +17,10 @@ import { toNotificationDto } from "./notifications/notification-dto"
 import type { NotificationTypeKey } from "./notifications/notification-registry"
 import { recordInlineInAppDelivery, recordInlinePushEnqueue } from "./notifications/notification-delivery-record"
 import { shouldRunInlineInAppDelivery, shouldRunInlinePushEnqueue } from "./notifications/inline-delivery"
+import {
+  syncAllAnnouncementInboxReadForRecipient,
+  syncAnnouncementInboxReadForNotification,
+} from "../announcements/announcement-notification-sync"
 
 export type NotificationReadFilter = "all" | "read" | "unread"
 
@@ -159,6 +163,19 @@ export async function markRead(input: {
     event: RealtimeEvents.notificationRead,
     payload: { notificationId: recipient.id, readAt: now.toISOString() },
   })
+  if (
+    existing.notification.sourceModule === "announcements" &&
+    existing.notification.sourceEntityId &&
+    input.schoolId
+  ) {
+    await syncAnnouncementInboxReadForNotification({
+      kind: input.kind,
+      recipientId: input.recipientId,
+      schoolId: input.schoolId,
+      tenantId: existing.notification.tenantId ?? input.schoolId,
+      announcementId: existing.notification.sourceEntityId,
+    })
+  }
   return toNotificationDto(existing.notification, { ...existing.recipient, readAt: now })
 }
 
@@ -201,6 +218,19 @@ export async function markAllRead(input: {
       )
   }
   emitUnreadCount(input.kind, input.recipientId, input.schoolId ?? null, 0)
+  if (input.schoolId) {
+    const [school] = await db
+      .select({ tenantId: schools.tenantId })
+      .from(schools)
+      .where(eq(schools.id, input.schoolId))
+      .limit(1)
+    await syncAllAnnouncementInboxReadForRecipient({
+      kind: input.kind,
+      recipientId: input.recipientId,
+      schoolId: input.schoolId,
+      tenantId: school?.tenantId ?? input.schoolId,
+    })
+  }
   return { readAt: now.toISOString() }
 }
 

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { IconArrowLeft, IconPaperclip } from "@tabler/icons-react"
 
+import { AnnouncementMessageDetail } from "@/components/announcements/announcement-message-detail"
 import { PortalEmptyState } from "@/components/portal-empty-state"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -21,10 +21,6 @@ import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { notifyApiFailure, notifyError } from "@/lib/notify"
 import { RealtimeEvents } from "@/lib/realtime/protocol"
 import { getRealtimeSocket } from "@/lib/realtime/socket-client"
-
-function sourceLabel(scope: AnnouncementInboxDto["scope"]) {
-  return scope === "platform" ? "Platform" : "School"
-}
 
 export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnnouncementId?: string | null }) {
   const [items, setItems] = useState<AnnouncementInboxDto[]>([])
@@ -44,8 +40,9 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
     try {
       const { item } = await getInboxAnnouncement(inboxId)
       setSelected(item)
+      await markInboxRead(inboxId)
+      window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
       if (!item.readAt) {
-        await markInboxRead(inboxId)
         setItems((prev) =>
           prev.map((row) => (row.id === inboxId ? { ...row, readAt: new Date().toISOString() } : row)),
         )
@@ -64,6 +61,11 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
       setItems(inbox.items)
       setNextCursor(inbox.nextCursor)
       setUnread(count.count)
+      if (count.count === 0 && inbox.items.length > 0) {
+        void markAllInboxRead().then(() => {
+          window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
+        })
+      }
       return inbox.items
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load announcements.")
@@ -124,12 +126,23 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
   return (
     <div className="grid min-h-[60vh] gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
       <div className={mobileDetail ? "hidden lg:flex lg:flex-col" : "flex flex-col gap-3"}>
-        <Input placeholder="Search announcements" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Input className="mb-2" placeholder="Search announcements" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((v) => !v)}>
             Unread
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={unread === 0} onClick={() => void markAllInboxRead().then(() => void load())}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={unread === 0}
+            onClick={() =>
+              void markAllInboxRead().then(() => {
+                window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
+                void load()
+              })
+            }
+          >
             Mark all read
           </Button>
         </div>
@@ -163,7 +176,8 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
                   {(item.attachmentCount ?? 0) > 0 ? <IconPaperclip className="text-muted-foreground size-4" /> : null}
                 </div>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {sourceLabel(item.scope)} · {formatDisplayDateTime(item.publishedAt)}
+                  {item.fromName ?? (item.scope === "platform" ? "MMK Platform" : "School")} ·{" "}
+                  {formatDisplayDateTime(item.publishedAt)}
                 </p>
                 <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.body}</p>
               </button>
@@ -194,7 +208,7 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
           </Button>
         ) : null}
         {selected ? (
-          <AnnouncementDetail item={selected} onDownload={(id: string) => void download(id)} />
+          <AnnouncementMessageDetail item={selected} onDownload={(id: string) => void download(id)} />
         ) : (
           <PortalEmptyState
             title="Select an announcement"
@@ -206,35 +220,4 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
       </div>
     </div>
   )
-}
-
-function AnnouncementDetail({
-  item,
-  onDownload,
-}: {
-  item: AnnouncementInboxDto
-  onDownload: (attachmentId: string) => void
-}) {
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="secondary">{item.scope === "platform" ? "Platform" : "School"}</Badge>
-        {!item.readAt ? <Badge>Unread</Badge> : null}
-      </div>
-      <h1 className="text-xl font-semibold">{item.title}</h1>
-      <p className="text-muted-foreground text-sm">{formatDisplayDateTime(item.publishedAt)}</p>
-      <h2 className="sr-only">Announcement body</h2>
-      <AnnouncementBody body={item.body} />
-      {item.attachments?.map((file) => (
-        <Button key={file.id} type="button" variant="outline" size="sm" onClick={() => onDownload(file.id)}>
-          <IconPaperclip />
-          {file.displayName}
-        </Button>
-      ))}
-    </div>
-  )
-}
-
-function AnnouncementBody({ body }: { body: string }) {
-  return <div className="whitespace-pre-wrap text-sm leading-relaxed">{body}</div>
 }

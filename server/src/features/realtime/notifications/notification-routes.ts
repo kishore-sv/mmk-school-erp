@@ -33,6 +33,21 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
       platform_admin: "/dashboard",
     },
   },
+  "chat.conversation": {
+    actionKey: "chat.conversation",
+    description: "Parent–teacher chat thread",
+    routeKey: "chat.conversation",
+    requiredParams: ["conversationId"],
+    supportedRoles: ["portal_teacher", "portal_parent"],
+    destinations: {
+      portal: "/teacher/communication",
+      mobile: "/(teacher)/communication",
+    },
+    fallback: {
+      portal: "/teacher/communication",
+      mobile: "/(teacher)/communication",
+    },
+  },
   "fees.student-payment": {
     actionKey: "fees.student-payment",
     description: "Student fee payment",
@@ -102,10 +117,21 @@ export function assertActionParams(
 }
 
 const PORTAL_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientKind, string>>>> = {
+  "chat.conversation": {
+    portal_teacher: "/teacher/communication",
+    portal_parent: "/parent/communication",
+  },
   "announcements.detail": {
     portal_teacher: "/teacher/announcements",
     portal_student: "/student/announcements",
     portal_parent: "/parent/announcements",
+  },
+}
+
+const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientKind, string>>>> = {
+  "chat.conversation": {
+    portal_teacher: "/(teacher)/communication",
+    portal_parent: "/(parent)/communication",
   },
 }
 

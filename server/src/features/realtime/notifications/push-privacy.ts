@@ -56,6 +56,10 @@ const GENERIC_PUSH_COPY: Record<string, { title: string; body: string }> = {
     title: "New announcement",
     body: "Open MMK School ERP to read the announcement.",
   },
+  communication: {
+    title: "New message",
+    body: "Open MMK School ERP to view your message.",
+  },
   custom: {
     title: "New notification",
     body: "Open MMK School ERP to view details.",
