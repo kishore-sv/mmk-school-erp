@@ -5,8 +5,9 @@ import { enqueuePushJob } from "../../queue/push-queue"
 import type { RecipientKind } from "./recipient"
 import { listActiveTokensForRecipient } from "./push-tokens.service"
 
+/** @param notificationRecipientId Inbox row id (`notification_recipients.id`, same as API notification id). */
 export async function enqueuePushForNotification(
-  notificationId: string,
+  notificationRecipientId: string,
   kind: RecipientKind,
   recipientId: string,
   schoolId: string | null,
@@ -23,16 +24,16 @@ export async function enqueuePushForNotification(
     await enqueuePushJob({
       pushTokenId,
       schoolId,
-      notificationId,
-      idempotencyKey: `push:${notificationId}:${pushTokenId}`,
-      correlationId: notificationId,
+      notificationRecipientId,
+      idempotencyKey: `push:${notificationRecipientId}:${pushTokenId}`,
+      correlationId: notificationRecipientId,
       payload: {
         pushTokenId,
         token,
         platform,
         title: dto.title,
         body: dto.body,
-        idempotencyKey: `push:${notificationId}:${pushTokenId}`,
+        idempotencyKey: `push:${notificationRecipientId}:${pushTokenId}`,
         maxAttempts: 5,
         data: { notificationId: dto.id },
       },

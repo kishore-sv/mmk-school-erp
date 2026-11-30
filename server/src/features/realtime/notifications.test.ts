@@ -8,6 +8,7 @@ import {
   notificationOutbox,
   notificationRecipients,
   notifications,
+  pushDeliveryJobs,
   schools,
 } from "../../db/schema"
 import { ApiError } from "../platform/errors"
@@ -19,7 +20,7 @@ import { assertTemplateVariables } from "./notifications/notification-templates"
 import { resolveNotificationActionKey } from "./notifications/notification-routes"
 import * as notificationService from "./notifications.service"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
-import { count, eq, sql } from "drizzle-orm"
+import { and, count, eq, sql } from "drizzle-orm"
 
 beforeAll(async () => {
   process.env.NODE_ENV = "test"
@@ -99,6 +100,36 @@ test("creates notification with recipients, outbox and delivery rows", async () 
   expect(deliveries.length).toBeGreaterThanOrEqual(2)
 })
 
+test("idempotent persistAndDeliver skips second inline emit when already sent", async () => {
+  const recipientId = randomUUID()
+  const idempotencyKey = `persist:${randomUUID()}`
+  const first = await notificationService.persistAndDeliverNotification({
+    kind: "school_admin",
+    recipientId,
+    title: "Once",
+    body: "Only once",
+    idempotencyKey,
+  })
+  const db = getDb()
+  await db
+    .update(notificationDeliveries)
+    .set({ status: "sent", deliveredAt: new Date() })
+    .where(
+      and(
+        eq(notificationDeliveries.notificationRecipientId, first.id),
+        eq(notificationDeliveries.channel, "in_app"),
+      ),
+    )
+  const second = await notificationService.persistAndDeliverNotification({
+    kind: "school_admin",
+    recipientId,
+    title: "Once",
+    body: "Only once",
+    idempotencyKey,
+  })
+  expect(second.id).toBe(first.id)
+})
+
 test("idempotent notification create returns existing recipients", async () => {
   const recipientId = randomUUID()
   const idempotencyKey = `idem:${randomUUID()}`
@@ -119,6 +150,52 @@ test("idempotent notification create returns existing recipients", async () => {
   const db = getDb()
   const total = await db.select({ c: count() }).from(notifications).where(eq(notifications.idempotencyKey, idempotencyKey))
   expect(total[0]?.c).toBe(1)
+})
+
+test("persistAndDeliver leaves outbox pending and records inline delivery", async () => {
+  const recipientId = randomUUID()
+  const dto = await notificationService.persistAndDeliverNotification({
+    kind: "school_admin",
+    recipientId,
+    title: "Outbox",
+    body: "Pending",
+  })
+  const db = getDb()
+  const outbox = await db
+    .select()
+    .from(notificationOutbox)
+    .where(eq(notificationOutbox.notificationRecipientId, dto.id))
+  expect(outbox.length).toBeGreaterThan(0)
+  expect(outbox.every((row) => row.status === "pending")).toBe(true)
+  const deliveries = await db
+    .select()
+    .from(notificationDeliveries)
+    .where(eq(notificationDeliveries.notificationRecipientId, dto.id))
+  const inApp = deliveries.find((row) => row.channel === "in_app")
+  expect(inApp).toBeTruthy()
+  expect(inApp!.status === "sent" || inApp!.status === "queued").toBe(true)
+})
+
+test("push jobs store notification_recipient_id inbox id", async () => {
+  const recipientId = randomUUID()
+  const token = `test-token-${randomUUID()}`
+  const db = getDb()
+  await db.execute(sql`
+    INSERT INTO user_device_push_tokens (school_id, recipient_kind, recipient_id, platform, token)
+    VALUES (NULL, 'school_admin', ${recipientId}::uuid, 'android', ${token})
+  `)
+  const dto = await notificationService.persistAndDeliverNotification({
+    kind: "school_admin",
+    recipientId,
+    title: "Push",
+    body: "Job",
+    enqueuePush: true,
+  })
+  const jobs = await db
+    .select()
+    .from(pushDeliveryJobs)
+    .where(eq(pushDeliveryJobs.notificationRecipientId, dto.id))
+  expect(jobs.length).toBeGreaterThan(0)
 })
 
 test("persistAndDeliver maintains API DTO compatibility fields", async () => {

@@ -1,0 +1,3 @@
+ALTER TABLE "push_delivery_jobs" DROP CONSTRAINT IF EXISTS "push_delivery_jobs_notification_recipient_id_fk";--> statement-breakpoint
+ALTER TABLE "push_delivery_jobs" RENAME COLUMN "notification_id" TO "notification_recipient_id";--> statement-breakpoint
+ALTER TABLE "push_delivery_jobs" ADD CONSTRAINT "push_delivery_jobs_notification_recipient_id_fk" FOREIGN KEY ("notification_recipient_id") REFERENCES "public"."notification_recipients"("id") ON DELETE set null ON UPDATE no action;

@@ -18,7 +18,7 @@ Legacy table `in_app_notifications` from migration `0024` is **retained** and **
 - `notification_recipients.id` = former `in_app_notifications.id` (API compatibility)
 - `notification_recipients.notification_id` = same uuid as legacy row (1:1 legacy shape)
 
-`push_delivery_jobs.notification_id` now references `notification_recipients.id` (same uuid values as before for migrated jobs).
+`push_delivery_jobs.notification_recipient_id` references `notification_recipients.id` (inbox id). Legacy rows migrated from `in_app_notifications` keep the same uuid values.
 
 ## Registry
 
@@ -40,7 +40,24 @@ Use `createNotificationsTransactional()` or `createTypedNotification()`:
 3. Insert notification + recipients + deliveries + outbox in one transaction
 4. Return stable recipient row ids
 
-`persistAndDeliverNotification()` remains the compatibility entry point for direct title/body messages (`CUSTOM` type). It persists first, then performs the **existing** Socket.IO emit and optional push enqueue. Outbox rows for in-app/push are marked `completed` after that inline step until Phase B workers take over.
+### Outbox vs inline delivery (Phase A)
+
+| Step | Owner |
+| --- | --- |
+| Insert notification + recipients + outbox + deliveries | API transaction (`pending` outbox) |
+| Socket.IO emit + unread badge | `persistAndDeliverNotification()` (compat) |
+| `push_delivery_jobs` enqueue | `persistAndDeliverNotification()` when `enqueuePush` |
+| Outbox `completed` | **Phase B worker only** (see `notification-outbox-contract.ts`) |
+
+API code **must not** set outbox rows to `completed`. Inline emit updates `notification_deliveries` only (`recordInlineInAppDelivery` / `recordInlinePushEnqueue`). If Socket.IO is unavailable, in-app delivery stays `queued` for worker retry.
+
+Idempotent `persistAndDeliverNotification` skips a second Socket.IO emit when in-app delivery is already `sent` or `processing`.
+
+### Phase B transition
+
+Workers claim outbox rows (`pending` → `processing`), perform delivery (or skip if `notification_deliveries` already finalized), then set outbox `completed`. Push outbox handler must not duplicate `push_delivery_jobs` (idempotency keys on jobs).
+
+`persistAndDeliverNotification()` remains the compatibility entry point for direct title/body messages (`CUSTOM` type).
 
 ## Idempotency
 

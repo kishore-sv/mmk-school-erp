@@ -11,7 +11,11 @@ import { enqueuePushForNotification } from "./push-dispatch"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
 import { toNotificationDto } from "./notifications/notification-dto"
 import type { NotificationTypeKey } from "./notifications/notification-registry"
-import { notificationOutbox } from "../../db/schema"
+import {
+  recordInlineInAppDelivery,
+  recordInlinePushEnqueue,
+  shouldSkipInlineInAppDelivery,
+} from "./notifications/notification-delivery-record"
 
 export type NotificationReadFilter = "all" | "read" | "unread"
 
@@ -246,32 +250,25 @@ export async function persistAndDeliverNotification(input: {
 
   const dto = toNotificationDto(row.notification, row.recipient)
 
-  emitToRecipient({
-    kind: input.kind,
-    recipientId: input.recipientId,
-    schoolId: input.schoolId,
-    tenantId: input.tenantId,
-    event: RealtimeEvents.notificationNew,
-    payload: dto,
-  })
-  const count = await unreadCount({
-    kind: input.kind,
-    recipientId: input.recipientId,
-    schoolId: input.schoolId,
-  })
-  emitUnreadCount(input.kind, input.recipientId, input.schoolId ?? null, count, input.tenantId)
+  const skipInline = await shouldSkipInlineInAppDelivery(recipient.recipientRowId)
+  if (!skipInline) {
+    emitToRecipient({
+      kind: input.kind,
+      recipientId: input.recipientId,
+      schoolId: input.schoolId,
+      tenantId: input.tenantId,
+      event: RealtimeEvents.notificationNew,
+      payload: dto,
+    })
+    const count = await unreadCount({
+      kind: input.kind,
+      recipientId: input.recipientId,
+      schoolId: input.schoolId,
+    })
+    emitUnreadCount(input.kind, input.recipientId, input.schoolId ?? null, count, input.tenantId)
+    await recordInlineInAppDelivery(recipient.recipientRowId)
+  }
 
-  const db = getDb()
-  const now = new Date()
-  await db
-    .update(notificationOutbox)
-    .set({ status: "completed", processedAt: now })
-    .where(
-      and(
-        eq(notificationOutbox.notificationRecipientId, recipient.recipientRowId),
-        eq(notificationOutbox.eventType, "notification.in_app.deliver"),
-      ),
-    )
   if (input.enqueuePush) {
     await enqueuePushForNotification(
       recipient.recipientRowId,
@@ -280,15 +277,7 @@ export async function persistAndDeliverNotification(input: {
       input.schoolId ?? null,
       dto,
     )
-    await db
-      .update(notificationOutbox)
-      .set({ status: "completed", processedAt: now })
-      .where(
-        and(
-          eq(notificationOutbox.notificationRecipientId, recipient.recipientRowId),
-          eq(notificationOutbox.eventType, "notification.push.enqueue"),
-        ),
-      )
+    await recordInlinePushEnqueue(recipient.recipientRowId)
   }
 
   return dto

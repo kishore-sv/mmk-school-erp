@@ -302,8 +302,9 @@ export const pushDeliveryJobs = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
-    /** References `notification_recipients.id` (inbox id exposed to clients). */
-    notificationId: uuid("notification_id").references(() => notificationRecipients.id, { onDelete: "set null" }),
+    notificationRecipientId: uuid("notification_recipient_id").references(() => notificationRecipients.id, {
+      onDelete: "set null",
+    }),
     pushTokenId: uuid("push_token_id")
       .notNull()
       .references(() => userDevicePushTokens.id, { onDelete: "cascade" }),

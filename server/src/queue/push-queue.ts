@@ -35,7 +35,8 @@ export type PushJobPayload = {
 export async function enqueuePushJob(input: {
   pushTokenId: string
   schoolId?: string | null
-  notificationId?: string | null
+  /** References `notification_recipients.id` (inbox id). */
+  notificationRecipientId?: string | null
   idempotencyKey: string
   payload: Omit<PushJobPayload, "id" | "pushJobId" | "attempt">
   maxAttempts?: number
@@ -54,7 +55,7 @@ export async function enqueuePushJob(input: {
     .insert(pushDeliveryJobs)
     .values({
       schoolId: input.schoolId ?? null,
-      notificationId: input.notificationId ?? null,
+      notificationRecipientId: input.notificationRecipientId ?? null,
       pushTokenId: input.pushTokenId,
       status: "queued",
       idempotencyKey: input.idempotencyKey,
