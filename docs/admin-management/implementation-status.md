@@ -1,4 +1,4 @@
-# Admin management — implementation status
+# Admin management - implementation status
 
 ## Implemented
 

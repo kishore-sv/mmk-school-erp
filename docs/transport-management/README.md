@@ -27,7 +27,7 @@ Unique constraints: `(school_id, registration_number)`, `(school_id, route_code)
 
 ### Vehicles
 
-- `GET /transport/vehicles` — list (`page`, `pageSize`, `q`, `vehicleType`, `status`, `assignment`)
+- `GET /transport/vehicles` - list (`page`, `pageSize`, `q`, `vehicleType`, `status`, `assignment`)
 - `GET /transport/vehicles/:id`
 - `POST /transport/vehicles`
 - `PATCH /transport/vehicles/:id`
@@ -36,10 +36,10 @@ Unique constraints: `(school_id, registration_number)`, `(school_id, route_code)
 ### Routes
 
 - `GET /transport/routes/suggest-code?routeName=`
-- `GET /transport/routes` — list (`page`, `pageSize`, `q`, `status`, `vehicleId`, `scheduleType`)
+- `GET /transport/routes` - list (`page`, `pageSize`, `q`, `status`, `vehicleId`, `scheduleType`)
 - `GET /transport/routes/:id`
-- `POST /transport/routes` — transactional create (route + schedules + stops)
-- `PATCH /transport/routes/:id` — replaces schedules when `schedules` is sent
+- `POST /transport/routes` - transactional create (route + schedules + stops)
+- `PATCH /transport/routes/:id` - replaces schedules when `schedules` is sent
 - `POST /transport/routes/:id/archive`
 
 ## Validation

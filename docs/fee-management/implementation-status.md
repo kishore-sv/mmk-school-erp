@@ -1,4 +1,4 @@
-# Fee management — implementation status
+# Fee management - implementation status
 
 ## Implemented
 
@@ -18,10 +18,10 @@
 
 ## Partially implemented
 
-- **Online Paytm checkout in School Admin** — admin can initiate test orders; full parent/student checkout lives in future portals.
-- **Late fee policy** — JSON field on structures; automated late-fee ledger generation not enabled without explicit policy use.
-- **Refunds** — schema and status enums exist; Paytm refund flow deferred until merchant credentials and production testing.
-- **PDF receipts** — receipt is structured JSON snapshot; print HTML/PDF pipeline not added (no existing PDF service in server).
+- **Online Paytm checkout in School Admin** - admin can initiate test orders; full parent/student checkout lives in future portals.
+- **Late fee policy** - JSON field on structures; automated late-fee ledger generation not enabled without explicit policy use.
+- **Refunds** - schema and status enums exist; Paytm refund flow deferred until merchant credentials and production testing.
+- **PDF receipts** - receipt is structured JSON snapshot; print HTML/PDF pipeline not added (no existing PDF service in server).
 
 ## Deferred
 

@@ -12,6 +12,7 @@ export default function TeacherSettings() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <SettingsHub
           links={[
+            { title: "Help", href: "/(teacher)/help", icon: "headset-outline" },
             { title: "Diary & homework", href: "/(teacher)/diary-homework", icon: "book-outline" },
             { title: "Marks & progress", href: "/(teacher)/marks", icon: "bar-chart-outline" },
             { title: "Communication", href: "/(teacher)/communication", icon: "chatbubbles-outline" },

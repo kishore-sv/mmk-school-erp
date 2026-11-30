@@ -313,7 +313,7 @@ export function FeeAssignmentsTab() {
                           />
                         </TableCell>
                         <TableCell className="font-medium">{student.displayName}</TableCell>
-                        <TableCell>{student.placement?.rollNumber ?? "—"}</TableCell>
+                        <TableCell>{student.placement?.rollNumber ?? "-"}</TableCell>
                       </TableRow>
                     )
                   })}
@@ -413,7 +413,7 @@ export function FeeAssignmentsTab() {
                 <ul className="text-muted-foreground space-y-1 text-sm">
                   {detail.concessions.map((c) => (
                     <li key={c.id}>
-                      {c.concessionType}: {formatInr(c.amountPaise)} — {c.reason}
+                      {c.concessionType}: {formatInr(c.amountPaise)} - {c.reason}
                     </li>
                   ))}
                 </ul>

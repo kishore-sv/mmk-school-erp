@@ -1,7 +1,7 @@
 /** Display ISO calendar dates as DD/MM/YYYY. */
 export function formatDisplayDate(value: string | null | undefined): string {
   if (!value?.trim()) {
-    return "—"
+    return "-"
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim())
   if (!match) {
@@ -28,7 +28,7 @@ const MONTHS = [
 export function formatDisplayDateLong(value: string | null | undefined): string {
   const match = value?.trim() ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim()) : null
   if (!match) {
-    return "—"
+    return "-"
   }
   const year = Number(match[1])
   const month = Number(match[2])

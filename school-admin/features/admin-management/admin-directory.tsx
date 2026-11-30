@@ -221,12 +221,12 @@ export function AdminDirectory() {
                 <TableRow key={row.id}>
                   <TableCell className="font-medium">{row.fullName}</TableCell>
                   <TableCell>{row.email}</TableCell>
-                  <TableCell>{row.role?.name ?? "—"}</TableCell>
+                  <TableCell>{row.role?.name ?? "-"}</TableCell>
                   <TableCell>
                     <StatusBadge value={statusLabel(row)} />
                   </TableCell>
                   <TableCell>{row.mfaEnabled ? "Enabled" : "Not enabled"}</TableCell>
-                  <TableCell>{row.lastLoginAt ? formatDisplayDate(row.lastLoginAt) : "—"}</TableCell>
+                  <TableCell>{row.lastLoginAt ? formatDisplayDate(row.lastLoginAt) : "-"}</TableCell>
                   <TableCell>{formatDisplayDate(row.createdAt)}</TableCell>
                   <TableCell className="space-x-2 text-right">
                     {!row.isSuperAdmin ? (

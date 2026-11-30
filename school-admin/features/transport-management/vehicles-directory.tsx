@@ -292,7 +292,7 @@ export function VehiclesDirectory() {
               {vehicles.map((vehicle) => (
                 <TableRow key={vehicle.id}>
                   <TableCell className="font-medium">{vehicle.registrationNumber}</TableCell>
-                  <TableCell>{vehicle.vehicleName ?? "—"}</TableCell>
+                  <TableCell>{vehicle.vehicleName ?? "-"}</TableCell>
                   <TableCell>{vehicleTypeLabel[vehicle.vehicleType]}</TableCell>
                   <TableCell>{vehicle.seatingCapacity}</TableCell>
                   <TableCell>
@@ -302,7 +302,7 @@ export function VehiclesDirectory() {
                         <span className="text-muted-foreground ml-1 text-xs">({vehicle.assignedRoute.routeCode})</span>
                       </span>
                     ) : (
-                      "—"
+                      "-"
                     )}
                   </TableCell>
                   <TableCell>

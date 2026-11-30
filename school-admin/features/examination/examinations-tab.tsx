@@ -289,7 +289,7 @@ export function ExaminationsTab() {
                     <TableCell className="text-sm">
                       {item.marksEntryOpensAt && item.marksEntryClosesAt
                         ? `${formatDisplayDateTime(item.marksEntryOpensAt)} – ${formatDisplayDateTime(item.marksEntryClosesAt)}`
-                        : "—"}
+                        : "-"}
                     </TableCell>
                     <TableCell>{item.subjectCount}</TableCell>
                     <TableCell>

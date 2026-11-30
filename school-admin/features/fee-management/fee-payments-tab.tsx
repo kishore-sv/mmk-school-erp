@@ -65,7 +65,7 @@ export function FeePaymentsTab() {
         Active academic year for filters:{" "}
         {scope.years.find((y) => y.id === scope.academicYearId)
           ? academicYearSelectLabel(scope.years.find((y) => y.id === scope.academicYearId)!)
-          : "—"}
+          : "-"}
       </p>
 
       <p className="flex flex-wrap items-end gap-4">
@@ -123,7 +123,7 @@ export function FeePaymentsTab() {
                       {row.paymentMethod.replaceAll("_", " ")}
                       {row.provider ? ` (${row.provider})` : ""}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{row.receiptNumber ?? "—"}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.receiptNumber ?? "-"}</TableCell>
                     <TableCell>
                       <StatusBadge value={row.status} />
                     </TableCell>

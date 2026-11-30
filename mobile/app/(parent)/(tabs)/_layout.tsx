@@ -4,7 +4,7 @@ import { TabBarIcon } from "../../../components/navigation/tab-bar-icon"
 
 export default function ParentTabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: "#625DF2", tabBarInactiveTintColor: "#737373" }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: "#1447e6", tabBarInactiveTintColor: "#737373" }}>
       <Tabs.Screen
         name="index"
         options={{

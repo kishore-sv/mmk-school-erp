@@ -8,6 +8,6 @@ type TabBarIconProps = {
 
 export function TabBarIcon({ focused, outline, filled }: TabBarIconProps) {
   const name = focused ? filled : outline
-  const color = focused ? "#625DF2" : "#737373"
+  const color=focused ? "#1447e6" : "#666666"
   return <Ionicons name={name} size={22} color={color} />
 }

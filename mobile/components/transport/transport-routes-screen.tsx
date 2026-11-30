@@ -30,7 +30,7 @@ function scheduleLabel(summary: string) {
   if (summary === "both") return "Morning | Afternoon"
   if (summary === "morning") return "Morning"
   if (summary === "afternoon") return "Afternoon"
-  return "—"
+  return "-"
 }
 
 export function TransportRoutesScreen({

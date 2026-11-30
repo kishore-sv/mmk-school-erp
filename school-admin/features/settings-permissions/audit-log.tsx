@@ -57,7 +57,7 @@ type PaginationMeta = {
 
 function formatJson(value: unknown): string {
   if (value === null || value === undefined) {
-    return "—"
+    return "-"
   }
   try {
     return JSON.stringify(value, null, 2)
@@ -273,11 +273,11 @@ function AuditRecordDetail({ event }: { event: AuditEvent }) {
         <DetailRow label="Action" value={labelAuditAction(event.action)} />
         <DetailRow label="Action code" value={event.action} mono />
         <DetailRow label="Entity" value={labelAuditEntityType(event.entityType)} />
-        <DetailRow label="Entity id" value={event.entityId ?? "—"} mono />
+        <DetailRow label="Entity id" value={event.entityId ?? "-"} mono />
         <DetailRow label="Administrator" value={event.actor ? `${event.actor.name} (${event.actor.email})` : "System"} />
-        <DetailRow label="IP address" value={event.ipAddress ?? "—"} />
-        <DetailRow label="User agent" value={event.userAgent ?? "—"} />
-        <DetailRow label="Request id" value={event.correlationId ?? "—"} mono />
+        <DetailRow label="IP address" value={event.ipAddress ?? "-"} />
+        <DetailRow label="User agent" value={event.userAgent ?? "-"} />
+        <DetailRow label="Request id" value={event.correlationId ?? "-"} mono />
       </div>
       <div className="flex flex-col gap-2">
         <p className="font-medium">Before</p>

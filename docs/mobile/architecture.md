@@ -67,7 +67,7 @@ Feature screens are placeholders aligned with the web Portal until each module�
 
 Native fields never collect payment credentials. **Pay fees** requests a short-lived handoff URL, opens it in a modal WebView on the school’s portal origin, then refreshes mobile session on close.
 
-Fee balances require `GET /portal/fees/obligations` (not implemented yet — see `server/src/features/school/fees/portal-fees.contract.ts`).
+Fee balances require `GET /portal/fees/obligations` (not implemented yet - see `server/src/features/school/fees/portal-fees.contract.ts`).
 
 ## Notifications
 

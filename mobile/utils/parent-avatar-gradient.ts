@@ -1,4 +1,4 @@
-/** Matches portal/lib/parent-avatar-gradient.ts — same parent → same gradient. */
+/** Matches portal/lib/parent-avatar-gradient.ts - same parent → same gradient. */
 export const PARENT_AVATAR_GRADIENT_COLORS = [
   ["#bef264", "#14b8a6"],
   ["#fda4af", "#c026d3"],

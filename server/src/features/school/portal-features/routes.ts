@@ -20,4 +20,6 @@ portalFeaturesRouter.put("/attendance/class-teacher/register", controller.classT
 portalFeaturesRouter.post("/attendance/class-teacher/register/submit", controller.classTeacherSubmitRegister)
 portalFeaturesRouter.get("/transport/routes", controller.transportRoutes)
 portalFeaturesRouter.get("/transport/routes/:routeId", controller.transportRoute)
+portalFeaturesRouter.get("/exams/results", controller.examResults)
+portalFeaturesRouter.get("/exams/report-card", controller.examReportCard)
 portalFeaturesRouter.use("/realtime", portalRealtimeRouter)

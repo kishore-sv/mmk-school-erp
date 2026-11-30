@@ -35,3 +35,7 @@ export const portalTransportRoutesListSchema = z.object({
     .enum(["morning_pickup", "afternoon_drop", "both", "morning_only", "afternoon_only"])
     .optional(),
 })
+
+export const portalExamReportCardQuerySchema = z.object({
+  examinationId: z.string().uuid(),
+})

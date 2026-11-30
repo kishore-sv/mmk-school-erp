@@ -20,6 +20,15 @@ Grading rules come from **Academic Management → Grading** (pass percentage and
 
 The `portal` app shell exists but does not yet authenticate teachers for marks entry. Backend endpoints under `/v1/school/examination/marks-submissions/*` implement draft save, submit, approve, return, and admin correction. When Teacher Portal auth ships, the same endpoints should be called with staff identity instead of school admin.
 
+## Student & parent portal
+
+Signed-in students and parents read **published** results for the **active academic year** only via:
+
+- `GET /v1/school/portal/exams/results` - list examinations with summary marks for the enrolled student (parent uses the selected child).
+- `GET /v1/school/portal/exams/report-card?examinationId=` - subject-wise report card for one published examination.
+
+Unpublished or prior-year examinations are not returned.
+
 ## Notifications
 
 Publication records `publishedAt`, actor, and versioned `results_snapshot`. No email/SMS/push code is added; a future notification service can subscribe to `examination.results_published` audit events.
@@ -27,6 +36,5 @@ Publication records `publishedAt`, actor, and versioned `results_snapshot`. No e
 ## Deferred
 
 - Dedicated teacher-facing marks UI in Teacher Portal
-- Student/Parent read-only published results APIs in Portal
 - PDF/print report card rendering (preview is on-screen only unless existing print styles are used)
 - Rank calculation (settings flag exists; ranking logic not enabled)

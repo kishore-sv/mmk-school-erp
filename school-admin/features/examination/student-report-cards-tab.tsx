@@ -182,7 +182,7 @@ export function StudentReportCardsTab() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              {reportCard.student.studentName} — {reportCard.examinationName}
+              {reportCard.student.studentName} - {reportCard.examinationName}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
@@ -199,7 +199,7 @@ export function StudentReportCardsTab() {
               ))}
             </ul>
             <p className="font-medium">
-              Total {reportCard.student.percentage.toFixed(2)}% · Grade {reportCard.student.grade ?? "—"} ·{" "}
+              Total {reportCard.student.percentage.toFixed(2)}% · Grade {reportCard.student.grade ?? "-"} ·{" "}
               {reportCard.student.resultStatus}
             </p>
           </CardContent>

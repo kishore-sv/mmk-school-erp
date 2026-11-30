@@ -176,9 +176,9 @@ export function SecuritySettings() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{session.ipAddress ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{session.ipAddress ?? "-"}</TableCell>
                     <TableCell className="text-sm">
-                      {session.lastUsedAt ? formatDisplayDateTime(session.lastUsedAt) : "—"}
+                      {session.lastUsedAt ? formatDisplayDateTime(session.lastUsedAt) : "-"}
                     </TableCell>
                     <TableCell>
                       <SessionBadges session={session} />

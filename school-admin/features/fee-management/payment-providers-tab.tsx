@@ -171,7 +171,7 @@ export function PaymentProvidersTab() {
                 id="paytm-key"
                 type="password"
                 autoComplete="off"
-                placeholder={paytm?.maskedMerchantKey ? "Saved — enter only to replace" : ""}
+                placeholder={paytm?.maskedMerchantKey ? "Saved - enter only to replace" : ""}
                 value={form.merchantKey}
                 onChange={(e) => setForm((f) => ({ ...f, merchantKey: e.target.value }))}
               />

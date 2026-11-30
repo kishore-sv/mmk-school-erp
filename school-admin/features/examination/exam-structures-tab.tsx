@@ -372,7 +372,7 @@ export function ExamStructuresTab() {
                 {entries.map((entry) => (
                   <TableRow key={entry.id}>
                     <TableCell>{entry.name}</TableCell>
-                    <TableCell>{entry.code ?? "—"}</TableCell>
+                    <TableCell>{entry.code ?? "-"}</TableCell>
                     <TableCell>{entry.displayOrder}</TableCell>
                     <TableCell>
                       <StatusBadge value={entry.status} />
@@ -397,7 +397,7 @@ export function ExamStructuresTab() {
       {detail ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{detail.entry.name} — subjects</CardTitle>
+            <CardTitle className="text-base">{detail.entry.name} - subjects</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {detail.subjects.length === 0 ? (
@@ -420,7 +420,7 @@ export function ExamStructuresTab() {
                     <TableRow key={subject.id}>
                       <TableCell>{subject.subjectName}</TableCell>
                       <TableCell>{subject.maxMarks}</TableCell>
-                      <TableCell>{subject.passingMarks ?? "—"}</TableCell>
+                      <TableCell>{subject.passingMarks ?? "-"}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap justify-end gap-2">
                           <Button type="button" size="sm" variant="outline" onClick={() => beginEditSubject(subject)}>

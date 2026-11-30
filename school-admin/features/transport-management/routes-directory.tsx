@@ -40,7 +40,7 @@ function scheduleLabel(summary: string) {
   if (summary === "both") return "Morning & afternoon"
   if (summary === "morning") return "Morning"
   if (summary === "afternoon") return "Afternoon"
-  return "—"
+  return "-"
 }
 
 export function RoutesDirectory() {
@@ -241,9 +241,9 @@ export function RoutesDirectory() {
                     <span className="font-medium">{route.routeName}</span>
                     <span className="text-muted-foreground mt-0.5 block text-xs">{route.routeCode}</span>
                   </TableCell>
-                  <TableCell>{route.vehicleRegistration ?? "—"}</TableCell>
-                  <TableCell>{route.driverName ?? "—"}</TableCell>
-                  <TableCell>{route.driverMobile ?? "—"}</TableCell>
+                  <TableCell>{route.vehicleRegistration ?? "-"}</TableCell>
+                  <TableCell>{route.driverName ?? "-"}</TableCell>
+                  <TableCell>{route.driverMobile ?? "-"}</TableCell>
                   <TableCell>{route.stopCount}</TableCell>
                   <TableCell>{scheduleLabel(route.scheduleSummary)}</TableCell>
                   <TableCell>

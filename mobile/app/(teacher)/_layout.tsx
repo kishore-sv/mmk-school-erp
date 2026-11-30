@@ -11,6 +11,7 @@ export default function TeacherLayout() {
         <Stack.Screen name="diary-homework" options={stackFade} />
         <Stack.Screen name="marks" options={stackFade} />
         <Stack.Screen name="communication" options={stackFade} />
+        <Stack.Screen name="help" options={stackFade} />
         <Stack.Screen name="transport-routes/index" options={stackFade} />
       </Stack>
     </RoleGuard>

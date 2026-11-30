@@ -39,7 +39,7 @@ const TAB_ALL = "all"
 
 function ExportFormatChips({ formats }: { formats: ReportExportFormat[] }) {
   if (formats.length === 0) {
-    return <span className="text-muted-foreground text-xs">—</span>
+    return <span className="text-muted-foreground text-xs">-</span>
   }
   return (
     <div className="flex flex-wrap gap-1">
@@ -109,7 +109,7 @@ export function ReportCatalogue() {
         <CardHeader className="pb-2">
           <CardTitle className="text-base">How to use this catalogue</CardTitle>
           <CardDescription className="text-sm leading-relaxed">
-            Each row describes a report school administrators commonly need—what it is for, who uses it, which filters
+            Each row describes a report school administrators commonly need-what it is for, who uses it, which filters
             apply, and which file formats will be supported when export ships. Reports respect the same module
             permissions as the source screens. Exports will use the active academic year and your filter choices unless
             noted otherwise.
@@ -238,7 +238,7 @@ export function ReportCatalogue() {
                               <IconArrowUpRight className="size-3.5" aria-hidden />
                             </Link>
                           ) : (
-                            <span className="text-muted-foreground text-xs">—</span>
+                            <span className="text-muted-foreground text-xs">-</span>
                           )}
                         </TableCell>
                       </TableRow>

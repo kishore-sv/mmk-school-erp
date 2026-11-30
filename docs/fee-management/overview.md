@@ -13,15 +13,15 @@ Only two sidebar entries:
 
 ## Concepts
 
-- **Fee head** — reusable charge definition (not a charge by itself).
-- **Fee structure** — academic year + class + section configuration with versioned items and optional installment templates.
-- **Student fee assignment** — immutable snapshot of obligations for one enrollment.
-- **Installment obligation** — student-level due schedule derived at assignment time.
-- **Concession** — student-specific adjustment; never mutates the reusable structure.
-- **Payment + allocation** — verified money applied to obligations.
-- **Fee ledger** — append-only financial events (assignments +, concessions −, payments −).
-- **Receipt** — JSON snapshot issued after successful offline or verified online payment.
-- **Payment provider config** — per-school encrypted credentials (`FEE_CREDENTIAL_ENCRYPTION_KEY` required in production).
+- **Fee head** - reusable charge definition (not a charge by itself).
+- **Fee structure** - academic year + class + section configuration with versioned items and optional installment templates.
+- **Student fee assignment** - immutable snapshot of obligations for one enrollment.
+- **Installment obligation** - student-level due schedule derived at assignment time.
+- **Concession** - student-specific adjustment; never mutates the reusable structure.
+- **Payment + allocation** - verified money applied to obligations.
+- **Fee ledger** - append-only financial events (assignments +, concessions −, payments −).
+- **Receipt** - JSON snapshot issued after successful offline or verified online payment.
+- **Payment provider config** - per-school encrypted credentials (`FEE_CREDENTIAL_ENCRYPTION_KEY` required in production).
 
 ## Monetary values
 

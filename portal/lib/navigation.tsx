@@ -6,6 +6,7 @@ import {
   IconCash,
   IconChalkboard,
   IconClipboardCheck,
+  IconHeadset,
   IconHome,
   IconLayoutDashboard,
   IconMessage,
@@ -35,6 +36,7 @@ export const teacherNavigation: PortalNavItem[] = [
   { title: "Transport routes", url: "/teacher/transport/routes", icon: <IconBus /> },
   { title: "Communication", url: "/teacher/communication", icon: <IconMessage /> },
   { title: "Settings", url: "/teacher/settings", icon: <IconSettings /> },
+  { title: "Help", url: "/teacher/help", icon: <IconHeadset /> },
 ]
 
 export const studentNavigation: PortalNavItem[] = [
@@ -48,6 +50,7 @@ export const studentNavigation: PortalNavItem[] = [
   { title: "Transport routes", url: "/student/transport/routes", icon: <IconBus /> },
   { title: "Notifications", url: "/student/notifications", icon: <IconMessage /> },
   { title: "Settings", url: "/student/settings", icon: <IconSettings /> },
+  { title: "Help", url: "/student/help", icon: <IconHeadset /> },
 ]
 
 export const parentNavigation: PortalNavItem[] = [
@@ -64,6 +67,7 @@ export const parentNavigation: PortalNavItem[] = [
   { title: "Communication", url: "/parent/communication", icon: <IconMessage /> },
   { title: "Notifications", url: "/parent/notifications", icon: <IconBell /> },
   { title: "Settings", url: "/parent/settings", icon: <IconSettings /> },
+  { title: "Help", url: "/parent/help", icon: <IconHeadset /> },
 ]
 
 export function homeForRole(role: "teacher" | "student" | "parent"): string {

@@ -1,10 +1,11 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalSettingsView } from "@/features/settings/portal-settings-view"
 
 export default function Page() {
   return (
-    <PortalPageIntro
+    <PortalSettingsView
+      role="parent"
       title="Settings"
-      description="Account and notification preferences. This page is a placeholder until the feature ships."
+      description="Account security, active child profile, and notification shortcuts."
     />
   )
 }

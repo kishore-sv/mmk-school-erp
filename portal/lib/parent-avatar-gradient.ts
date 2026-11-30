@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 
-/** Deterministic parent footer avatars — same parent always gets the same gradient. */
+/** Deterministic parent footer avatars - same parent always gets the same gradient. */
 export const PARENT_AVATAR_GRADIENTS = [
   "linear-gradient(135deg, #bef264 0%, #14b8a6 100%)",
   "linear-gradient(135deg, #fda4af 0%, #c026d3 100%)",

@@ -198,7 +198,7 @@ export function FeeDuesTab() {
                     <TableCell>
                       <StatusBadge value={row.paymentStatus} />
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{row.nextDueDate ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{row.nextDueDate ?? "-"}</TableCell>
                     <TableCell>
                       {row.balancePaise > 0 ? (
                         <Button type="button" variant="ghost" size="sm" onClick={() => openPayment(row)}>

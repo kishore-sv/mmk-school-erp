@@ -179,7 +179,7 @@ export function ClassResultsTab() {
                   <TableCell>{row.studentName}</TableCell>
                   <TableCell>{row.rollNumber}</TableCell>
                   <TableCell>{row.percentage.toFixed(2)}</TableCell>
-                  <TableCell>{row.grade ?? "—"}</TableCell>
+                  <TableCell>{row.grade ?? "-"}</TableCell>
                   <TableCell>{row.resultStatus}</TableCell>
                 </TableRow>
               ))}

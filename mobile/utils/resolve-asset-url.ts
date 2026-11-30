@@ -1,6 +1,6 @@
 /**
  * Prefer setting server STORAGE_ENDPOINT to your reachable MinIO URL (e.g. VS Code
- * dev tunnel). Presigned URLs are signed for that host — client-side rewrites break
+ * dev tunnel). Presigned URLs are signed for that host - client-side rewrites break
  * the signature.
  *
  * EXPO_PUBLIC_STORAGE_BASE_URL is a dev fallback when the API still returns

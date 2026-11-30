@@ -5,11 +5,13 @@ import * as service from "./service"
 import type { PortalFeaturesUser } from "./service"
 import { saveStudentRegisterSchema } from "../attendance/attendance.schemas"
 import * as portalAttendance from "./attendance.service"
+import * as portalExams from "./exams.service"
 import {
   portalAttendanceMonthSchema,
   portalCalendarMonthSchema,
   portalClassTeacherRegisterQuerySchema,
   portalClassTeacherSubmitSchema,
+  portalExamReportCardQuerySchema,
   portalTransportRoutesListSchema,
   portalTimetableWeekSchema,
 } from "./schemas"
@@ -182,6 +184,44 @@ export const transportRoute: RequestHandler = async (req, res, next) => {
       throw new ApiError(400, "VALIDATION_ERROR", "The route id is required.")
     }
     res.status(200).json(await portalTransport.getPortalTransportRoute(req.school, routeId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const examResults: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to examination results.")
+    }
+    res.status(200).json(
+      await portalExams.portalStudentExamResults(req.school, portalActor(req), sessionSlice(req)),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const examReportCard: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to examination results.")
+    }
+    const query = portalExamReportCardQuerySchema.parse(req.query)
+    res.status(200).json(
+      await portalExams.portalStudentExamReportCard(
+        req.school,
+        portalActor(req),
+        sessionSlice(req),
+        query.examinationId,
+      ),
+    )
   } catch (error) {
     next(error)
   }

@@ -1,4 +1,4 @@
-# Mobile — in-app and push notifications
+# Mobile - in-app and push notifications
 
 ## In-app (implemented foundation)
 

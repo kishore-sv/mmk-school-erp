@@ -194,7 +194,7 @@ export function PortalStudentAttendanceView({
                       ) : day.status ? (
                         <AttendanceStatusBadge value={day.status} className="mt-1 max-w-full truncate text-[10px]" />
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </div>
                   )

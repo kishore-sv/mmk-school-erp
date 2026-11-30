@@ -184,7 +184,7 @@ export function RolesPermissionsManager() {
                 roles.map((role) => (
                   <TableRow key={role.id}>
                     <TableCell className="font-medium">{role.name}</TableCell>
-                    <TableCell className="max-w-md truncate">{role.description || "—"}</TableCell>
+                    <TableCell className="max-w-md truncate">{role.description || "-"}</TableCell>
                     <TableCell>{role.status}</TableCell>
                     <TableCell>{role.assignedCount}</TableCell>
                     <TableCell className="space-x-2 text-right">

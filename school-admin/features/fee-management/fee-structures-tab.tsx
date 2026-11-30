@@ -310,7 +310,7 @@ export function FeeStructuresTab() {
                     <ul className="text-muted-foreground space-y-1 text-sm">
                       {detail.installments.map((inst) => (
                         <li key={inst.id}>
-                          {inst.name} — {formatInr(inst.amountPaise)} due {inst.dueDate}
+                          {inst.name} - {formatInr(inst.amountPaise)} due {inst.dueDate}
                         </li>
                       ))}
                     </ul>

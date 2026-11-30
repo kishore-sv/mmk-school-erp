@@ -1,13 +1,38 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
+import { IconHeadset } from "@tabler/icons-react"
 
 import { AppCrumbs } from "@/components/app-crumbs"
 import { PortalSessionProvider } from "@/components/portal-session-provider"
 import { NavSearchProvider } from "@/components/sidebar-search"
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+
+function portalHelpHref(pathname: string): string | null {
+  const role = pathname.split("/").filter(Boolean)[0]
+  if (role === "teacher" || role === "student" || role === "parent") {
+    return `/${role}/help`
+  }
+  return null
+}
+
+function PortalHelpHeaderButton() {
+  const pathname = usePathname()
+  const href = portalHelpHref(pathname)
+  if (!href) {
+    return null
+  }
+  return (
+    <Button variant="ghost" size="icon" className="ml-auto shrink-0" render={<Link href={href} />}>
+      <IconHeadset className="size-5" />
+      <span className="sr-only">Help</span>
+    </Button>
+  )
+}
 
 export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
   return (
@@ -20,6 +45,7 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 h-4! w-px! shrink-0 self-center! bg-border" />
               <AppCrumbs />
+              <PortalHelpHeaderButton />
             </header>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 md:p-6">
               {children}

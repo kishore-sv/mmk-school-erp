@@ -4,9 +4,9 @@
 
 `server/src/features/school/fees/payment-providers/` defines:
 
-- `provider.types.ts` — validate, create order, verify callback, fetch status.
-- `provider.registry.ts` — resolves adapter by provider id.
-- `paytm.adapter.ts` — Paytm checksum and initiate/status APIs.
+- `provider.types.ts` - validate, create order, verify callback, fetch status.
+- `provider.registry.ts` - resolves adapter by provider id.
+- `paytm.adapter.ts` - Paytm checksum and initiate/status APIs.
 
 Fee calculation and allocation never import Paytm-specific code.
 

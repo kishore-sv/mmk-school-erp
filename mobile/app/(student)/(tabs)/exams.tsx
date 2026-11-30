@@ -4,7 +4,7 @@ export default function Page() {
   return (
     <PortalFeatureScreen
       title="Exams & results"
-      description="Published examination results only — draft marks are never shown."
+      description="Published examination results only - draft marks are never shown."
     />
   )
 }

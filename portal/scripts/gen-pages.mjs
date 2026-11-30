@@ -17,6 +17,7 @@ const roles = [
       ["calendar", "School calendar", "Holidays and school events."],
       ["communication", "Communication", "Messages and school announcements."],
       ["settings", "Settings", "Account and notification preferences."],
+      ["help", "Help", "Guides for the teacher portal."],
     ],
   },
   {
@@ -33,6 +34,7 @@ const roles = [
       ["calendar", "Calendar", "School calendar and events."],
       ["notifications", "Notifications", "Alerts and messages."],
       ["settings", "Settings", "Account and notification preferences."],
+      ["help", "Help", "Guides for the student portal."],
     ],
   },
   {
@@ -52,6 +54,7 @@ const roles = [
       ["communication", "Communication", "Messages with the school."],
       ["notifications", "Notifications", "Alerts for your account."],
       ["settings", "Settings", "Account and notification preferences."],
+      ["help", "Help", "Guides for the parent portal."],
     ],
   },
 ]

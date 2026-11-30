@@ -1,10 +1,11 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalExamsView } from "@/features/exams/portal-exams-view"
 
 export default function Page() {
   return (
-    <PortalPageIntro
+    <PortalExamsView
+      role="parent"
       title="Exams & results"
-      description="Examination results for the selected child. This page is a placeholder until the feature ships."
+      description="Published examination results for the child you are viewing."
     />
   )
 }
