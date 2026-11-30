@@ -36,21 +36,31 @@ const PRESIGN_SECONDS = 900
 export interface S3CompatibleSettings {
   provider: StorageProviderName
   region: string
+  /** Host the server uses for S3 API calls (often http://127.0.0.1:9000 in dev). */
   endpoint: string
+  /** Host embedded in presigned URLs for browsers/phones (tunnel, CDN). Falls back to endpoint. */
+  publicEndpoint: string
   bucket: string
   accessKeyId: string
   secretAccessKey: string
   forcePathStyle: boolean
 }
 
+function normalizeEndpoint(url: string): string {
+  return url.trim().replace(/\/+$/, "")
+}
+
 export function settingsFromEnv(
   provider: StorageProviderName,
   env: Env,
 ): S3CompatibleSettings {
+  const endpoint = normalizeEndpoint(env.STORAGE_ENDPOINT)
+  const publicRaw = normalizeEndpoint(env.STORAGE_PUBLIC_URL)
   return {
     provider,
     region: env.STORAGE_REGION,
-    endpoint: env.STORAGE_ENDPOINT,
+    endpoint,
+    publicEndpoint: publicRaw || endpoint,
     bucket: env.STORAGE_BUCKET,
     accessKeyId: env.STORAGE_ACCESS_KEY_ID,
     secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
@@ -61,6 +71,8 @@ export function settingsFromEnv(
 export abstract class S3CompatibleStorageProvider implements StorageProvider {
   readonly capabilities = verifiedCapabilities
   protected readonly client: S3Client
+  /** Signs download/upload URLs; may use a public tunnel host while client talks to local MinIO. */
+  protected readonly presignClient: S3Client
   protected readonly bucket: string
 
   constructor(
@@ -68,15 +80,26 @@ export abstract class S3CompatibleStorageProvider implements StorageProvider {
     settings: S3CompatibleSettings,
   ) {
     this.bucket = settings.bucket
-    this.client = new S3Client({
+    const clientOptions = {
       region: settings.region,
-      endpoint: settings.endpoint.length > 0 ? settings.endpoint : undefined,
       forcePathStyle: settings.forcePathStyle,
       credentials: {
         accessKeyId: settings.accessKeyId,
         secretAccessKey: settings.secretAccessKey,
       },
+    }
+    this.client = new S3Client({
+      ...clientOptions,
+      endpoint: settings.endpoint.length > 0 ? settings.endpoint : undefined,
     })
+    if (settings.publicEndpoint === settings.endpoint) {
+      this.presignClient = this.client
+    } else {
+      this.presignClient = new S3Client({
+        ...clientOptions,
+        endpoint: settings.publicEndpoint,
+      })
+    }
   }
 
   async configureDevCors(): Promise<void> {
@@ -181,7 +204,7 @@ export abstract class S3CompatibleStorageProvider implements StorageProvider {
       ContentType: constraints.contentType,
       ContentLength: constraints.contentLength,
     })
-    const url = await getSignedUrl(this.client, command, { expiresIn: PRESIGN_SECONDS })
+    const url = await getSignedUrl(this.presignClient, command, { expiresIn: PRESIGN_SECONDS })
     return {
       url,
       method: "PUT",
@@ -193,7 +216,7 @@ export abstract class S3CompatibleStorageProvider implements StorageProvider {
   async createPresignedDownloadUrl(location: ObjectLocation): Promise<PresignedRequest> {
     this.assertKey(location.key)
     const command = new GetObjectCommand({ Bucket: this.bucket, Key: location.key })
-    const url = await getSignedUrl(this.client, command, { expiresIn: PRESIGN_SECONDS })
+    const url = await getSignedUrl(this.presignClient, command, { expiresIn: PRESIGN_SECONDS })
     return {
       url,
       method: "GET",
@@ -230,7 +253,7 @@ export abstract class S3CompatibleStorageProvider implements StorageProvider {
       UploadId: upload.uploadId,
       PartNumber: partNumber,
     })
-    const url = await getSignedUrl(this.client, command, { expiresIn: PRESIGN_SECONDS })
+    const url = await getSignedUrl(this.presignClient, command, { expiresIn: PRESIGN_SECONDS })
     return {
       url,
       method: "PUT",

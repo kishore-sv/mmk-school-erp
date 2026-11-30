@@ -2,7 +2,6 @@ import { Text, View } from "react-native"
 import { router } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-import { ChildSwitcher } from "../../../components/parent/child-switcher"
 import { ScreenHeader } from "../../../components/navigation/screen-header"
 import { PrimaryButton } from "../../../components/ui/primary-button"
 import { ScreenState } from "../../../components/states/screen-state"
@@ -12,7 +11,6 @@ export default function ParentFeesScreen() {
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader title="Fees" />
-      <ChildSwitcher />
       <View className="flex-1 px-4" style={{ paddingBottom: insets.bottom + 16 }}>
         <ScreenState
           illustration={require("../../../assets/illustrations/no-content.png")}
