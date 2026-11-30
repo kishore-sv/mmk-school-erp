@@ -13,6 +13,8 @@
     "dev:admission": "bun --cwd admission-portal dev",
     "dev:server": "bun --cwd server dev",
     "dev:worker": "bun --cwd worker dev",
-    "dev:mobile": "bun --cwd mobile start"
+    "dev:mobile": "bun --cwd mobile start",
+    "notifications:staging-checklist": "bun scripts/notifications/staging-acceptance-checklist.ts",
+    "notifications:staging-readiness": "bun scripts/notifications/staging-readiness.ts"
   }
 }

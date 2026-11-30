@@ -13,7 +13,6 @@ import {
   createNotificationsTransactional,
   type CreateNotificationInput,
 } from "./notifications/notification-create.service"
-import type { PushSurfacePolicy } from "./notifications/push-privacy"
 import { toNotificationDto } from "./notifications/notification-dto"
 import type { NotificationTypeKey } from "./notifications/notification-registry"
 import { recordInlineInAppDelivery, recordInlinePushEnqueue } from "./notifications/notification-delivery-record"
@@ -214,7 +213,7 @@ export async function persistAndDeliverNotification(input: {
   title: string
   body: string
   metadata?: Record<string, unknown>
-  pushSurfacePolicy?: PushSurfacePolicy
+  detailedPushSourceModule?: string
   enqueuePush?: boolean
   type?: NotificationTypeKey
   variables?: Record<string, string>
@@ -232,7 +231,7 @@ export async function persistAndDeliverNotification(input: {
     schoolId: input.schoolId,
     tenantId: input.tenantId,
     metadata: input.metadata,
-    pushSurfacePolicy: input.pushSurfacePolicy,
+    detailedPushSourceModule: input.detailedPushSourceModule,
     idempotencyKey: input.idempotencyKey,
     sourceModule: "realtime",
   })

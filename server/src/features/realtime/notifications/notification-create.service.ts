@@ -15,7 +15,7 @@ import {
   renderNotificationContent,
   type NotificationTypeKey,
 } from "./notification-registry"
-import type { PushSurfacePolicy } from "./push-privacy"
+import { resolveAuthoritativePushSurfacePolicy } from "./push-surface-allowlist"
 
 export type TrustedRecipientInput = {
   kind: RecipientKind
@@ -34,8 +34,11 @@ export type CreateNotificationInput = {
   sourceEntityId?: string
   idempotencyKey?: string
   expiresAt?: Date
-  /** Server-only; never accept from HTTP body or untrusted metadata. */
-  pushSurfacePolicy?: PushSurfacePolicy
+  /**
+   * Server-only scope key; must match `DETAILED_PUSH_SOURCE_MODULES` in `push-surface-allowlist.ts`.
+   * Ignored when not allowlisted.
+   */
+  detailedPushSourceModule?: string
 }
 
 export type CreatedRecipientRecord = {
@@ -80,8 +83,11 @@ export async function createNotificationsTransactional(
   delete clientMetadata.pushSurfacePolicy
   delete clientMetadata.lockScreenSafe
 
-  const pushSurfacePolicy: PushSurfacePolicy =
-    input.pushSurfacePolicy === "approved_non_sensitive" ? "approved_non_sensitive" : "generic"
+  const pushSurfacePolicy = resolveAuthoritativePushSurfacePolicy({
+    notificationType: input.type,
+    sourceModule: input.sourceModule,
+    detailedPushSourceModule: input.detailedPushSourceModule,
+  })
 
   const mergedMetadata: Record<string, unknown> = {
     ...clientMetadata,

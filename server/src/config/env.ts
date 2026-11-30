@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { applyFcmCredentialAliases } from "./fcm-env"
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -73,7 +75,7 @@ export type Env = z.infer<typeof envSchema>
 export type StorageProviderName = Env["STORAGE_PROVIDER"]
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = envSchema.safeParse(source)
+  const parsed = envSchema.safeParse(applyFcmCredentialAliases(source))
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)

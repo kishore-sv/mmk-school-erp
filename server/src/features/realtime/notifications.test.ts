@@ -21,6 +21,7 @@ import { resolveNotificationActionKey } from "./notifications/notification-route
 import * as notificationService from "./notifications.service"
 import { createNotificationsTransactional } from "./notifications/notification-create.service"
 import { toNotificationDto } from "./notifications/notification-dto"
+import { DETAILED_PUSH_SOURCE_MODULES } from "./notifications/push-surface-allowlist"
 import { pushContentForNotificationType, resolvePushSurfacePolicyFromMetadata } from "./notifications/push-privacy"
 import { enqueuePushForNotification } from "./push-dispatch"
 import { and, count, eq, sql } from "drizzle-orm"
@@ -361,13 +362,31 @@ test("custom create strips untrusted pushSurfacePolicy metadata", async () => {
   expect(row?.metadata).toMatchObject({ pushSurfacePolicy: "generic", source: "client" })
 })
 
-test("approved non-sensitive custom notification is server-only", async () => {
+test("unauthorized detailedPushSourceModule stays generic", async () => {
+  const recipientId = randomUUID()
+  const created = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Private", body: "Sensitive" },
+    recipients: [{ kind: "school_admin", recipientId }],
+    metadata: { pushSurfacePolicy: "approved_non_sensitive" },
+    detailedPushSourceModule: "evil:module",
+  })
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(notifications)
+    .where(eq(notifications.id, created.notificationId))
+  expect(row?.metadata).toMatchObject({ pushSurfacePolicy: "generic" })
+})
+
+test("allowlisted detailedPushSourceModule enables approved custom push", async () => {
+  const allowed = [...DETAILED_PUSH_SOURCE_MODULES][0]!
   const recipientId = randomUUID()
   const created = await createNotificationsTransactional({
     type: "CUSTOM",
     variables: { title: "Maintenance", body: "Scheduled downtime tonight." },
     recipients: [{ kind: "school_admin", recipientId }],
-    pushSurfacePolicy: "approved_non_sensitive",
+    detailedPushSourceModule: allowed,
   })
   const db = getDb()
   const [row] = await db

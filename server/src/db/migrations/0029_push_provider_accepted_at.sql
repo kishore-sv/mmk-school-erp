@@ -1,0 +1,2 @@
+ALTER TABLE "push_delivery_jobs" ADD COLUMN IF NOT EXISTS "provider_accepted_at" timestamptz;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "push_delivery_jobs_provider_accepted_pending_idx" ON "push_delivery_jobs" USING btree ("id") WHERE "provider_accepted_at" IS NOT NULL AND "status" IN ('queued', 'processing');

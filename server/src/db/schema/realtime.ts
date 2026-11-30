@@ -320,6 +320,7 @@ export const pushDeliveryJobs = pgTable(
     maxAttempts: integer("max_attempts").notNull().default(5),
     lastError: text("last_error"),
     providerMessageId: text("provider_message_id"),
+    providerAcceptedAt: timestamp("provider_accepted_at", { withTimezone: true }),
     correlationId: text("correlation_id"),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -20,7 +20,7 @@ Run before API or worker rollouts:
 bun --cwd server db:migrate
 ```
 
-Required through migration **0028** (`push_delivery_jobs.priority`, `provider_message_id`, status/priority index).
+Required through migration **0029** (`provider_accepted_at` for durable FCM acceptance; includes **0028** priority/provider fields).
 
 ## Environment variables
 

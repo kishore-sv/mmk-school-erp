@@ -119,7 +119,8 @@ bun --cwd worker test src/queue/push-queue-reconcile.integration.test.ts
 bun --cwd worker test src/queue/push-job-lifecycle.test.ts
 ```
 
-Staging checklist: `docs/notifications/phase-b1-staging.md`. Sign-off report: `docs/notifications/phase-b1-final-report.md`.
+Staging checklist: `docs/notifications/phase-b1-staging.md`. Runbook: `docs/notifications/phase-b2-staging-runbook.md`.  
+Commands: `bun run notifications:staging-checklist`, `bun run notifications:staging-readiness`.
 
 Requires Redis at `REDIS_URL` (default `redis://127.0.0.1:6379`). Set `SKIP_REDIS_INTEGRATION=true` to skip (not recommended for sign-off).
 

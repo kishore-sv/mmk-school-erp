@@ -49,7 +49,7 @@ Executed locally on 2026-11-30 with `schoolerp_test` + Redis:
 
 ## 8–9. Staging configuration and acceptance
 
-Documented in `phase-b1-staging.md`. **Acceptance results: not recorded (requires staging environment).**
+Documented in `phase-b1-staging.md`. **Execution record:** `phase-b1-staging-acceptance-results.md` (2026-11-30 attempt — **0/13 staging scenarios passed**; staging stack not available).
 
 ## 10. Remaining production risks
 

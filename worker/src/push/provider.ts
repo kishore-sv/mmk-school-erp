@@ -1,3 +1,4 @@
+import { resolveFcmCredentials } from "../config/fcm-env"
 import { getFcmMessaging } from "./fcm-admin"
 
 export type PushJobPayload = {
@@ -30,12 +31,12 @@ export type PushProvider = {
 
 export function createPushProvider(name: "console" | "fcm"): PushProvider {
   if (name === "fcm") {
-    const config = {
-      projectId: process.env.FCM_PROJECT_ID ?? "",
-      clientEmail: process.env.FCM_CLIENT_EMAIL ?? "",
-      privateKey: process.env.FCM_PRIVATE_KEY ?? "",
-    }
-    const fcm = getFcmMessaging(config)
+    const credentials = resolveFcmCredentials(process.env)
+    const fcm = getFcmMessaging({
+      projectId: credentials.projectId,
+      clientEmail: credentials.clientEmail,
+      privateKey: credentials.privateKey,
+    })
     return {
       async send(job) {
         if (!fcm.configured) {

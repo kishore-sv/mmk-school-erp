@@ -10,31 +10,87 @@ const PROVIDER_ACCEPTED_TTL_SECONDS = 86400
 export type PushJobPersistResult =
   | { status: "sent"; alreadyComplete: boolean }
   | { status: "failed"; reason: string }
-  | { status: "provider_accepted_db_failed"; providerMessageId: string }
 
-export async function recordProviderAcceptedBeforeDb(
+export type PendingProviderAcceptance = {
+  providerMessageId: string
+  source: "postgres" | "redis"
+}
+
+async function cacheProviderAcceptanceInRedis(
   redis: RedisClient,
-  jobId: string,
+  redisJobId: string,
   providerMessageId: string,
 ): Promise<void> {
   await redis.send("SET", [
-    PROVIDER_ACCEPTED_PREFIX + jobId,
+    PROVIDER_ACCEPTED_PREFIX + redisJobId,
     providerMessageId,
     "EX",
     String(PROVIDER_ACCEPTED_TTL_SECONDS),
   ])
 }
 
-export async function readPendingProviderAcceptance(
-  redis: RedisClient,
-  jobId: string,
-): Promise<string | null> {
-  const value = await redis.get(PROVIDER_ACCEPTED_PREFIX + jobId)
-  return value ?? null
+export async function clearProviderAcceptanceCache(redis: RedisClient, redisJobId: string): Promise<void> {
+  await redis.del(PROVIDER_ACCEPTED_PREFIX + redisJobId)
 }
 
-export async function clearProviderAcceptanceRecord(redis: RedisClient, jobId: string): Promise<void> {
-  await redis.del(PROVIDER_ACCEPTED_PREFIX + jobId)
+/**
+ * Durable provider acceptance in PostgreSQL (source of truth). Redis is a cache only.
+ */
+export async function recordProviderAcceptanceDurable(
+  sql: SQL,
+  redis: RedisClient,
+  redisJobId: string,
+  pushJobId: string,
+  providerMessageId: string,
+): Promise<boolean> {
+  const rows = await sql`
+    update push_delivery_jobs
+    set
+      provider_message_id = coalesce(provider_message_id, ${providerMessageId}),
+      provider_accepted_at = coalesce(provider_accepted_at, now()),
+      updated_at = now()
+    where id = ${pushJobId}::uuid
+      and status in ('queued', 'processing')
+    returning id
+  `
+  if (rows.length > 0) {
+    await cacheProviderAcceptanceInRedis(redis, redisJobId, providerMessageId)
+    return true
+  }
+
+  const existing = await sql`
+    select status, provider_message_id from push_delivery_jobs where id = ${pushJobId}::uuid
+  `
+  if (existing[0]?.status === "sent") {
+    return false
+  }
+  return false
+}
+
+export async function readPendingProviderAcceptance(
+  sql: SQL,
+  redis: RedisClient,
+  redisJobId: string,
+  pushJobId: string,
+): Promise<PendingProviderAcceptance | null> {
+  const rows = await sql`
+    select status, provider_message_id, provider_accepted_at
+    from push_delivery_jobs
+    where id = ${pushJobId}::uuid
+  `
+  const row = rows[0]
+  if (!row || row.status === "sent" || row.status === "dead") {
+    return null
+  }
+  if (row.provider_accepted_at != null && row.provider_message_id) {
+    return { providerMessageId: String(row.provider_message_id), source: "postgres" }
+  }
+
+  const cached = await redis.get(PROVIDER_ACCEPTED_PREFIX + redisJobId)
+  if (cached) {
+    return { providerMessageId: cached, source: "redis" }
+  }
+  return null
 }
 
 /**
@@ -47,7 +103,9 @@ export async function persistPushJobSent(
 ): Promise<PushJobPersistResult> {
   const updated = await sql`
     update push_delivery_jobs
-    set status = 'sent', last_error = null, provider_message_id = ${providerMessageId}, updated_at = now()
+    set status = 'sent', last_error = null,
+        provider_message_id = coalesce(provider_message_id, ${providerMessageId}),
+        updated_at = now()
     where id = ${pushJobId}::uuid and status in ('queued', 'processing')
     returning id
   `
@@ -66,13 +124,13 @@ export async function persistPushJobSent(
 export async function finalizeProviderAcceptedJob(
   sql: SQL,
   redis: RedisClient,
-  jobId: string,
+  redisJobId: string,
   pushJobId: string,
   providerMessageId: string,
 ): Promise<PushJobPersistResult> {
   const result = await persistPushJobSent(sql, pushJobId, providerMessageId)
   if (result.status === "sent") {
-    await clearProviderAcceptanceRecord(redis, jobId)
+    await clearProviderAcceptanceCache(redis, redisJobId)
   }
   return result
 }
@@ -86,7 +144,7 @@ export type ProcessPushJobDeps = {
 export type ProcessPushJobResult = "done" | "rescheduled" | "dead" | "invalid_token"
 
 /**
- * Provider acceptance is not device display. FCM delivery is at-least-once.
+ * Provider acceptance is not device display. FCM delivery is at-least-once (not exactly-once).
  */
 export async function processClaimedPushJob(
   deps: ProcessPushJobDeps,
@@ -95,9 +153,15 @@ export async function processClaimedPushJob(
 ): Promise<ProcessPushJobResult> {
   const { sql, redis, provider } = deps
 
-  const pendingProviderId = await readPendingProviderAcceptance(redis, redisJobId)
-  if (pendingProviderId) {
-    const recovery = await finalizeProviderAcceptedJob(sql, redis, redisJobId, job.pushJobId, pendingProviderId)
+  const pending = await readPendingProviderAcceptance(sql, redis, redisJobId, job.pushJobId)
+  if (pending) {
+    const recovery = await finalizeProviderAcceptedJob(
+      sql,
+      redis,
+      redisJobId,
+      job.pushJobId,
+      pending.providerMessageId,
+    )
     if (recovery.status === "sent") {
       await completePushClaim(redis, redisJobId)
       return "done"
@@ -126,14 +190,16 @@ export async function processClaimedPushJob(
     throw new Error(result.error ?? "push failed")
   }
 
-  const persist = await persistPushJobSent(sql, job.pushJobId, result.providerMessageId ?? null)
+  const providerMessageId = result.providerMessageId ?? "unknown"
+  await recordProviderAcceptanceDurable(sql, redis, redisJobId, job.pushJobId, providerMessageId)
+
+  const persist = await persistPushJobSent(sql, job.pushJobId, providerMessageId)
   if (persist.status === "sent") {
-    await clearProviderAcceptanceRecord(redis, redisJobId)
+    await clearProviderAcceptanceCache(redis, redisJobId)
     await completePushClaim(redis, redisJobId)
     return "done"
   }
 
-  await recordProviderAcceptedBeforeDb(redis, redisJobId, result.providerMessageId ?? "unknown")
   throw new Error("Provider accepted push; database persist failed.")
 }
 
