@@ -2,6 +2,7 @@ import type { Server as HttpServer } from "node:http"
 import { Server } from "socket.io"
 
 import { env } from "../config"
+import { isAllowedBrowserOrigin } from "../tenant/origins"
 import { registerRealtimeSocketHandlers } from "../features/realtime/socket-handlers"
 import { setRealtimeServer } from "../features/realtime/realtime.emit"
 import { log } from "../utils/logger"
@@ -21,14 +22,17 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
   if (ioInstance) {
     return ioInstance
   }
-  const origins = env.CORS_ORIGINS.split(",")
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0)
-
   const io = new Server(httpServer, {
     path: env.SOCKET_IO_PATH,
     cors: {
-      origin: origins.length > 0 ? origins : true,
+      origin(origin, callback) {
+        if (!origin || isAllowedBrowserOrigin(origin, env)) {
+          callback(null, true)
+          return
+        }
+        log("warn", "socket.io cors rejected", { origin })
+        callback(null, false)
+      },
       credentials: true,
     },
     pingTimeout: env.SOCKET_PING_TIMEOUT_MS,
@@ -39,9 +43,11 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
   try {
     const adapter = await createSocketRedisAdapter()
     io.adapter(adapter)
+    log("info", "socket.io redis adapter attached")
   } catch (error) {
     log("error", "socket.io redis adapter unavailable", {
       error: error instanceof Error ? error.message : "unknown",
+      singleInstanceOnly: env.NODE_ENV !== "production",
     })
     if (env.NODE_ENV === "production") {
       throw error
@@ -89,6 +95,7 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
       app: principal.app,
       userId: principal.userId,
       schoolId: principal.schoolId,
+      roomsJoined: joinRooms.length,
     })
     socket.on("disconnect", (reason) => {
       log("info", "socket disconnected", { socketId: socket.id, reason })

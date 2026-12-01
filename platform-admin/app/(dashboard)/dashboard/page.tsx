@@ -26,7 +26,7 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Dashboard"
-        description="Platform totals from the school registry. Counts that are not collected yet stay unavailable."
+        description="Platform totals from the school registry and active student and teacher records."
         crumbs={[{ label: "Dashboard" }]}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -12,8 +12,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../../services/realtime/notifications-api"
-import { getMobileRealtimeSocket } from "../../services/realtime/socket-client"
-import { RealtimeEvents } from "../../services/realtime/protocol"
+import { subscribeNotificationRealtime } from "../../services/realtime/notification-realtime"
 import type { NotificationDto } from "../../services/realtime/protocol"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
@@ -75,15 +74,9 @@ export function PortalNotificationsScreen({
   }, [load, ready])
 
   useEffect(() => {
-    const socket = getMobileRealtimeSocket()
-    if (!socket) return
-    const onChange = () => void load({ silent: true })
-    socket.on(RealtimeEvents.notificationNew, onChange)
-    socket.on(RealtimeEvents.notificationUnreadCount, onChange)
-    return () => {
-      socket.off(RealtimeEvents.notificationNew, onChange)
-      socket.off(RealtimeEvents.notificationUnreadCount, onChange)
-    }
+    return subscribeNotificationRealtime(() => {
+      void load({ silent: true })
+    })
   }, [load])
 
   const onRefresh = useCallback(() => {

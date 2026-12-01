@@ -11,6 +11,7 @@ export const RealtimeEvents = {
   chatReadUpdate: "chat:read:update",
   notificationNew: "notification:new",
   notificationUnreadCount: "notification:unread-count",
+  notificationDelivered: "notification:delivered",
   notificationRead: "notification:read",
   notificationUpdated: "notification:updated",
   announcementNew: "announcement:new",

@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 
 import { BreadcrumbProvider, HeaderCrumbs } from "@/components/page-crumbs"
 import { NotificationBell } from "@/components/realtime/notification-bell"
+import { PlatformRealtimeProvider } from "@/components/realtime/realtime-provider"
 import { NavSearchProvider } from "@/components/sidebar-search"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -20,6 +21,7 @@ export function DashboardShell({
   children: ReactNode
 }) {
   return (
+    <PlatformRealtimeProvider>
     <SidebarProvider>
       <NavSearchProvider>
         {sidebar}
@@ -43,5 +45,6 @@ export function DashboardShell({
         </SidebarInset>
       </NavSearchProvider>
     </SidebarProvider>
+    </PlatformRealtimeProvider>
   )
 }

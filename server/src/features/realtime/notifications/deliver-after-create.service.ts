@@ -7,6 +7,7 @@ import { recordInlineInAppDelivery, recordInlinePushEnqueue } from "./notificati
 import { shouldRunInlineInAppDelivery, shouldRunInlinePushEnqueue } from "./inline-delivery"
 import { toNotificationDto } from "./notification-dto"
 import { claimOutboxForRecipient } from "./outbox-claim"
+import { wakeNotificationOutboxRunner } from "./outbox-runner"
 import { inAppOutboxEventType, processInAppOutboxRow } from "./process-in-app-outbox"
 import { processPushEnqueueOutboxRow, pushOutboxEventType } from "./process-push-outbox"
 import { enqueuePushForNotification } from "../push-dispatch"
@@ -76,15 +77,32 @@ async function deliverInlinePush(record: CreatedRecipientRecord): Promise<void> 
   await recordInlinePushEnqueue(record.recipientRowId)
 }
 
+async function claimInAppOutboxWithRetry(recipientRowId: string, attempts = 4): Promise<Awaited<ReturnType<typeof claimOutboxForRecipient>>> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const row = await claimOutboxForRecipient(recipientRowId, inAppOutboxEventType)
+    if (row) {
+      return row
+    }
+    if (attempt < attempts - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)))
+    }
+  }
+  return null
+}
+
 async function deliverOneRecord(record: CreatedRecipientRecord, skipAckWait: boolean): Promise<void> {
   if (env.NOTIFICATION_OUTBOX_ENABLED) {
-    const inAppRow = await claimOutboxForRecipient(record.recipientRowId, inAppOutboxEventType)
+    const inAppRow = await claimInAppOutboxWithRetry(record.recipientRowId)
     if (inAppRow) {
       await processInAppOutboxRow(inAppRow, { skipAckWait })
+    } else {
+      wakeNotificationOutboxRunner()
     }
     const pushRow = await claimOutboxForRecipient(record.recipientRowId, pushOutboxEventType)
     if (pushRow) {
       await processPushEnqueueOutboxRow(pushRow)
+    } else {
+      wakeNotificationOutboxRunner()
     }
     return
   }

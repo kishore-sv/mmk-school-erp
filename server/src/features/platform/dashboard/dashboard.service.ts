@@ -9,6 +9,7 @@ import {
 } from "../../../db/schema"
 import { createStorageProvider } from "../../../storage"
 import { env } from "../../../config"
+import { getPlatformPeopleTotals } from "../people-counts"
 
 export async function getDashboard() {
   const db = getDb()
@@ -55,6 +56,8 @@ export async function getDashboard() {
     pingQueue(),
   ])
 
+  const people = await getPlatformPeopleTotals(db)
+
   return {
     schools: {
       total: counts?.total ?? 0,
@@ -62,11 +65,7 @@ export async function getDashboard() {
       suspended: counts?.suspended ?? 0,
       pendingProvisioning: counts?.pendingProvisioning ?? 0,
     },
-    people: {
-      students: null,
-      teachers: null,
-      available: false,
-    },
+    people,
     subscriptions: {
       active: subscriptions?.active ?? 0,
     },

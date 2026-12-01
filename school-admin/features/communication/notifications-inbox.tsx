@@ -31,8 +31,13 @@ export function NotificationsInbox() {
   useEffect(() => {
     void load()
     const onChange = () => void load()
+    const onReconcile = () => void load()
     window.addEventListener("mmk:notifications-changed", onChange)
-    return () => window.removeEventListener("mmk:notifications-changed", onChange)
+    window.addEventListener("mmk:notifications-reconcile", onReconcile)
+    return () => {
+      window.removeEventListener("mmk:notifications-changed", onChange)
+      window.removeEventListener("mmk:notifications-reconcile", onReconcile)
+    }
   }, [load])
 
   if (loading) {

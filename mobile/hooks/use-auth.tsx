@@ -16,6 +16,7 @@ import { accessTokenNeedsRefresh } from "../services/auth/token-utils"
 import { refreshMobileSession } from "../services/api/client"
 import { isAuthError, isTransientError, type ApiFailure } from "../services/api/api-error"
 import { getStableDeviceId } from "../services/realtime/device-id"
+import { notifyNotificationRealtimeListeners } from "../services/realtime/notification-realtime"
 import { connectMobileRealtime, disconnectMobileRealtime, updateMobileRealtimeAuth } from "../services/realtime/socket-client"
 import { deactivatePushTokenOnServer, getNativeDevicePushToken } from "../services/notifications/push-token"
 import { notificationService } from "../services/notifications/notification-service"
@@ -200,9 +201,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })()
     return () => {
       cancelled = true
-      disconnectMobileRealtime()
     }
-  }, [session?.accessToken, user?.schoolCode])
+  }, [user?.schoolCode, user?.accountId])
+
+  const lastRealtimeTokenRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!user || !session || !deviceIdRef.current) {
+      return
+    }
+    const previous = lastRealtimeTokenRef.current
+    lastRealtimeTokenRef.current = session.accessToken
+    if (previous && previous !== session.accessToken) {
+      updateMobileRealtimeAuth(session.accessToken, user.schoolCode, deviceIdRef.current)
+    }
+  }, [session?.accessToken, user?.schoolCode, user])
 
   useEffect(() => {
     if (status !== "authenticated" || !user) {
@@ -227,6 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (accessTokenNeedsRefresh(active.accessToken)) {
         void refreshMobileSession()
       }
+      notifyNotificationRealtimeListeners("app-foreground")
     })
     return () => subscription.remove()
   }, [])

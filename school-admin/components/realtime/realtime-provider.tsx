@@ -2,9 +2,10 @@
 
 import { useEffect, type ReactNode } from "react"
 
-import { connectRealtime, disconnectRealtime } from "@/lib/realtime/socket-client"
-import { RealtimeEvents } from "@/lib/realtime/protocol"
 import { useAuthorization } from "@/components/authorization-provider"
+import { connectRealtime, disconnectRealtime } from "@/lib/realtime/socket-client"
+import { bindNotificationSocketListeners, unbindNotificationSocketListeners } from "@/lib/realtime/notification-socket"
+import { RealtimeEvents } from "@/lib/realtime/protocol"
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { ready, user } = useAuthorization()
@@ -15,20 +16,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       return
     }
     const socket = connectRealtime("school_admin")
-    const onNew = () => {
-      window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
-    }
+    bindNotificationSocketListeners(socket)
+
     const onAnnouncements = () => {
       window.dispatchEvent(new CustomEvent("mmk:announcements-changed"))
     }
-    socket.on(RealtimeEvents.notificationNew, onNew)
-    socket.on(RealtimeEvents.notificationUnreadCount, onNew)
     socket.on(RealtimeEvents.announcementNew, onAnnouncements)
     socket.on(RealtimeEvents.announcementUpdated, onAnnouncements)
     socket.on(RealtimeEvents.announcementArchived, onAnnouncements)
+
     return () => {
-      socket.off(RealtimeEvents.notificationNew, onNew)
-      socket.off(RealtimeEvents.notificationUnreadCount, onNew)
+      unbindNotificationSocketListeners(socket)
       socket.off(RealtimeEvents.announcementNew, onAnnouncements)
       socket.off(RealtimeEvents.announcementUpdated, onAnnouncements)
       socket.off(RealtimeEvents.announcementArchived, onAnnouncements)

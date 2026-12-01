@@ -51,6 +51,38 @@ function pseudoRequest(request: IncomingMessage) {
   }
 }
 
+/**
+ * Socket.IO is often proxied from Next.js to the API with `Host: 127.0.0.1:4000`.
+ * REST calls get `x-mmk-school-host` from middleware; handshake requests do not — use `Origin` instead.
+ */
+export function tenantHostFromSocketHandshake(request: IncomingMessage): string {
+  const forwarded = headerFromHandshake(request, "x-mmk-school-host")
+  if (forwarded?.trim()) {
+    return forwarded.trim()
+  }
+  const origin = headerFromHandshake(request, "origin")
+  if (origin) {
+    try {
+      return new URL(origin).host
+    } catch {
+      // ignore malformed Origin
+    }
+  }
+  return headerFromHandshake(request, "host") ?? ""
+}
+
+function pseudoTenantSocketRequest(request: IncomingMessage) {
+  const tenantHost = tenantHostFromSocketHandshake(request)
+  return {
+    header(name: string) {
+      if (name.toLowerCase() === "x-mmk-school-host") {
+        return tenantHost
+      }
+      return headerFromHandshake(request, name)
+    },
+  }
+}
+
 function appToTenantApp(app: RealtimeClientApp): TenantApp | null {
   if (app === "school_admin") {
     return "school-admin"
@@ -117,7 +149,7 @@ export async function authenticateSocket(
       }
       school = await resolveSchoolByCode(code)
     } else {
-      const req = pseudoRequest(request)
+      const req = pseudoTenantSocketRequest(request)
       const host = hostFromRequest(req)
       school = await resolveSchoolFromHost(host, tenantApp)
     }
@@ -214,7 +246,7 @@ export function hostLooksValid(request: IncomingMessage, app: RealtimeClientApp)
   if (app === "platform_admin") {
     return true
   }
-  const req = pseudoRequest(request)
+  const req = pseudoTenantSocketRequest(request)
   const host = hostFromRequest(req)
   const tenantApp = appToTenantApp(app)
   if (!tenantApp) {

@@ -438,11 +438,13 @@ test("school provisioning, listing, update, and lifecycle", async () => {
   expect(dashboard.status).toBe(200)
   const dashboardBody = (await dashboard.json()) as {
     schools: { total: number }
-    people: { available: boolean }
+    people: { available: boolean; students: number; teachers: number }
     payments: { available: boolean }
   }
   expect(dashboardBody.schools.total).toBe(1)
-  expect(dashboardBody.people.available).toBe(false)
+  expect(dashboardBody.people.available).toBe(true)
+  expect(dashboardBody.people.students).toBe(0)
+  expect(dashboardBody.people.teachers).toBe(0)
   expect(dashboardBody.payments.available).toBe(false)
 })
 

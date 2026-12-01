@@ -54,11 +54,6 @@ export function AnnouncementInboxPanel({
       setItems(inbox.items)
       setNextCursor(inbox.nextCursor)
       setUnread(count.count)
-      if (count.count === 0 && inbox.items.length > 0) {
-        void markAllInboxRead().then(() => {
-          window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
-        })
-      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load inbox.")
     } finally {
@@ -148,81 +143,86 @@ export function AnnouncementInboxPanel({
   }
 
   const listPane = (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <Button type="button" size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((v) => !v)}>
-          Unread
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={unread === 0}
-          onClick={() =>
-            void markAllInboxRead().then(() => {
-              window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
-              void load()
-            })
-          }
-        >
-          Mark all read
-        </Button>
-      </div>
-      <p className="text-muted-foreground text-xs">{unread} unread</p>
-      {loading ? <Skeleton className="h-40 w-full" /> : null}
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {!loading && !error && filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed">
-          <ListEmptyState
-            size="md"
-            title={items.length === 0 ? "No announcements yet" : "No announcements match your filters"}
-            description={
-              items.length === 0
-                ? "When your school or platform publishes an announcement, it will appear here."
-                : "Try adjusting search or the unread filter."
+    <div className="flex min-h-0 flex-col gap-3 overflow-hidden">
+      <div className="shrink-0 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Button type="button" size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((v) => !v)}>
+            Unread
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={unread === 0}
+            onClick={() =>
+              void markAllInboxRead().then(() => {
+                window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
+                void load()
+              })
             }
-            illustrationSrc="/illustrations/announcements_inbox_empty.svg"
-          />
+          >
+            Mark all read
+          </Button>
         </div>
-      ) : null}
-      {!loading && filtered.length > 0 ? (
-      <ul className="divide-y overflow-y-auto rounded-lg border">
-        {filtered.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              className={`w-full px-3 py-3 text-left hover:bg-muted ${selectedId === item.id ? "bg-muted" : ""}`}
-              onClick={() => void openItem(item.id)}
-            >
-              <div className="flex items-center gap-2">
-                {!item.readAt ? <span className="size-2 rounded-full bg-primary" /> : <span className="size-2" />}
-                <span className={`text-sm font-medium ${item.readAt ? "text-muted-foreground" : ""}`}>{item.title}</span>
-                {(item.attachmentCount ?? 0) > 0 ? <IconPaperclip className="size-4 text-muted-foreground" /> : null}
-              </div>
-              <div className="text-muted-foreground mt-1 text-xs">
-                {item.fromName ?? listFromName(item.scope)} · {formatDisplayDateTime(item.publishedAt)}
-              </div>
-              <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.body}</p>
-            </button>
-          </li>
-        ))}
-      </ul>
-      ) : null}
-      {nextCursor ? (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() =>
-            void listAnnouncementInbox(nextCursor).then((page) => {
-              setItems((prev) => [...prev, ...page.items])
-              setNextCursor(page.nextCursor)
-            })
-          }
-        >
-          Load more
-        </Button>
-      ) : null}
+        <p className="text-muted-foreground text-xs">{unread} unread</p>
+      </div>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
+        {loading ? <Skeleton className="h-40 w-full shrink-0" /> : null}
+        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {!loading && !error && filtered.length === 0 ? (
+          <div className="rounded-lg border border-dashed">
+            <ListEmptyState
+              size="md"
+              title={items.length === 0 ? "No announcements yet" : "No announcements match your filters"}
+              description={
+                items.length === 0
+                  ? "When your school or platform publishes an announcement, it will appear here."
+                  : "Try adjusting search or the unread filter."
+              }
+              illustrationSrc="/illustrations/announcements_inbox_empty.svg"
+            />
+          </div>
+        ) : null}
+        {!loading && filtered.length > 0 ? (
+          <ul className="divide-y rounded-lg border">
+            {filtered.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`w-full px-3 py-3 text-left hover:bg-muted ${selectedId === item.id ? "bg-muted" : ""}`}
+                  onClick={() => void openItem(item.id)}
+                >
+                  <div className="flex items-center gap-2">
+                    {!item.readAt ? <span className="size-2 rounded-full bg-primary" /> : <span className="size-2" />}
+                    <span className={`text-sm font-medium ${item.readAt ? "text-muted-foreground" : ""}`}>{item.title}</span>
+                    {(item.attachmentCount ?? 0) > 0 ? <IconPaperclip className="size-4 text-muted-foreground" /> : null}
+                  </div>
+                  <div className="text-muted-foreground mt-1 text-xs">
+                    {item.fromName ?? listFromName(item.scope)} · {formatDisplayDateTime(item.publishedAt)}
+                  </div>
+                  <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.body}</p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {nextCursor ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() =>
+              void listAnnouncementInbox(nextCursor).then((page) => {
+                setItems((prev) => [...prev, ...page.items])
+                setNextCursor(page.nextCursor)
+              })
+            }
+          >
+            Load more
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 
@@ -239,9 +239,11 @@ export function AnnouncementInboxPanel({
   )
 
   return (
-  <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
-    <div className={mobileDetail ? "hidden lg:block" : "block"}>{listPane}</div>
-    <div className={`rounded-lg border p-4 ${mobileDetail ? "block" : "hidden lg:block"}`}>
+  <div className="grid min-h-[min(24rem,55vh)] gap-4 overflow-hidden lg:h-[calc(100dvh-13rem)] lg:min-h-[20rem] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+    <div className={`min-h-0 overflow-hidden ${mobileDetail ? "hidden lg:block" : "block"}`}>{listPane}</div>
+    <div
+      className={`min-h-0 overflow-y-auto overscroll-contain rounded-lg border p-4 ${mobileDetail ? "block" : "hidden lg:block"}`}
+    >
       {mobileDetail ? (
         <Button type="button" variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => setMobileDetail(false)}>
           <IconArrowLeft />

@@ -6,6 +6,35 @@ import { pushOutboxEventType, processPushEnqueueOutboxRow } from "./process-push
 
 let started = false
 let stopping = false
+let wakeWaiters: Array<() => void> = []
+
+export function wakeNotificationOutboxRunner(): void {
+  if (!env.NOTIFICATION_OUTBOX_ENABLED) {
+    return
+  }
+  const pending = wakeWaiters
+  wakeWaiters = []
+  for (const wake of pending) {
+    wake()
+  }
+}
+
+function waitForOutboxWake(pollMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      const index = wakeWaiters.indexOf(wake)
+      if (index >= 0) {
+        wakeWaiters.splice(index, 1)
+      }
+      resolve()
+    }, pollMs)
+    const wake = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    wakeWaiters.push(wake)
+  })
+}
 
 async function processEventType(eventType: string, handler: (row: Awaited<ReturnType<typeof claimNextOutboxRow>> & object) => Promise<void>) {
   await recoverStaleOutboxClaims(eventType)
@@ -43,7 +72,7 @@ export function startNotificationOutboxRunner(): void {
       const workedInApp = await processEventType(inAppOutboxEventType, processInAppOutboxRow)
       const workedPush = await processEventType(pushOutboxEventType, processPushEnqueueOutboxRow)
       if (!workedInApp && !workedPush) {
-        await new Promise((resolve) => setTimeout(resolve, pollMs))
+        await waitForOutboxWake(pollMs)
       }
     }
   })

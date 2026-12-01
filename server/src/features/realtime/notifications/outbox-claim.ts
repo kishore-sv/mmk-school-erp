@@ -31,19 +31,21 @@ export async function claimOutboxForRecipient(
   const db = getDb()
   const maxAttempts = env.NOTIFICATION_OUTBOX_MAX_ATTEMPTS
   return db.transaction(async (tx) => {
-    const [current] = await tx
-      .select()
-      .from(notificationOutbox)
-      .where(
-        and(
-          eq(notificationOutbox.notificationRecipientId, notificationRecipientId),
-          eq(notificationOutbox.eventType, eventType),
-          inArray(notificationOutbox.status, ["pending", "failed"]),
-          sql`${notificationOutbox.attemptCount} < ${maxAttempts}`,
-          sql`(${notificationOutbox.nextRetryAt} IS NULL OR ${notificationOutbox.nextRetryAt} <= now())`,
-        ),
-      )
-      .limit(1)
+    const locked = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM notification_outbox
+      WHERE notification_recipient_id = ${notificationRecipientId}
+        AND event_type = ${eventType}
+        AND status IN ('pending', 'failed')
+        AND attempt_count < ${maxAttempts}
+        AND (next_retry_at IS NULL OR next_retry_at <= now())
+      FOR UPDATE SKIP LOCKED
+      LIMIT 1
+    `)
+    const lockedId = locked[0]?.id
+    if (!lockedId) {
+      return null
+    }
+    const [current] = await tx.select().from(notificationOutbox).where(eq(notificationOutbox.id, lockedId)).limit(1)
     if (!current) {
       return null
     }

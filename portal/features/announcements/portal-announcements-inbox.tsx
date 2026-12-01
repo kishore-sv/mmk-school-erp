@@ -19,8 +19,6 @@ import {
 import type { AnnouncementInboxDto } from "@/lib/announcements/types"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { notifyApiFailure, notifyError } from "@/lib/notify"
-import { RealtimeEvents } from "@/lib/realtime/protocol"
-import { getRealtimeSocket } from "@/lib/realtime/socket-client"
 
 export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnnouncementId?: string | null }) {
   const [items, setItems] = useState<AnnouncementInboxDto[]>([])
@@ -53,23 +51,24 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
     }
   }, [])
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  const load = useCallback(async (options?: { background?: boolean }) => {
+    if (!options?.background) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const [inbox, count] = await Promise.all([listAnnouncementInbox(), inboxUnreadCount()])
       setItems(inbox.items)
       setNextCursor(inbox.nextCursor)
       setUnread(count.count)
-      if (count.count === 0 && inbox.items.length > 0) {
-        void markAllInboxRead().then(() => {
-          window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
-        })
-      }
+      setError(null)
       return inbox.items
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load announcements.")
-      return []
+      if (!options?.background) {
+        setError(e instanceof Error ? e.message : "Could not load announcements.")
+        return []
+      }
+      return undefined
     } finally {
       setLoading(false)
     }
@@ -77,7 +76,7 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
 
   useEffect(() => {
     void load().then((list) => {
-      if (!initialAnnouncementId) {
+      if (!list?.length || !initialAnnouncementId) {
         return
       }
       const match = list.find((item) => item.announcementId === initialAnnouncementId)
@@ -85,17 +84,13 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
         void openItem(match.id)
       }
     })
-    const socket = getRealtimeSocket()
-    const refresh = () => void load()
-    socket?.on(RealtimeEvents.announcementNew, refresh)
-    socket?.on(RealtimeEvents.announcementUpdated, refresh)
-    socket?.on(RealtimeEvents.announcementArchived, refresh)
-    window.addEventListener("mmk:announcements-changed", refresh)
+    const onAnnouncementsChanged = () => void load({ background: true })
+    const onAnnouncementsReconcile = () => void load({ background: true })
+    window.addEventListener("mmk:announcements-changed", onAnnouncementsChanged)
+    window.addEventListener("mmk:announcements-reconcile", onAnnouncementsReconcile)
     return () => {
-      socket?.off(RealtimeEvents.announcementNew, refresh)
-      socket?.off(RealtimeEvents.announcementUpdated, refresh)
-      socket?.off(RealtimeEvents.announcementArchived, refresh)
-      window.removeEventListener("mmk:announcements-changed", refresh)
+      window.removeEventListener("mmk:announcements-changed", onAnnouncementsChanged)
+      window.removeEventListener("mmk:announcements-reconcile", onAnnouncementsReconcile)
     }
   }, [initialAnnouncementId, load, openItem])
 
@@ -124,83 +119,96 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
   }
 
   return (
-    <div className="grid min-h-[60vh] gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
-      <div className={mobileDetail ? "hidden lg:flex lg:flex-col" : "flex flex-col gap-3"}>
-        <Input className="mb-2" placeholder="Search announcements" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((v) => !v)}>
-            Unread
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={unread === 0}
-            onClick={() =>
-              void markAllInboxRead().then(() => {
-                window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
-                void load()
-              })
-            }
-          >
-            Mark all read
-          </Button>
+    <div className="grid min-h-[min(24rem,55vh)] gap-4 overflow-hidden lg:h-[calc(100dvh-13rem)] lg:min-h-[20rem] lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div
+        className={
+          mobileDetail
+            ? "hidden min-h-0 flex-col gap-3 overflow-hidden lg:flex"
+            : "flex min-h-0 flex-col gap-3 overflow-hidden"
+        }
+      >
+        <div className="shrink-0 space-y-3">
+          <Input placeholder="Search announcements" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((v) => !v)}>
+              Unread
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={unread === 0}
+              onClick={() =>
+                void markAllInboxRead().then(() => {
+                  window.dispatchEvent(new CustomEvent("mmk:notifications-changed"))
+                  void load()
+                })
+              }
+            >
+              Mark all read
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-xs">{unread} unread</p>
         </div>
-        <p className="text-muted-foreground text-xs">{unread} unread</p>
-        {loading ? <Skeleton className="h-32 w-full" /> : null}
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
-        {!loading && !error && filtered.length === 0 ? (
-          <PortalEmptyState
-            title={items.length === 0 ? "No announcements yet" : "No announcements match your search"}
-            description={
-              items.length === 0
-                ? "When your school or platform publishes one, it will show up in this inbox."
-                : "Try a different search term or turn off the unread filter."
-            }
-            illustrationSrc="/illustrations/announcements_inbox_empty.svg"
-            className="border-solid"
-          />
-        ) : null}
-        {!loading && filtered.length > 0 ? (
-        <ul className="divide-y overflow-y-auto rounded-lg border">
-          {filtered.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`w-full px-3 py-3 text-left hover:bg-muted ${selectedId === item.id ? "bg-muted" : ""}`}
-                onClick={() => void openItem(item.id)}
-              >
-                <div className="flex items-center gap-2">
-                  {!item.readAt ? <span className="bg-primary size-2 rounded-full" /> : <span className="size-2" />}
-                  <span className={`text-sm font-medium ${item.readAt ? "text-muted-foreground" : ""}`}>{item.title}</span>
-                  {(item.attachmentCount ?? 0) > 0 ? <IconPaperclip className="text-muted-foreground size-4" /> : null}
-                </div>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {item.fromName ?? (item.scope === "platform" ? "MMK Platform" : "School")} ·{" "}
-                  {formatDisplayDateTime(item.publishedAt)}
-                </p>
-                <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.body}</p>
-              </button>
-            </li>
-          ))}
-        </ul>
-        ) : null}
-        {nextCursor ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              void listAnnouncementInbox(nextCursor).then((page) => {
-                setItems((prev) => [...prev, ...page.items])
-                setNextCursor(page.nextCursor)
-              })
-            }
-          >
-            Load more
-          </Button>
-        ) : null}
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
+          {loading ? <Skeleton className="h-32 w-full shrink-0" /> : null}
+          {error ? <p className="text-destructive text-sm">{error}</p> : null}
+          {!loading && !error && filtered.length === 0 ? (
+            <PortalEmptyState
+              title={items.length === 0 ? "No announcements yet" : "No announcements match your search"}
+              description={
+                items.length === 0
+                  ? "When your school or platform publishes one, it will show up in this inbox."
+                  : "Try a different search term or turn off the unread filter."
+              }
+              illustrationSrc="/illustrations/announcements_inbox_empty.svg"
+              className="border-solid"
+            />
+          ) : null}
+          {!loading && filtered.length > 0 ? (
+            <ul className="divide-y rounded-lg border">
+              {filtered.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`w-full px-3 py-3 text-left hover:bg-muted ${selectedId === item.id ? "bg-muted" : ""}`}
+                    onClick={() => void openItem(item.id)}
+                  >
+                    <div className="flex items-center gap-2">
+                      {!item.readAt ? <span className="bg-primary size-2 rounded-full" /> : <span className="size-2" />}
+                      <span className={`text-sm font-medium ${item.readAt ? "text-muted-foreground" : ""}`}>{item.title}</span>
+                      {(item.attachmentCount ?? 0) > 0 ? <IconPaperclip className="text-muted-foreground size-4" /> : null}
+                    </div>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      {item.fromName ?? (item.scope === "platform" ? "MMK Platform" : "School")} ·{" "}
+                      {formatDisplayDateTime(item.publishedAt)}
+                    </p>
+                    <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.body}</p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {nextCursor ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() =>
+                void listAnnouncementInbox(nextCursor).then((page) => {
+                  setItems((prev) => [...prev, ...page.items])
+                  setNextCursor(page.nextCursor)
+                })
+              }
+            >
+              Load more
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <div className={`rounded-lg border p-4 ${mobileDetail ? "block" : "hidden lg:block"}`}>
+      <div
+        className={`min-h-0 overflow-y-auto overscroll-contain rounded-lg border p-4 ${mobileDetail ? "block" : "hidden lg:block"}`}
+      >
         {mobileDetail ? (
           <Button type="button" variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => setMobileDetail(false)}>
             <IconArrowLeft />

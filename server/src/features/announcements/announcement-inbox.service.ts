@@ -193,7 +193,7 @@ export async function markInboxRead(
 export async function markAllInboxRead(kind: RecipientKind, recipientId: string, schoolId: string, tenantId: string) {
   const db = getDb()
   const now = new Date()
-  await db
+  const updated = await db
     .update(announcementRecipients)
     .set({ readAt: now })
     .where(
@@ -204,6 +204,10 @@ export async function markAllInboxRead(kind: RecipientKind, recipientId: string,
         isNull(announcementRecipients.readAt),
       ),
     )
+    .returning({ id: announcementRecipients.id })
+  if (updated.length === 0) {
+    return { readAt: now.toISOString() }
+  }
   emitSchoolAnnouncements(schoolId, RealtimeEvents.announcementUpdated, { allRead: true, readAt: now.toISOString() }, tenantId)
   await syncNotificationsReadForAnnouncementInbox({
     kind,

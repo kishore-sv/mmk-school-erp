@@ -6,7 +6,7 @@ import { getDb, resetDbForTests } from "../../../db"
 import { ensurePostgresDatabase, resolveTestPostgresUrl } from "../../../db/postgres-test"
 import { notificationDeliveries, notificationOutbox } from "../../../db/schema"
 import { createNotificationsTransactional } from "./notification-create.service"
-import { claimNextOutboxRow, completeOutboxRow } from "./outbox-claim"
+import { claimNextOutboxRow, claimOutboxForRecipient, completeOutboxRow } from "./outbox-claim"
 import { NotificationOutboxEventTypes } from "./notification-outbox-contract"
 import { env } from "../../../config"
 
@@ -122,4 +122,20 @@ test("priority ordering claims high before low", async () => {
 test("env documents inline delivery toggle", () => {
   expect(typeof env.NOTIFICATION_INLINE_DELIVERY).toBe("boolean")
   expect(typeof env.NOTIFICATION_OUTBOX_ENABLED).toBe("boolean")
+})
+
+test("claimOutboxForRecipient claims the in-app row for a recipient", async () => {
+  const recipientId = randomUUID()
+  const created = await createNotificationsTransactional({
+    type: "CUSTOM",
+    variables: { title: "Per recipient", body: "X" },
+    recipients: [{ kind: "school_admin", recipientId }],
+  })
+  const recipientRowId = created.recipients[0]!.recipientRowId
+  const claimed = await claimOutboxForRecipient(recipientRowId, NotificationOutboxEventTypes.inAppDeliver)
+  expect(claimed?.notificationRecipientId).toBe(recipientRowId)
+  expect(claimed?.status).toBe("processing")
+  if (claimed) {
+    await completeOutboxRow(claimed.id)
+  }
 })

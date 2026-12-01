@@ -1,5 +1,8 @@
 import { PageHeader } from "@/components/page-header"
+import { PlatformAnalyticsPage } from "@/features/analytics/platform-analytics-page"
 import { PlatformAnnouncementsPage } from "@/features/announcements/platform-announcements-page"
+import { PlatformAuditLog } from "@/features/audit/platform-audit-log"
+import { PlatformSettingsPage } from "@/features/settings/platform-settings-page"
 import { sectionTitles } from "@/lib/page-titles"
 
 export default async function SectionPage({
@@ -17,6 +20,12 @@ export default async function SectionPage({
       />
       {slug === "announcements" ? (
         <PlatformAnnouncementsPage />
+      ) : slug === "analytics" ? (
+        <PlatformAnalyticsPage />
+      ) : slug === "audit" ? (
+        <PlatformAuditLog />
+      ) : slug === "settings" ? (
+        <PlatformSettingsPage />
       ) : (
         <div className="rounded-xl border p-8">
           <p className="font-medium">This section is not available yet.</p>

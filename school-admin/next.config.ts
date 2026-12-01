@@ -3,6 +3,7 @@ import type { NextConfig } from "next"
 const apiTarget = process.env.API_PROXY_TARGET ?? "http://127.0.0.1:4000"
 
 const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
   async redirects() {
     return [
       {
@@ -18,20 +19,24 @@ const nextConfig: NextConfig = {
     ]
   },
   async rewrites() {
-    return [
-      {
-        source: "/api/v1/:path*",
-        destination: `${apiTarget}/v1/:path*`,
-      },
-      {
-        source: "/socket.io",
-        destination: `${apiTarget}/socket.io`,
-      },
-      {
-        source: "/socket.io/:path*",
-        destination: `${apiTarget}/socket.io/:path*`,
-      },
-    ]
+    return {
+      beforeFiles: [
+        {
+          source: "/socket.io",
+          destination: `${apiTarget}/socket.io/`,
+        },
+        {
+          source: "/socket.io/:path*",
+          destination: `${apiTarget}/socket.io/:path*`,
+        },
+      ],
+      afterFiles: [
+        {
+          source: "/api/v1/:path*",
+          destination: `${apiTarget}/v1/:path*`,
+        },
+      ],
+    }
   },
 }
 

@@ -39,6 +39,7 @@ export function connectRealtime(app: RealtimeClientApp): Socket {
     return socket
   }
   if (socket) {
+    socket.auth = { app }
     socket.connect()
     return socket
   }
@@ -65,7 +66,6 @@ export function disconnectRealtime(): void {
   if (!socket) {
     return
   }
-  socket.removeAllListeners()
   socket.disconnect()
   socket = null
   setState("idle")

@@ -19,15 +19,22 @@ export function PortalNotificationsInbox() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  const load = useCallback(async (options?: { background?: boolean }) => {
+    if (!options?.background) {
+      setLoading(true)
+    }
+    if (!options?.background) {
+      setError(null)
+    }
     try {
       const [list, unread] = await Promise.all([fetchNotifications(), fetchUnreadCount()])
       setItems(list.items)
       setCount(unread.count)
+      setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load notifications.")
+      if (!options?.background) {
+        setError(e instanceof Error ? e.message : "Could not load notifications.")
+      }
     } finally {
       setLoading(false)
     }
@@ -35,16 +42,21 @@ export function PortalNotificationsInbox() {
 
   useEffect(() => {
     void load()
-    const onChange = () => void load()
+    const onChange = () => void load({ background: true })
+    const onReconcile = () => void load({ background: true })
     window.addEventListener("mmk:notifications-changed", onChange)
-    return () => window.removeEventListener("mmk:notifications-changed", onChange)
+    window.addEventListener("mmk:notifications-reconcile", onReconcile)
+    return () => {
+      window.removeEventListener("mmk:notifications-changed", onChange)
+      window.removeEventListener("mmk:notifications-reconcile", onReconcile)
+    }
   }, [load])
 
-  if (loading) {
+  if (loading && items.length === 0) {
     return <p className="text-muted-foreground text-sm">Loading notifications…</p>
   }
 
-  if (error) {
+  if (error && items.length === 0) {
     return <p className="text-destructive text-sm">{error}</p>
   }
 

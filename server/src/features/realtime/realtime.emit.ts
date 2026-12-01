@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto"
 import type { Server } from "socket.io"
 
 import { RealtimeEvents, type RealtimeEnvelope } from "../../realtime/protocol"
+import { log } from "../../utils/logger"
 import {
   platformNotificationsRoom,
   platformUserRoom,
@@ -44,6 +45,10 @@ export function emitToRecipient(input: {
   payload: unknown
 }): void {
   if (!ioRef) {
+    log("warn", "notification emit skipped — socket.io not ready", {
+      event: input.event,
+      recipientKind: input.kind,
+    })
     return
   }
   const message = envelope(input.event, input.payload, {
@@ -51,13 +56,33 @@ export function emitToRecipient(input: {
     tenantId: input.tenantId ?? undefined,
   })
   if (input.kind === "platform_admin") {
-    ioRef.to(platformUserRoom(input.recipientId)).emit(input.event, message)
+    const room = platformUserRoom(input.recipientId)
+    ioRef.to(room).emit(input.event, message)
+    if (input.event === RealtimeEvents.notificationNew) {
+      log("info", "notification event emitted", {
+        event: input.event,
+        recipientKind: input.kind,
+        room,
+      })
+    }
     return
   }
   if (!input.schoolId) {
+    log("warn", "notification emit skipped — school context required", {
+      event: input.event,
+      recipientKind: input.kind,
+    })
     return
   }
-  ioRef.to(schoolUserRoom(input.schoolId, input.recipientId)).emit(input.event, message)
+  const room = schoolUserRoom(input.schoolId, input.recipientId)
+  ioRef.to(room).emit(input.event, message)
+  if (input.event === RealtimeEvents.notificationNew) {
+    log("info", "notification event emitted", {
+      event: input.event,
+      recipientKind: input.kind,
+      room,
+    })
+  }
 }
 
 export function emitSchoolNotificationFeed(schoolId: string, event: string, payload: unknown, tenantId?: string): void {
