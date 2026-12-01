@@ -1,5 +1,5 @@
 import { createNotificationsTransactional } from "../notifications/notification-create.service"
-import { deliverNotificationsAfterCreate } from "../notifications/deliver-after-create.service"
+import { scheduleDeliverNotificationsAfterCreate } from "../notifications/deliver-after-create.service"
 import type { RecipientKind } from "../recipient"
 
 export async function notifyChatMessageRecipients(input: {
@@ -48,6 +48,6 @@ export async function notifyChatMessageRecipients(input: {
   })
 
   if (!created.idempotent) {
-    await deliverNotificationsAfterCreate(created.recipients)
+    scheduleDeliverNotificationsAfterCreate(created.recipients)
   }
 }

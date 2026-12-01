@@ -28,7 +28,10 @@ async function loadDeliveryContext(recipientRowId: string) {
   return row ?? null
 }
 
-export async function processInAppOutboxRow(row: ClaimedOutboxRow): Promise<void> {
+export async function processInAppOutboxRow(
+  row: ClaimedOutboxRow,
+  options?: { skipAckWait?: boolean },
+): Promise<void> {
   const recipientRowId = row.notificationRecipientId
   const ctx = await loadDeliveryContext(recipientRowId)
   if (!ctx) {
@@ -114,23 +117,28 @@ export async function processInAppOutboxRow(row: ClaimedOutboxRow): Promise<void
   })
   emitUnreadCount(kind, ctx.recipient.recipientId, schoolId, count, ctx.notification.tenantId)
 
-  const ackTimeout = env.NOTIFICATION_DELIVERY_ACK_TIMEOUT_MS
-  let acked = await waitForSharedDeliveryAck(recipientRowId, ackTimeout)
-  if (!acked) {
-    const [fresh] = await db
-      .select({ status: notificationDeliveries.status })
-      .from(notificationDeliveries)
-      .where(
-        and(
-          eq(notificationDeliveries.notificationRecipientId, recipientRowId),
-          eq(notificationDeliveries.channel, "in_app"),
-        ),
-      )
-      .limit(1)
-    acked = fresh?.status === "acknowledged" || (await readDeliveryAckState(recipientRowId)) === "acked"
+  const now = new Date()
+  let acked = false
+  if (options?.skipAckWait) {
+    acked = false
+  } else {
+    const ackTimeout = env.NOTIFICATION_DELIVERY_ACK_TIMEOUT_MS
+    acked = await waitForSharedDeliveryAck(recipientRowId, ackTimeout)
+    if (!acked) {
+      const [fresh] = await db
+        .select({ status: notificationDeliveries.status })
+        .from(notificationDeliveries)
+        .where(
+          and(
+            eq(notificationDeliveries.notificationRecipientId, recipientRowId),
+            eq(notificationDeliveries.channel, "in_app"),
+          ),
+        )
+        .limit(1)
+      acked = fresh?.status === "acknowledged" || (await readDeliveryAckState(recipientRowId)) === "acked"
+    }
   }
 
-  const now = new Date()
   await db
     .update(notificationDeliveries)
     .set({

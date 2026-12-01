@@ -12,7 +12,7 @@ import {
   createNotificationsTransactional,
   type CreatedRecipientRecord,
 } from "../realtime/notifications/notification-create.service"
-import { deliverNotificationsAfterCreate } from "../realtime/notifications/deliver-after-create.service"
+import { scheduleDeliverNotificationsAfterCreate } from "../realtime/notifications/deliver-after-create.service"
 import { toManagementDto } from "./announcement-dto"
 import {
   insertAnnouncementRecipientsBatched,
@@ -181,9 +181,7 @@ export async function publishAnnouncement(announcementId: string, actor: Publish
     }
   })
 
-  if (result.pendingDelivery.length > 0) {
-    await deliverNotificationsAfterCreate(result.pendingDelivery)
-  }
+  scheduleDeliverNotificationsAfterCreate(result.pendingDelivery)
 
   return { dto: result.dto, idempotent: result.idempotent }
 }
