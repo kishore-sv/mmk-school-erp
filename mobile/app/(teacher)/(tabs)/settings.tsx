@@ -13,6 +13,7 @@ export default function TeacherSettings() {
         <SettingsHub
           links={[
             { title: "Profile", href: "/(teacher)/profile", icon: "person-outline" },
+            { title: "Announcements", href: "/(teacher)/announcements", icon: "megaphone-outline" },
             { title: "Diary & homework", href: "/(teacher)/diary-homework", icon: "book-outline" },
             { title: "Marks & progress", href: "/(teacher)/marks", icon: "bar-chart-outline" },
             { title: "Communication", href: "/(teacher)/communication", icon: "chatbubbles-outline" },

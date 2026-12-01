@@ -12,6 +12,7 @@ export default function StudentLayout() {
         <Stack.Screen name="diary-homework" options={stackFade} />
         <Stack.Screen name="calendar" options={stackFade} />
         <Stack.Screen name="notifications" options={stackFade} />
+        <Stack.Screen name="announcements" options={stackFade} />
         <Stack.Screen name="help" options={stackFade} />
         <Stack.Screen name="transport-routes/index" options={stackFade} />
       </Stack>

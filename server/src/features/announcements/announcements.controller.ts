@@ -40,6 +40,16 @@ function schoolActor(req: Parameters<RequestHandler>[0]) {
   return { schoolId: req.school.id, tenantId: req.school.tenantId, adminId: req.schoolAdmin.id }
 }
 
+function schoolAttachmentActor(req: Parameters<RequestHandler>[0]) {
+  const actor = schoolActor(req)
+  return {
+    kind: "school_admin" as const,
+    id: actor.adminId,
+    schoolId: actor.schoolId,
+    tenantId: actor.tenantId,
+  }
+}
+
 function platformActor(req: Parameters<RequestHandler>[0]) {
   if (!req.platformAdmin) {
     throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
@@ -356,10 +366,9 @@ export const markAllInboxReadHandler: RequestHandler = async (req, res, next) =>
 
 export const attachmentIntentHandler: RequestHandler = async (req, res, next) => {
   try {
-    const actor = schoolActor(req)
     const intent = await createAttachmentUploadIntent(
       req.params.id!,
-      { kind: "school_admin", ...actor },
+      schoolAttachmentActor(req),
       attachmentIntentSchema.parse(req.body),
     )
     res.status(201).json(intent)
@@ -384,10 +393,9 @@ export const platformAttachmentIntentHandler: RequestHandler = async (req, res, 
 export const attachSchoolUploadHandler: RequestHandler = async (req, res, next) => {
   try {
     const { uploadId, displayName } = attachUploadSchema.parse(req.body)
-    const actor = schoolActor(req)
     const item = await attachCompletedUpload(
       req.params.id!,
-      { kind: "school_admin", ...actor },
+      schoolAttachmentActor(req),
       uploadId,
       displayName,
       auditFromReq(req),
@@ -416,13 +424,11 @@ export const attachPlatformUploadHandler: RequestHandler = async (req, res, next
 
 export const completeSchoolAttachmentUploadHandler: RequestHandler = async (req, res, next) => {
   try {
-    const actor = schoolActor(req)
-    const result = await completeAnnouncementAttachmentUpload(req.params.id!, req.params.uploadId!, {
-      kind: "school_admin",
-      id: actor.adminId,
-      schoolId: actor.schoolId,
-      tenantId: actor.tenantId,
-    })
+    const result = await completeAnnouncementAttachmentUpload(
+      req.params.id!,
+      req.params.uploadId!,
+      schoolAttachmentActor(req),
+    )
     res.json(result)
   } catch (error) {
     next(error)
@@ -457,11 +463,10 @@ export const removePlatformAttachmentHandler: RequestHandler = async (req, res, 
 
 export const removeSchoolAttachmentHandler: RequestHandler = async (req, res, next) => {
   try {
-    const actor = schoolActor(req)
     const result = await removeAttachment(
       req.params.id!,
       req.params.attachmentId!,
-      { kind: "school_admin", ...actor },
+      schoolAttachmentActor(req),
       auditFromReq(req),
     )
     res.json(result)

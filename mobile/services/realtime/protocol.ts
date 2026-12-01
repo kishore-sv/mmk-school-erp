@@ -17,6 +17,10 @@ export const RealtimeEvents = {
   notificationRead: "notification:read",
   notificationDelivered: "notification:delivered",
   notificationUpdated: "notification:updated",
+
+  announcementNew: "announcement:new",
+  announcementUpdated: "announcement:updated",
+  announcementArchived: "announcement:archived",
 } as const
 
 export type RealtimeEnvelope<T extends string = string, P = unknown> = {

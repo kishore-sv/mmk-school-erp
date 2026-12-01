@@ -13,6 +13,7 @@ export default function ParentSettings() {
         <SettingsHub
           links={[
             { title: "Child profile", href: "/(parent)/profile", icon: "people-outline" },
+            { title: "Announcements", href: "/(parent)/announcements", icon: "megaphone-outline" },
             { title: "Diary & homework", href: "/(parent)/diary-homework", icon: "book-outline" },
             { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" },
             { title: "Leave", href: "/(parent)/leave", icon: "airplane-outline" },

@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 
 import { getDb } from "../../../db"
 import { env } from "../../../config"
@@ -22,6 +22,43 @@ export async function recoverStaleOutboxClaims(eventType: string): Promise<void>
         sql`${notificationOutbox.processingStartedAt} IS NOT NULL AND ${notificationOutbox.processingStartedAt} < now() - (${staleMs}::int * interval '1 millisecond')`,
       ),
     )
+}
+
+export async function claimOutboxForRecipient(
+  notificationRecipientId: string,
+  eventType: string,
+): Promise<ClaimedOutboxRow | null> {
+  const db = getDb()
+  const maxAttempts = env.NOTIFICATION_OUTBOX_MAX_ATTEMPTS
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.notificationRecipientId, notificationRecipientId),
+          eq(notificationOutbox.eventType, eventType),
+          inArray(notificationOutbox.status, ["pending", "failed"]),
+          sql`${notificationOutbox.attemptCount} < ${maxAttempts}`,
+          sql`(${notificationOutbox.nextRetryAt} IS NULL OR ${notificationOutbox.nextRetryAt} <= now())`,
+        ),
+      )
+      .limit(1)
+    if (!current) {
+      return null
+    }
+    const [row] = await tx
+      .update(notificationOutbox)
+      .set({
+        status: "processing",
+        attemptCount: current.attemptCount + 1,
+        processingStartedAt: new Date(),
+        lastError: null,
+      })
+      .where(eq(notificationOutbox.id, current.id))
+      .returning()
+    return row ?? null
+  })
 }
 
 export async function claimNextOutboxRow(eventType: string): Promise<ClaimedOutboxRow | null> {

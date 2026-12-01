@@ -22,6 +22,15 @@ export function notificationActionHref(item: NotificationDto, role: PortalRole):
   const key = actionKey(item)
   const params = actionParams(item)
 
+  if (key === "announcements.detail") {
+    const announcementId = typeof params.announcementId === "string" ? params.announcementId.trim() : ""
+    if (announcementId) {
+      if (role === "teacher") return `/(teacher)/announcements?announcementId=${encodeURIComponent(announcementId)}`
+      if (role === "student") return `/(student)/announcements?announcementId=${encodeURIComponent(announcementId)}`
+      if (role === "parent") return `/(parent)/announcements?announcementId=${encodeURIComponent(announcementId)}`
+    }
+  }
+
   if (key === "chat.conversation") {
     const conversationId = typeof params.conversationId === "string" ? params.conversationId.trim() : ""
     if (conversationId) {
@@ -50,6 +59,9 @@ export function notificationActionHref(item: NotificationDto, role: PortalRole):
     "/student/profile": "/(student)/profile",
     "/student/calendar": "/(student)/calendar",
     "/teacher/communication": "/(teacher)/communication",
+    "/teacher/announcements": "/(teacher)/announcements",
+    "/student/announcements": "/(student)/announcements",
+    "/parent/announcements": "/(parent)/announcements",
     "/fees": role === "parent" ? "/(parent)/(tabs)/fees" : undefined,
     "/attendance":
       role === "parent"

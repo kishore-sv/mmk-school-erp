@@ -133,6 +133,11 @@ const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_teacher: "/(teacher)/communication",
     portal_parent: "/(parent)/communication",
   },
+  "announcements.detail": {
+    portal_teacher: "/(teacher)/announcements",
+    portal_student: "/(student)/announcements",
+    portal_parent: "/(parent)/announcements",
+  },
 }
 
 function notificationAppForRecipientKind(kind: RecipientKind): NotificationApp {
@@ -177,6 +182,7 @@ export function resolveNotificationDestination(input: {
   const params = input.actionParams ?? {}
   let path =
     (app === "portal" ? PORTAL_KIND_DESTINATIONS[definition.routeKey]?.[input.recipientKind] : undefined) ??
+    (app === "mobile" ? MOBILE_KIND_DESTINATIONS[definition.routeKey]?.[input.recipientKind] : undefined) ??
     definition.destinations[app] ??
     definition.fallback[app] ??
     null

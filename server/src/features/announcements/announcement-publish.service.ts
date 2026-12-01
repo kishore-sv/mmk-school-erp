@@ -8,7 +8,11 @@ import { insertAudit } from "../platform/audit/audit.repository"
 import { insertSchoolAudit } from "../school/audit"
 import { log } from "../../utils/logger"
 import { broadcastAnnouncementEvent } from "../realtime/announcements.service"
-import { createNotificationsTransactional } from "../realtime/notifications/notification-create.service"
+import {
+  createNotificationsTransactional,
+  type CreatedRecipientRecord,
+} from "../realtime/notifications/notification-create.service"
+import { deliverNotificationsAfterCreate } from "../realtime/notifications/deliver-after-create.service"
 import { toManagementDto } from "./announcement-dto"
 import {
   insertAnnouncementRecipientsBatched,
@@ -27,8 +31,9 @@ function publishIdempotencyKey(announcementId: string) {
 
 export async function publishAnnouncement(announcementId: string, actor: PublishActor, audit: AuditMeta) {
   const db = getDb()
+  const pendingDelivery: CreatedRecipientRecord[] = []
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [row] = await tx.select().from(announcements).where(eq(announcements.id, announcementId)).limit(1)
     if (!row) {
       throw new ApiError(404, "NOT_FOUND", "The announcement was not found.")
@@ -43,7 +48,7 @@ export async function publishAnnouncement(announcementId: string, actor: Publish
     }
 
     if (row.status === "published") {
-      return { dto: toManagementDto(row), idempotent: true }
+      return { dto: toManagementDto(row), idempotent: true, pendingDelivery: [] as CreatedRecipientRecord[] }
     }
     if (row.status === "archived") {
       throw new ApiError(400, "INVALID_STATE", "Archived announcements cannot be published.")
@@ -81,40 +86,58 @@ export async function publishAnnouncement(announcementId: string, actor: Publish
     if (!updated) {
       const [current] = await tx.select().from(announcements).where(eq(announcements.id, announcementId)).limit(1)
       if (current?.status === "published") {
-        return { dto: toManagementDto(current), idempotent: true }
+        return { dto: toManagementDto(current), idempotent: true, pendingDelivery: [] as CreatedRecipientRecord[] }
       }
       throw new ApiError(400, "INVALID_STATE", "The announcement could not be published.")
     }
 
     await insertAnnouncementRecipientsBatched(tx, announcementId, recipients)
 
-    const notificationRecipients = recipients.map((r) => ({
-      kind: r.kind,
-      recipientId: r.recipientId,
-    }))
+    const recipientsBySchool = new Map<string, typeof recipients>()
+    for (const recipient of recipients) {
+      const bucket = recipientsBySchool.get(recipient.schoolId) ?? []
+      bucket.push(recipient)
+      recipientsBySchool.set(recipient.schoolId, bucket)
+    }
 
-    const primarySchoolId = row.schoolId ?? recipients[0]?.schoolId ?? null
-    const primaryTenantId = row.tenantId ?? recipients[0]?.tenantId ?? null
+    let linkedNotificationId: string | null = null
+    let anyNewNotification = false
 
-    const notification = await createNotificationsTransactional(
-      {
-        type: "ANNOUNCEMENT_PUBLISHED",
-        variables: { announcementTitle: row.title, announcementId },
-        actionParams: { announcementId },
-        recipients: notificationRecipients,
-        schoolId: primarySchoolId,
-        tenantId: primaryTenantId,
-        sourceModule: "announcements",
-        sourceEntityId: announcementId,
-        idempotencyKey,
-      },
-      tx,
-    )
+    for (const [schoolId, schoolRecipients] of recipientsBySchool) {
+      const tenantId = schoolRecipients[0]!.tenantId
+      const schoolIdempotencyKey =
+        recipientsBySchool.size === 1 ? idempotencyKey : `${idempotencyKey}:${schoolId}`
 
-    await tx
-      .update(announcements)
-      .set({ notificationId: notification.notificationId })
-      .where(eq(announcements.id, announcementId))
+      const notification = await createNotificationsTransactional(
+        {
+          type: "ANNOUNCEMENT_PUBLISHED",
+          variables: { announcementTitle: row.title, announcementId },
+          actionParams: { announcementId },
+          recipients: schoolRecipients.map((r) => ({ kind: r.kind, recipientId: r.recipientId })),
+          schoolId,
+          tenantId,
+          sourceModule: "announcements",
+          sourceEntityId: announcementId,
+          idempotencyKey: schoolIdempotencyKey,
+        },
+        tx,
+      )
+
+      if (!linkedNotificationId) {
+        linkedNotificationId = notification.notificationId
+      }
+      if (!notification.idempotent) {
+        anyNewNotification = true
+        pendingDelivery.push(...notification.recipients)
+      }
+    }
+
+    if (linkedNotificationId) {
+      await tx
+        .update(announcements)
+        .set({ notificationId: linkedNotificationId })
+        .where(eq(announcements.id, announcementId))
+    }
 
     if (actor.scope === "school") {
       await insertSchoolAudit(tx, {
@@ -123,7 +146,7 @@ export async function publishAnnouncement(announcementId: string, actor: Publish
         action: "announcement.publish",
         entityType: "announcement",
         entityId: announcementId,
-        afterData: { recipientCount: recipients.length, idempotent: notification.idempotent },
+        afterData: { recipientCount: recipients.length, idempotent: !anyNewNotification },
         ...audit,
       })
     } else {
@@ -132,7 +155,7 @@ export async function publishAnnouncement(announcementId: string, actor: Publish
         action: "announcement.publish",
         entityType: "announcement",
         entityId: announcementId,
-        afterData: { recipientCount: recipients.length, idempotent: notification.idempotent },
+        afterData: { recipientCount: recipients.length, idempotent: !anyNewNotification },
         ...audit,
       })
     }
@@ -151,8 +174,18 @@ export async function publishAnnouncement(announcementId: string, actor: Publish
       }
     }
 
-    return { dto: toManagementDto(updated!), idempotent: notification.idempotent }
+    return {
+      dto: toManagementDto(updated!),
+      idempotent: !anyNewNotification,
+      pendingDelivery,
+    }
   })
+
+  if (result.pendingDelivery.length > 0) {
+    await deliverNotificationsAfterCreate(result.pendingDelivery)
+  }
+
+  return { dto: result.dto, idempotent: result.idempotent }
 }
 
 export async function archiveAnnouncement(

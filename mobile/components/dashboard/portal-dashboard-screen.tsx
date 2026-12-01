@@ -18,17 +18,17 @@ type QuickLink = { title: string; href: string; description: string }
 const QUICK_LINKS: Record<PortalRole, QuickLink[]> = {
   teacher: [
     { title: "My timetable", href: "/(teacher)/(tabs)/timetable", description: "This week's teaching schedule." },
-    { title: "Classes", href: "/(teacher)/(tabs)/classes", description: "Classes you teach." },
+    { title: "Announcements", href: "/(teacher)/announcements", description: "School and platform messages." },
     { title: "My profile", href: "/(teacher)/profile", description: "Your staff profile details." },
   ],
   student: [
     { title: "Timetable", href: "/(student)/(tabs)/timetable", description: "Your class periods for the week." },
-    { title: "School calendar", href: "/(student)/calendar", description: "Holidays and published events." },
+    { title: "Announcements", href: "/(student)/announcements", description: "School and platform messages." },
     { title: "Profile", href: "/(student)/profile", description: "Your student record summary." },
   ],
   parent: [
     { title: "Timetable", href: "/(parent)/(tabs)/timetable", description: "Schedule for the selected child." },
-    { title: "Fees", href: "/(parent)/(tabs)/fees", description: "Fee status and payments." },
+    { title: "Announcements", href: "/(parent)/announcements", description: "School and platform messages." },
     { title: "Child profile", href: "/(parent)/profile", description: "Class and enrollment details." },
   ],
 }

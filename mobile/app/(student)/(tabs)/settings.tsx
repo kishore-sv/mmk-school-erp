@@ -13,6 +13,7 @@ export default function StudentSettings() {
         <SettingsHub
           links={[
             { title: "Profile", href: "/(student)/profile", icon: "person-outline" },
+            { title: "Announcements", href: "/(student)/announcements", icon: "megaphone-outline" },
             { title: "Diary & homework", href: "/(student)/diary-homework", icon: "book-outline" },
             { title: "Calendar", href: "/(student)/calendar", icon: "calendar-outline" },
             { title: "Notifications", href: "/(student)/notifications", icon: "notifications-outline" },
