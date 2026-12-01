@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { IconArrowLeft, IconPaperclip } from "@tabler/icons-react"
+import { IconArrowLeft, IconPaperclip, IconRefresh } from "@tabler/icons-react"
 
 import { AnnouncementMessageDetail } from "@/components/announcements/announcement-message-detail"
 import { PortalEmptyState } from "@/components/portal-empty-state"
@@ -146,6 +146,17 @@ export function PortalAnnouncementsInbox({ initialAnnouncementId }: { initialAnn
               }
             >
               Mark all read
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-8"
+              aria-label="Refresh announcements"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              <IconRefresh className="size-4" />
             </Button>
           </div>
           <p className="text-muted-foreground text-xs">{unread} unread</p>

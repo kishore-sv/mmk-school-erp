@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { IconArrowLeft, IconPaperclip } from "@tabler/icons-react"
+import { IconArrowLeft, IconPaperclip, IconRefresh } from "@tabler/icons-react"
 
 import { ListEmptyState } from "@/components/list-empty-state"
 import { Button } from "@/components/ui/button"
@@ -163,6 +163,17 @@ export function AnnouncementInboxPanel({
             }
           >
             Mark all read
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            className="size-8"
+            aria-label="Refresh announcements"
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            <IconRefresh className="size-4" />
           </Button>
         </div>
         <p className="text-muted-foreground text-xs">{unread} unread</p>

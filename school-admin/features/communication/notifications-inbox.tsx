@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { NotificationListItem } from "@/components/notifications/notification-list-item"
 import { ListEmptyState } from "@/components/list-empty-state"
@@ -40,23 +41,69 @@ export function NotificationsInbox() {
     }
   }, [load])
 
-  if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading notifications…</p>
+  const inboxActions = (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={count === 0}
+        onClick={() => void markAllNotificationsRead().then(load)}
+      >
+        Mark all as read
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="size-8"
+        aria-label="Refresh notifications"
+        disabled={loading}
+        onClick={() => void load()}
+      >
+        <IconRefresh className="size-4" />
+      </Button>
+    </div>
+  )
+
+  if (loading && items.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">Loading notifications…</p>
+          {inboxActions}
+        </div>
+      </div>
+    )
   }
 
-  if (error) {
-    return <p className="text-sm text-destructive">{error}</p>
+  if (error && items.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">{count} unread</p>
+          {inboxActions}
+        </div>
+        <p className="text-sm text-destructive">{error}</p>
+      </div>
+    )
   }
 
   if (items.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed bg-card">
-        <ListEmptyState
-          size="md"
-          title="No notifications yet"
-          description="In-app alerts from the platform, announcements, and other school activity will appear here."
-          illustrationSrc="/illustrations/notifications_empty.svg"
-        />
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">{count} unread</p>
+          {inboxActions}
+        </div>
+        <div className="rounded-lg border border-dashed bg-card">
+          <ListEmptyState
+            size="md"
+            title="No notifications yet"
+            description="In-app alerts from the platform, announcements, and other school activity will appear here."
+            illustrationSrc="/illustrations/notifications_empty.svg"
+          />
+        </div>
       </div>
     )
   }
@@ -65,9 +112,7 @@ export function NotificationsInbox() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{count} unread</p>
-        <Button type="button" variant="outline" size="sm" disabled={count === 0} onClick={() => void markAllNotificationsRead().then(load)}>
-          Mark all as read
-        </Button>
+        {inboxActions}
       </div>
       <ul className="divide-y rounded-lg border">
         {items.map((item) => (

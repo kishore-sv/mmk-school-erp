@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native"
+import { Ionicons } from "@expo/vector-icons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router"
 
@@ -140,6 +141,27 @@ export function PortalNotificationsScreen({
           refreshControl={<PortalRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <Text className="mt-2 text-sm text-muted-foreground">{description}</Text>
+          <View className="flex-row items-center justify-between py-3">
+            <Text className="text-sm text-muted-foreground">{count} unread</Text>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                accessibilityRole="button"
+                disabled
+                className="rounded-lg border border-border px-3 py-1.5 opacity-40"
+              >
+                <Text className="text-sm font-medium text-foreground">Mark all as read</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Refresh notifications"
+                disabled={loading}
+                onPress={() => onRefresh()}
+                className={`rounded-lg border border-border p-2 ${loading ? "opacity-40" : ""}`}
+              >
+                <Ionicons name="refresh" size={18} color="#0f172a" />
+              </Pressable>
+            </View>
+          </View>
           <ScreenState
             illustration={require("../../assets/illustrations/no-content.png")}
             title="No notifications yet"
@@ -155,14 +177,25 @@ export function PortalNotificationsScreen({
           <Text className="px-4 pt-2 text-sm text-muted-foreground">{description}</Text>
           <View className="flex-row items-center justify-between px-4 py-3">
             <Text className="text-sm text-muted-foreground">{count} unread</Text>
-            <Pressable
-              accessibilityRole="button"
-              disabled={count === 0}
-              onPress={() => void onMarkAllRead()}
-              className={`rounded-lg border border-border px-3 py-1.5 ${count === 0 ? "opacity-40" : ""}`}
-            >
-              <Text className="text-sm font-medium text-foreground">Mark all as read</Text>
-            </Pressable>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                accessibilityRole="button"
+                disabled={count === 0}
+                onPress={() => void onMarkAllRead()}
+                className={`rounded-lg border border-border px-3 py-1.5 ${count === 0 ? "opacity-40" : ""}`}
+              >
+                <Text className="text-sm font-medium text-foreground">Mark all as read</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Refresh notifications"
+                disabled={loading}
+                onPress={() => onRefresh()}
+                className={`rounded-lg border border-border p-2 ${loading ? "opacity-40" : ""}`}
+              >
+                <Ionicons name="refresh" size={18} color="#0f172a" />
+              </Pressable>
+            </View>
           </View>
           <View className="mx-4 overflow-hidden rounded-xl border border-border">
             {items.map((item, index) => (

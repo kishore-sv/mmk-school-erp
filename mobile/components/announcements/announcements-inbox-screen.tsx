@@ -185,6 +185,15 @@ export function AnnouncementsInboxScreen({
         >
           <Text className="text-sm font-medium text-foreground">Mark all read</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Refresh announcements"
+          disabled={loading}
+          onPress={() => onRefresh()}
+          className={`rounded-lg border border-border p-2 ${loading ? "opacity-40" : ""}`}
+        >
+          <Ionicons name="refresh" size={18} color="#0f172a" />
+        </Pressable>
         <Text className="ml-auto text-xs text-muted-foreground">{unread} unread</Text>
       </View>
     </View>

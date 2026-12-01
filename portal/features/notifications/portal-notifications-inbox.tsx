@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { NotificationListItem } from "@/components/notifications/notification-list-item"
 import { PortalEmptyState } from "@/components/portal-empty-state"
@@ -56,17 +57,56 @@ export function PortalNotificationsInbox() {
     return <p className="text-muted-foreground text-sm">Loading notifications…</p>
   }
 
+  const inboxActions = (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={count === 0}
+        onClick={() => void markAllNotificationsRead().then(load)}
+      >
+        Mark all as read
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="size-8"
+        aria-label="Refresh notifications"
+        disabled={loading}
+        onClick={() => void load()}
+      >
+        <IconRefresh className="size-4" />
+      </Button>
+    </div>
+  )
+
   if (error && items.length === 0) {
-    return <p className="text-destructive text-sm">{error}</p>
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground text-sm">{count} unread</p>
+          {inboxActions}
+        </div>
+        <p className="text-destructive text-sm">{error}</p>
+      </div>
+    )
   }
 
   if (items.length === 0) {
     return (
-      <PortalEmptyState
-        title="No notifications yet"
-        description="Alerts from your school—attendance updates, fee reminders, announcements, and more—will appear here."
-        illustrationSrc="/illustrations/notifications_empty.svg"
-      />
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground text-sm">{count} unread</p>
+          {inboxActions}
+        </div>
+        <PortalEmptyState
+          title="No notifications yet"
+          description="Alerts from your school—attendance updates, fee reminders, announcements, and more—will appear here."
+          illustrationSrc="/illustrations/notifications_empty.svg"
+        />
+      </div>
     )
   }
 
@@ -74,15 +114,7 @@ export function PortalNotificationsInbox() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-muted-foreground text-sm">{count} unread</p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={count === 0}
-          onClick={() => void markAllNotificationsRead().then(load)}
-        >
-          Mark all as read
-        </Button>
+        {inboxActions}
       </div>
       <ul className="divide-y rounded-lg border">
         {items.map((item) => (
