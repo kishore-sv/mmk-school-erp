@@ -24,6 +24,19 @@ test("console push provider succeeds", async () => {
   expect(result.providerMessageId).toBe("console")
 })
 
+test("fcm push provider with invalid credentials does not throw at startup", async () => {
+  const prev = { ...process.env }
+  process.env.FCM_PROJECT_ID = "mmkerp"
+  process.env.FCM_CLIENT_EMAIL = "firebase-adminsdk@test.iam.gserviceaccount.com"
+  process.env.FCM_PRIVATE_KEY = "AIzaSy-not-a-pem"
+  const provider = createPushProvider("fcm")
+  const result = await provider.send(sampleJob)
+  expect(result.ok).toBe(false)
+  expect(result.permanentError).toBe(true)
+  expect(result.error).toContain("Web API key")
+  process.env = prev
+})
+
 test("fcm push provider without credentials returns permanent failure", async () => {
   const prev = { ...process.env }
   delete process.env.FCM_PROJECT_ID

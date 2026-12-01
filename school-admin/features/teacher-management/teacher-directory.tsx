@@ -33,6 +33,12 @@ import { formatDisplayDate } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
 
+import {
+  DirectorySortMenu,
+  splitDirectorySort,
+  TEACHER_DIRECTORY_SORT_OPTIONS,
+} from "@/components/directory-sort-menu"
+
 import { sectionSelectLabel, type AcademicYear, type Grade, type Section } from "../student-management/student-types"
 import { AddTeacherSheet } from "./add-teacher-sheet"
 import {
@@ -45,6 +51,7 @@ import {
 type SubjectOption = { id: string; name: string; code: string }
 
 const VIEW_KEY = "teacher-directory-view"
+const SORT_KEY = "teacher-directory-sort"
 
 type PaginationMeta = {
   page: number
@@ -91,6 +98,7 @@ export function TeacherDirectory() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [archiveId, setArchiveId] = useState<string | null>(null)
   const [archivePending, setArchivePending] = useState(false)
+  const [sortKey, setSortKey] = useState("name:asc")
 
   const departmentOptions = useMemo(
     () => ({
@@ -113,6 +121,10 @@ export function TeacherDirectory() {
     if (stored === "table" || stored === "grid") {
       setView(stored)
     }
+    const storedSort = localStorage.getItem(SORT_KEY)
+    if (storedSort && TEACHER_DIRECTORY_SORT_OPTIONS.some((o) => o.value === storedSort)) {
+      setSortKey(storedSort)
+    }
   }, [])
 
   useEffect(() => {
@@ -132,6 +144,7 @@ export function TeacherDirectory() {
     assignedSectionId,
     classTeacherSectionId,
     status,
+    sortKey,
   ])
 
   const loadTeachers = useCallback(async () => {
@@ -167,7 +180,9 @@ export function TeacherDirectory() {
       if (status) {
         params.set("status", status)
       }
-      params.set("sort", "name")
+      const { sort, direction } = splitDirectorySort(sortKey)
+      params.set("sort", sort)
+      params.set("direction", direction)
       const result = await api<{
         teachers: TeacherListItem[]
         pagination: PaginationMeta
@@ -194,6 +209,7 @@ export function TeacherDirectory() {
     assignedSectionId,
     classTeacherSectionId,
     status,
+    sortKey,
   ])
 
   useEffect(() => {
@@ -336,6 +352,17 @@ export function TeacherDirectory() {
             active: "Active",
             inactive: "Inactive",
             archived: "Archived",
+          }}
+        />
+      </div>
+
+      <div className="flex justify-end">
+        <DirectorySortMenu
+          value={sortKey}
+          options={TEACHER_DIRECTORY_SORT_OPTIONS}
+          onChange={(next) => {
+            setSortKey(next)
+            localStorage.setItem(SORT_KEY, next)
           }}
         />
       </div>

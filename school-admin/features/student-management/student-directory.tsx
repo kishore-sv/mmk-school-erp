@@ -32,10 +32,17 @@ import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
 
+import {
+  DirectorySortMenu,
+  splitDirectorySort,
+  STUDENT_DIRECTORY_SORT_OPTIONS,
+} from "@/components/directory-sort-menu"
+
 import { AddStudentSheet } from "./add-student-sheet"
 import { sectionSelectLabel, type AcademicYear, type Grade, type Section, type StudentListItem } from "./student-types"
 
 const VIEW_KEY = "student-directory-view"
+const SORT_KEY = "student-directory-sort"
 
 type PaginationMeta = {
   page: number
@@ -76,6 +83,7 @@ export function StudentDirectory() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [archiveId, setArchiveId] = useState<string | null>(null)
   const [archivePending, setArchivePending] = useState(false)
+  const [sortKey, setSortKey] = useState("roll:asc")
 
   const filteredSections = useMemo(
     () => sections.filter((s) => (!gradeId ? true : s.gradeId === gradeId)),
@@ -87,6 +95,10 @@ export function StudentDirectory() {
     if (stored === "table" || stored === "grid") {
       setView(stored)
     }
+    const storedSort = localStorage.getItem(SORT_KEY)
+    if (storedSort && STUDENT_DIRECTORY_SORT_OPTIONS.some((o) => o.value === storedSort)) {
+      setSortKey(storedSort)
+    }
   }, [])
 
   useEffect(() => {
@@ -96,7 +108,7 @@ export function StudentDirectory() {
 
   useEffect(() => {
     setPage(1)
-  }, [debouncedSearch, academicYearId, gradeId, sectionId, status])
+  }, [debouncedSearch, academicYearId, gradeId, sectionId, status, sortKey])
 
   const loadStudents = useCallback(async () => {
     setLoading(true)
@@ -119,7 +131,9 @@ export function StudentDirectory() {
       if (status) {
         params.set("status", status)
       }
-      params.set("sort", "name")
+      const { sort, direction } = splitDirectorySort(sortKey)
+      params.set("sort", sort)
+      params.set("direction", direction)
       const result = await api<{
         students: StudentListItem[]
         pagination: PaginationMeta
@@ -135,7 +149,7 @@ export function StudentDirectory() {
     } finally {
       setLoading(false)
     }
-  }, [page, debouncedSearch, academicYearId, gradeId, sectionId, status])
+  }, [page, debouncedSearch, academicYearId, gradeId, sectionId, status, sortKey])
 
   useEffect(() => {
     void loadStudents()
@@ -251,6 +265,17 @@ export function StudentDirectory() {
             active: "Active",
             inactive: "Inactive",
             archived: "Archived",
+          }}
+        />
+      </div>
+
+      <div className="flex justify-end">
+        <DirectorySortMenu
+          value={sortKey}
+          options={STUDENT_DIRECTORY_SORT_OPTIONS}
+          onChange={(next) => {
+            setSortKey(next)
+            localStorage.setItem(SORT_KEY, next)
           }}
         />
       </div>

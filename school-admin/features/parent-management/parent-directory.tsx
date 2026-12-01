@@ -31,10 +31,17 @@ import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
 
+import {
+  DirectorySortMenu,
+  PARENT_DIRECTORY_SORT_OPTIONS,
+  splitDirectorySort,
+} from "@/components/directory-sort-menu"
+
 import { AddParentSheet } from "./add-parent-sheet"
 import type { ParentListItem } from "./parent-types"
 
 const VIEW_KEY = "parent-directory-view"
+const SORT_KEY = "parent-directory-sort"
 
 type PaginationMeta = {
   page: number
@@ -69,11 +76,16 @@ export function ParentDirectory() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [archiveId, setArchiveId] = useState<string | null>(null)
   const [archivePending, setArchivePending] = useState(false)
+  const [sortKey, setSortKey] = useState("name:asc")
 
   useEffect(() => {
     const stored = localStorage.getItem(VIEW_KEY)
     if (stored === "table" || stored === "grid") {
       setView(stored)
+    }
+    const storedSort = localStorage.getItem(SORT_KEY)
+    if (storedSort && PARENT_DIRECTORY_SORT_OPTIONS.some((o) => o.value === storedSort)) {
+      setSortKey(storedSort)
     }
   }, [])
 
@@ -84,7 +96,7 @@ export function ParentDirectory() {
 
   useEffect(() => {
     setPage(1)
-  }, [debouncedSearch, status])
+  }, [debouncedSearch, status, sortKey])
 
   const loadParents = useCallback(async () => {
     setLoading(true)
@@ -98,7 +110,9 @@ export function ParentDirectory() {
       if (status) {
         params.set("status", status)
       }
-      params.set("sort", "name")
+      const { sort, direction } = splitDirectorySort(sortKey)
+      params.set("sort", sort)
+      params.set("direction", direction)
       const result = await api<{ parents: ParentListItem[]; pagination: PaginationMeta }>(
         `/parents?${params.toString()}`,
       )
@@ -109,7 +123,7 @@ export function ParentDirectory() {
     } finally {
       setLoading(false)
     }
-  }, [page, debouncedSearch, status])
+  }, [page, debouncedSearch, status, sortKey])
 
   useEffect(() => {
     void loadParents()
@@ -169,6 +183,17 @@ export function ParentDirectory() {
             active: "Active",
             inactive: "Inactive",
             archived: "Archived",
+          }}
+        />
+      </div>
+
+      <div className="flex justify-end">
+        <DirectorySortMenu
+          value={sortKey}
+          options={PARENT_DIRECTORY_SORT_OPTIONS}
+          onChange={(next) => {
+            setSortKey(next)
+            localStorage.setItem(SORT_KEY, next)
           }}
         />
       </div>

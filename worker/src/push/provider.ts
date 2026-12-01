@@ -32,6 +32,14 @@ export type PushProvider = {
 export function createPushProvider(name: "console" | "fcm"): PushProvider {
   if (name === "fcm") {
     const credentials = resolveFcmCredentials(process.env)
+    if (!credentials.configured) {
+      const reason = credentials.configurationError ?? "FCM credentials are not configured."
+      return {
+        async send() {
+          return { ok: false, error: reason, permanentError: true }
+        },
+      }
+    }
     const fcm = getFcmMessaging({
       projectId: credentials.projectId,
       clientEmail: credentials.clientEmail,
