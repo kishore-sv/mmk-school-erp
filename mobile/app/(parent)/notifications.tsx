@@ -1,5 +1,5 @@
-import { PortalFeatureScreen } from "../../components/screens/portal-feature-screen"
+import { PortalNotificationsScreen } from "../../components/notifications/portal-notifications-screen"
 
-export default function Page() {
-  return <PortalFeatureScreen title="Notifications" description="Notification delivery is not active yet." showBack />
+export default function ParentNotificationsScreen() {
+  return <PortalNotificationsScreen showBack />
 }

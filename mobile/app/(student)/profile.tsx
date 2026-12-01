@@ -1,5 +1,7 @@
-import { PortalFeatureScreen } from "../../components/screens/portal-feature-screen"
+import { PortalProfileScreen } from "../../components/profile/portal-profile-screen"
 
-export default function Page() {
-  return <PortalFeatureScreen title="Profile" description="Student profile details for the signed-in account." showBack />
+export default function StudentProfileScreen() {
+  return (
+    <PortalProfileScreen title="Profile" description="Your student record summary." showBack />
+  )
 }

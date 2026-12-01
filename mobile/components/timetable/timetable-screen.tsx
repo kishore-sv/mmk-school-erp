@@ -1,0 +1,399 @@
+import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { Ionicons } from "@expo/vector-icons"
+
+import { useAuth } from "../../hooks/use-auth"
+import { addDays, schoolToday, startOfWeek } from "../../lib/timetable-dates"
+import { fetchPortalTimetableWeek } from "../../services/portal/timetable-api"
+import { ScreenHeader } from "../navigation/screen-header"
+import { ScreenState } from "../states/screen-state"
+import { PortalRefreshControl } from "../ui/portal-refresh-control"
+import { PRIMARY_COLOR } from "../../lib/theme-colors"
+import type {
+  PortalPeriodOption,
+  PortalRole,
+  PortalTimetableCard,
+  PortalTimetableDay,
+  PortalTimetableWeek,
+} from "../../types/portal"
+
+const SUSPEND_LABELS: Record<string, string> = {
+  teacher_unavailable: "Teacher unavailable",
+  classroom_unavailable: "Classroom unavailable",
+  school_event: "School event",
+  examination: "Examination",
+  administrative: "Administrative",
+  other: "Other",
+}
+
+const AVATAR_BACKGROUNDS = ["#e9d5ff", "#fbcfe8", "#fed7aa", "#bfdbfe", "#bbf7d0", "#fde68a", "#ddd6fe"] as const
+
+function hashString(value: string): number {
+  let hash = 0
+  for (let i = 0; i < value.length; i++) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0
+  }
+  return hash
+}
+
+function avatarBackground(seed: string): string {
+  return AVATAR_BACKGROUNDS[hashString(seed) % AVATAR_BACKGROUNDS.length]!
+}
+
+function monthDayLabel(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number)
+  const date = new Date(Date.UTC(year!, (month ?? 1) - 1, day ?? 1))
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(date).toUpperCase()
+}
+
+type ScheduleRow =
+  | {
+      key: string
+      kind: "class"
+      period: PortalPeriodOption
+      card: PortalTimetableCard
+    }
+  | {
+      key: string
+      kind: "period_suspended"
+      period: PortalPeriodOption
+    }
+
+function buildScheduleRows(day: PortalTimetableDay, periods: PortalPeriodOption[]): ScheduleRow[] {
+  const sorted = [...periods].sort((a, b) => a.sortOrder - b.sortOrder)
+  const rows: ScheduleRow[] = []
+  for (const period of sorted) {
+    if (period.periodType !== "teaching") continue
+    const slot = day.slots.find((item) => item.periodId === period.id)
+    if (slot?.kind === "period_suspended") {
+      rows.push({ key: `suspend:${day.date}:${period.id}`, kind: "period_suspended", period })
+      continue
+    }
+    const cards = slot?.cards ?? []
+    for (const card of cards) {
+      rows.push({
+        key: `${card.entryId}:${day.date}:${period.id}`,
+        kind: "class",
+        period,
+        card,
+      })
+    }
+  }
+  return rows
+}
+
+function periodHourLabel(period: PortalPeriodOption): string {
+  if (period.periodNumber != null) {
+    return `hour ${period.periodNumber}`
+  }
+  return period.label
+}
+
+function suspensionFooter(card: PortalTimetableCard, periodSuspended: boolean): string | null {
+  if (periodSuspended) return "Hour suspended"
+  if (!card.suspended) return null
+  if (card.suspensionReason) {
+    return SUSPEND_LABELS[card.suspensionReason] ?? card.suspensionReason
+  }
+  return "Hour suspended"
+}
+
+function ScheduleRowView({
+  row,
+  role,
+  onPress,
+}: {
+  row: ScheduleRow
+  role: PortalRole
+  onPress: () => void
+}) {
+  const period = row.period
+  const periodSuspended = row.kind === "period_suspended"
+  const card = row.kind === "class" ? row.card : null
+  const dimmed = periodSuspended || Boolean(card?.suspended)
+
+  const title = card
+    ? `${card.subjectCode} - ${card.subjectName}`
+    : `${period.label} (suspended)`
+  const initial = card ? (card.subjectName.trim()[0] ?? "?").toUpperCase() : "—"
+  const seed = card?.entryId ?? period.id
+  const tag = card
+    ? role === "teacher"
+      ? card.classLabel
+      : card.classLabel || card.teacherName
+    : null
+  const timeRange = card
+    ? `${card.startTime} - ${card.endTime}`
+    : `${period.startTime} - ${period.endTime}`
+  const footer = card ? suspensionFooter(card, periodSuspended) : periodSuspended ? "Hour suspended" : null
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className="flex-row items-stretch gap-3 border-b border-border py-4"
+      style={dimmed ? { opacity: 0.55 } : undefined}
+    >
+      <View
+        className="mt-0.5 h-11 w-11 items-center justify-center rounded-full"
+        style={{ backgroundColor: avatarBackground(seed) }}
+      >
+        <Text className="text-base font-semibold text-foreground">{initial}</Text>
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="text-sm text-muted-foreground" numberOfLines={1}>
+          {title}
+        </Text>
+        {tag ? (
+          <View className="mt-1.5 flex-row flex-wrap gap-1.5">
+            <View className="rounded-md border border-border bg-muted px-2 py-0.5">
+              <Text className="text-xs text-foreground" numberOfLines={1}>
+                {tag}
+              </Text>
+            </View>
+            {role !== "teacher" && card ? (
+              <View className="rounded-md border border-border bg-muted px-2 py-0.5">
+                <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                  {card.teacherName}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        <View className="mt-2 flex-row flex-wrap items-center gap-2">
+          <Text className="text-sm font-medium text-foreground">{timeRange}</Text>
+          <Text className="text-xs text-muted-foreground">{periodHourLabel(period)}</Text>
+        </View>
+        {card?.roomName ? (
+          <View className="mt-1.5 flex-row items-center gap-1">
+            <Ionicons name="location-outline" size={14} color="#737373" />
+            <Text className="text-xs text-muted-foreground">{card.roomName}</Text>
+          </View>
+        ) : null}
+        {footer ? <Text className="mt-2 text-xs text-muted-foreground">{footer}</Text> : null}
+      </View>
+      <View className="items-center justify-center pl-1">
+        <Ionicons name="chevron-forward" size={20} color="#a3a3a3" />
+      </View>
+    </Pressable>
+  )
+}
+
+function showScheduleDetail(row: ScheduleRow, role: PortalRole) {
+  if (row.kind === "period_suspended") {
+    Alert.alert(row.period.label, "This teaching period is suspended for the day.")
+    return
+  }
+  const { card, period } = row
+  const lines = [
+    card.subjectName,
+    `Code: ${card.subjectCode}`,
+    role === "teacher" ? `Class: ${card.classLabel}` : `Teacher: ${card.teacherName}`,
+    role !== "teacher" ? `Class: ${card.classLabel}` : null,
+    `Time: ${card.startTime} – ${card.endTime}`,
+    periodHourLabel(period),
+    card.roomName ? `Room: ${card.roomName}` : null,
+    card.suspended
+      ? `Status: Suspended${card.suspensionReason ? ` (${SUSPEND_LABELS[card.suspensionReason] ?? card.suspensionReason})` : ""}`
+      : null,
+  ].filter(Boolean) as string[]
+
+  Alert.alert(card.subjectName, lines.join("\n"))
+}
+
+export function TimetableScreen({
+  title,
+  role,
+  subtitle,
+}: {
+  title: string
+  role: PortalRole
+  subtitle?: string
+}) {
+  const insets = useSafeAreaInsets()
+  const { user, getAccessToken, ready } = useAuth()
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(schoolToday()))
+  const [selectedDate, setSelectedDate] = useState(() => schoolToday())
+  const [data, setData] = useState<PortalTimetableWeek | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState("")
+
+  const load = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!user) {
+        setData(null)
+        setLoading(false)
+        return
+      }
+      const token = getAccessToken()
+      if (!token) {
+        setError("Sign in to view your timetable.")
+        setLoading(false)
+        return
+      }
+      if (!opts?.silent) setLoading(true)
+      setError("")
+      try {
+        const result = await fetchPortalTimetableWeek(user.schoolCode, token, weekStart)
+        setData(result)
+        setSelectedDate((current) =>
+          result.days.some((day) => day.date === current) ? current : (result.days[0]?.date ?? current),
+        )
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Timetable could not be loaded.")
+        setData(null)
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+      }
+    },
+    [user, getAccessToken, weekStart, user?.selectedStudent?.studentId],
+  )
+
+  useEffect(() => {
+    if (!ready) return
+    void load()
+  }, [load, ready])
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true)
+    void load({ silent: true })
+  }, [load])
+
+  const days = data?.days ?? []
+  const periods = data?.periods ?? []
+  const selectedDay = days.find((d) => d.date === selectedDate) ?? days[0]
+  const scheduleRows = useMemo(
+    () => (selectedDay ? buildScheduleRows(selectedDay, periods) : []),
+    [selectedDay, periods],
+  )
+
+  const contextSubtitle =
+    role === "parent" && data?.contextLabel ? data.contextLabel : subtitle
+
+  function shiftWeek(delta: number) {
+    const nextStart = addDays(weekStart, delta)
+    setWeekStart(nextStart)
+    setSelectedDate((current) => {
+      const next = addDays(current, delta)
+      return next
+    })
+  }
+
+  function goToday() {
+    const today = schoolToday()
+    setWeekStart(startOfWeek(today))
+    setSelectedDate(today)
+  }
+
+  return (
+    <View className="flex-1 bg-background">
+      <ScreenHeader title={title} right={role === "parent" ? undefined : null} />
+      {contextSubtitle ? (
+        <Text className="border-b border-border px-4 pb-3 text-sm text-muted-foreground">{contextSubtitle}</Text>
+      ) : null}
+
+      <View className="flex-row items-center gap-1 border-b border-border px-2 py-2">
+        <Pressable
+          accessibilityLabel="Previous week"
+          onPress={() => shiftWeek(-7)}
+          className="h-10 w-10 items-center justify-center"
+        >
+          <Ionicons name="chevron-back" size={20} color="#1447e6" />
+        </Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
+          {days.map((day) => {
+            const selected = day.date === selectedDay?.date
+            return (
+              <Pressable
+                key={day.date}
+                onPress={() => setSelectedDate(day.date)}
+                className={`min-w-[4.5rem] items-center rounded-xl px-3 py-2 ${selected ? "bg-primary" : "bg-transparent"}`}
+              >
+                <Text className={`text-[10px] font-semibold ${selected ? "text-primary-foreground" : "text-muted-foreground"}`}>
+                  {monthDayLabel(day.date)}
+                </Text>
+                <Text className={`text-xs font-medium ${selected ? "text-primary-foreground" : "text-foreground"}`}>
+                  {day.weekday.slice(0, 3).toUpperCase()}
+                </Text>
+                {day.isToday ? (
+                  <View className={`mt-0.5 h-1 w-1 rounded-full ${selected ? "bg-primary-foreground" : "bg-primary"}`} />
+                ) : null}
+              </Pressable>
+            )
+          })}
+        </ScrollView>
+        <Pressable
+          accessibilityLabel="Next week"
+          onPress={() => shiftWeek(7)}
+          className="h-10 w-10 items-center justify-center"
+        >
+          <Ionicons name="chevron-forward" size={20} color="#1447e6" />
+        </Pressable>
+      </View>
+
+      <Pressable onPress={goToday} className="self-end px-4 py-2">
+        <Text className="text-sm font-medium text-primary">Today</Text>
+      </Pressable>
+
+      {loading && !data ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={PRIMARY_COLOR} />
+        </View>
+      ) : error ? (
+        <ScreenState
+          illustration={require("../../assets/illustrations/no-content.png")}
+          title="Could not load timetable"
+          description={error}
+          actionLabel="Try again"
+          onAction={() => void load()}
+        />
+      ) : !data || days.length === 0 ? (
+        <ScreenState
+          illustration={require("../../assets/illustrations/no-content.png")}
+          title="No timetable yet"
+          description="Your school may still be setting up the bell schedule or class assignments for this week."
+        />
+      ) : (
+        <ScrollView
+          className="flex-1 px-4"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          refreshControl={<PortalRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
+          <Text className="mb-2 text-2xl font-bold text-foreground">Schedules</Text>
+          {data.academicYear?.name ? (
+            <Text className="mb-3 text-xs text-muted-foreground">Academic year {data.academicYear.name}</Text>
+          ) : null}
+
+          {selectedDay?.holiday ? (
+            <View className="mb-4 rounded-xl bg-accent px-4 py-3">
+              <Text className="text-sm font-medium text-accent-foreground">Holiday · {selectedDay.holiday.title}</Text>
+              {selectedDay.holiday.description ? (
+                <Text className="mt-1 text-xs text-muted-foreground">{selectedDay.holiday.description}</Text>
+              ) : null}
+            </View>
+          ) : scheduleRows.length === 0 ? (
+            <Text className="py-8 text-center text-sm text-muted-foreground">No classes scheduled for this day.</Text>
+          ) : (
+            scheduleRows.map((row) => (
+              <ScheduleRowView
+                key={row.key}
+                row={row}
+                role={role}
+                onPress={() => showScheduleDetail(row, role)}
+              />
+            ))
+          )}
+        </ScrollView>
+      )}
+    </View>
+  )
+}

@@ -317,6 +317,41 @@ async function replaceClassTeacherAssignments(
   }
 }
 
+async function resolveAcademicYearId(schoolId: string, academicYearId?: string) {
+  const db = getDb()
+  if (academicYearId) {
+    const [year] = await db
+      .select()
+      .from(academicYears)
+      .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.id, academicYearId)))
+      .limit(1)
+    if (!year) {
+      throw new ApiError(404, "NOT_FOUND", "The academic year was not found.")
+    }
+    return year
+  }
+  const [active] = await db
+    .select()
+    .from(academicYears)
+    .where(and(eq(academicYears.schoolId, schoolId), eq(academicYears.status, "active")))
+    .limit(1)
+  if (!active) {
+    throw new ApiError(400, "NO_ACTIVE_YEAR", "Activate an academic year before filtering by subject or class.")
+  }
+  return active
+}
+
+function intersectStaffIds(current: string[] | null, next: string[]) {
+  if (next.length === 0) {
+    return []
+  }
+  if (current === null) {
+    return next
+  }
+  const allowed = new Set(next)
+  return current.filter((id) => allowed.has(id))
+}
+
 function teacherListItem(row: typeof staffProfiles.$inferSelect, departmentName: string | null) {
   return {
     id: row.id,
@@ -338,6 +373,9 @@ function teacherListItem(row: typeof staffProfiles.$inferSelect, departmentName:
 
 export async function listTeachers(school: ResolvedSchool, query: TeacherDirectoryQuery) {
   const db = getDb()
+  const hasAssignmentFilter = Boolean(query.subjectId || query.assignedSectionId || query.classTeacherSectionId)
+  let academicYearId: string | undefined
+
   const filters = [eq(staffProfiles.schoolId, school.id)]
   if (query.status) {
     filters.push(eq(staffProfiles.status, query.status))
@@ -364,6 +402,75 @@ export async function listTeachers(school: ResolvedSchool, query: TeacherDirecto
       )!,
     )
   }
+
+  if (hasAssignmentFilter || query.academicYearId) {
+    const year = await resolveAcademicYearId(school.id, query.academicYearId)
+    academicYearId = year.id
+    let staffIds: string[] | null = null
+
+    if (query.subjectId) {
+      const rows = await db
+        .select({ staffId: teacherSubjectAssignments.staffId })
+        .from(teacherSubjectAssignments)
+        .where(
+          and(
+            eq(teacherSubjectAssignments.schoolId, school.id),
+            eq(teacherSubjectAssignments.academicYearId, year.id),
+            eq(teacherSubjectAssignments.subjectId, query.subjectId),
+            eq(teacherSubjectAssignments.status, "active"),
+          ),
+        )
+      staffIds = intersectStaffIds(staffIds, [...new Set(rows.map((row) => row.staffId))])
+    }
+
+    if (query.assignedSectionId) {
+      const rows = await db
+        .select({ staffId: teacherSectionAssignments.staffId })
+        .from(teacherSectionAssignments)
+        .where(
+          and(
+            eq(teacherSectionAssignments.schoolId, school.id),
+            eq(teacherSectionAssignments.academicYearId, year.id),
+            eq(teacherSectionAssignments.sectionId, query.assignedSectionId),
+            eq(teacherSectionAssignments.status, "active"),
+          ),
+        )
+      staffIds = intersectStaffIds(staffIds, [...new Set(rows.map((row) => row.staffId))])
+    }
+
+    if (query.classTeacherSectionId) {
+      const rows = await db
+        .select({ staffId: classTeacherAssignments.staffId })
+        .from(classTeacherAssignments)
+        .where(
+          and(
+            eq(classTeacherAssignments.schoolId, school.id),
+            eq(classTeacherAssignments.academicYearId, year.id),
+            eq(classTeacherAssignments.sectionId, query.classTeacherSectionId),
+            eq(classTeacherAssignments.status, "active"),
+          ),
+        )
+      staffIds = intersectStaffIds(staffIds, [...new Set(rows.map((row) => row.staffId))])
+    }
+
+    if (staffIds !== null && staffIds.length === 0) {
+      return {
+        teachers: [],
+        pagination: {
+          page: query.page,
+          pageSize: query.pageSize,
+          total: 0,
+          totalPages: 1,
+        },
+        academicYearId: year.id,
+      }
+    }
+
+    if (staffIds !== null) {
+      filters.push(inArray(staffProfiles.id, staffIds))
+    }
+  }
+
   const whereClause = and(...filters)
   const countRow = await db.select({ total: count() }).from(staffProfiles).where(whereClause)
   const total = Number(countRow[0]?.total ?? 0)
@@ -399,6 +506,7 @@ export async function listTeachers(school: ResolvedSchool, query: TeacherDirecto
   return {
     teachers: items,
     pagination: { page: query.page, pageSize: query.pageSize, total, totalPages },
+    ...(academicYearId ? { academicYearId } : {}),
   }
 }
 

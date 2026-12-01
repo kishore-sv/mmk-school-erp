@@ -331,20 +331,31 @@ export async function setPeriodStatus(
   })
 }
 
+function compareRoomLabels(left: string, right: string) {
+  return left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" })
+}
+
 export async function listRooms(school: ResolvedSchool) {
   const rows = await getDb()
     .select()
     .from(schoolRooms)
     .where(eq(schoolRooms.schoolId, school.id))
-    .orderBy(asc(schoolRooms.name))
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    code: row.code,
-    capacity: row.capacity,
-    roomType: row.roomType,
-    status: row.status,
-  }))
+  return rows
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      code: row.code,
+      capacity: row.capacity,
+      roomType: row.roomType,
+      status: row.status,
+    }))
+    .sort((left, right) => {
+      const byName = compareRoomLabels(left.name, right.name)
+      if (byName !== 0) {
+        return byName
+      }
+      return compareRoomLabels(left.code, right.code)
+    })
 }
 
 export async function createRoom(

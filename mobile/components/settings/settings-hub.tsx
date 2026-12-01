@@ -3,6 +3,7 @@ import { router } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 
 import { useAuth } from "../../hooks/use-auth"
+import { AccountAvatar } from "../ui/account-avatar"
 import { PrimaryButton } from "../ui/primary-button"
 
 export type SettingsLink = {
@@ -17,8 +18,22 @@ export function SettingsHub({ links }: { links: SettingsLink[] }) {
     <View className="gap-3 px-4 pt-4">
       <View className="rounded-2xl border border-border bg-background p-4">
         <Text className="text-sm text-muted-foreground">Signed in as</Text>
-        <Text className="mt-1 text-lg font-semibold text-foreground">{user?.displayName}</Text>
-        <Text className="text-sm text-muted-foreground">{user?.subtitle}</Text>
+        {user ? (
+          <View className="mt-3 flex-row items-center gap-3">
+            <AccountAvatar user={user} size={52} />
+            <View className="min-w-0 flex-1">
+              <Text className="text-lg font-semibold text-foreground" numberOfLines={2}>
+                {user.displayName}
+              </Text>
+              <Text className="mt-0.5 text-sm text-muted-foreground">{user.loginUsername}</Text>
+              {user.subtitle ? (
+                <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={2}>
+                  {user.subtitle}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
       </View>
       {links.map((link) => (
         <Pressable

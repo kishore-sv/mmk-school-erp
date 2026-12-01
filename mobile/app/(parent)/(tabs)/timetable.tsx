@@ -1,5 +1,5 @@
-import { PortalFeatureScreen } from "../../../components/screens/portal-feature-screen"
+import { TimetableScreen } from "../../../components/timetable/timetable-screen"
 
-export default function Page() {
-  return <PortalFeatureScreen title="Timetable" description="Timetable for the selected child." />
+export default function ParentTimetableTab() {
+  return <TimetableScreen title="Timetable" role="parent" subtitle="Timetable for the selected child." />
 }

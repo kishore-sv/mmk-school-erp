@@ -1,0 +1,60 @@
+export const NOTIFICATION_ICON_DEFINITIONS = {
+  bell: { iconKey: "bell" as const, bg: "#f1f5f9", fg: "#475569", ionName: "notifications-outline" as const },
+  "calendar-x": { iconKey: "calendar-x" as const, bg: "#e0f2fe", fg: "#0369a1", ionName: "calendar-outline" as const },
+  wallet: { iconKey: "wallet" as const, bg: "#fef3c7", fg: "#b45309", ionName: "wallet-outline" as const },
+  megaphone: { iconKey: "megaphone" as const, bg: "#ede9fe", fg: "#6d28d9", ionName: "megaphone-outline" as const },
+}
+
+export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
+
+const NOTIFICATION_TYPE_ICON_KEY: Record<string, NotificationIconKey> = {
+  LEGACY_IN_APP: "bell",
+  CUSTOM: "bell",
+  STUDENT_ABSENT: "calendar-x",
+  FEE_REMINDER: "wallet",
+  ANNOUNCEMENT_PUBLISHED: "megaphone",
+}
+
+const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey> = {
+  system: "bell",
+  attendance: "calendar-x",
+  fees: "wallet",
+  announcements: "megaphone",
+}
+
+export function resolveNotificationVisual(input: {
+  type?: string | null
+  iconKey?: string | null
+  category?: string | null
+}) {
+  const keyFromIcon =
+    input.iconKey && input.iconKey in NOTIFICATION_ICON_DEFINITIONS
+      ? (input.iconKey as NotificationIconKey)
+      : null
+  if (keyFromIcon) {
+    return NOTIFICATION_ICON_DEFINITIONS[keyFromIcon]
+  }
+  const keyFromType = input.type ? NOTIFICATION_TYPE_ICON_KEY[input.type] : undefined
+  if (keyFromType) {
+    return NOTIFICATION_ICON_DEFINITIONS[keyFromType]
+  }
+  const keyFromCategory = input.category ? NOTIFICATION_CATEGORY_ICON_KEY[input.category] : undefined
+  if (keyFromCategory) {
+    return NOTIFICATION_ICON_DEFINITIONS[keyFromCategory]
+  }
+  return NOTIFICATION_ICON_DEFINITIONS.bell
+}
+
+export function formatNotificationTimestamp(iso: string): string {
+  const date = new Date(iso)
+  const diffMs = Date.now() - date.getTime()
+  const diffSec = Math.round(diffMs / 1000)
+  if (diffSec < 60) return "Just now"
+  const diffMin = Math.round(diffSec / 60)
+  if (diffMin < 60) return `${diffMin} min ago`
+  const diffHr = Math.round(diffMin / 60)
+  if (diffHr < 24) return `${diffHr} hour${diffHr === 1 ? "" : "s"} ago`
+  const diffDay = Math.round(diffHr / 24)
+  if (diffDay < 7) return `${diffDay} day${diffDay === 1 ? "" : "s"} ago`
+  return date.toLocaleString()
+}

@@ -9,11 +9,18 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PortalDashboardPayload } from "@/features/portal-types"
+import { PortalDashboardProfileCard } from "@/features/dashboard/portal-dashboard-profile-card"
 import { portalApi } from "@/lib/api"
 import { formatDisplayDate, formatDisplayDateLong } from "@/lib/format-display-date"
 import { notifyApiFailure } from "@/lib/notify"
 
 type Role = "teacher" | "student" | "parent"
+
+const PROFILE_HREF: Record<Role, string> = {
+  teacher: "/teacher/profile",
+  student: "/student/profile",
+  parent: "/parent/profile",
+}
 
 const QUICK_LINKS: Record<Role, Array<{ title: string; href: string; description: string }>> = {
   teacher: [
@@ -53,6 +60,7 @@ export function PortalDashboard({ role }: { role: Role }) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-44 w-full rounded-2xl" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
@@ -63,21 +71,20 @@ export function PortalDashboard({ role }: { role: Role }) {
     return <PortalEmptyState title="Dashboard unavailable" description="Sign in again to load your overview." />
   }
 
-  const subtitle =
-    role === "parent" && data.selectedChild
-      ? `Viewing ${data.selectedChild.displayName}${
-          data.selectedChild.classLabel
-            ? ` · ${data.selectedChild.classLabel} ${data.selectedChild.sectionLabel ?? ""}`.trim()
-            : ""
-        }`
-      : user.schoolName
+  const profileHeading = role === "parent" ? "My child" : "My profile"
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
+        <p className="text-muted-foreground mt-1 text-sm">{user.schoolName}</p>
       </div>
+
+      <PortalDashboardProfileCard
+        card={data.profileCard}
+        profileHref={PROFILE_HREF[role]}
+        heading={profileHeading}
+      />
 
       <Card>
         <CardHeader className="pb-2">

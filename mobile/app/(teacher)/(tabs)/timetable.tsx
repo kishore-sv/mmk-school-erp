@@ -1,7 +1,5 @@
-import { PortalFeatureScreen } from "../../../components/screens/portal-feature-screen"
+import { TimetableScreen } from "../../../components/timetable/timetable-screen"
 
-export default function Page() {
-  return (
-    <PortalFeatureScreen title="My timetable" description="Your teaching timetable will appear here when the timetable API is connected." />
-  )
+export default function TeacherTimetableTab() {
+  return <TimetableScreen title="Timetable" role="teacher" subtitle="Your teaching schedule for the week." />
 }

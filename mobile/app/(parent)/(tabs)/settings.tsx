@@ -12,7 +12,6 @@ export default function ParentSettings() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <SettingsHub
           links={[
-            { title: "Help", href: "/(parent)/help", icon: "headset-outline" },
             { title: "Child profile", href: "/(parent)/profile", icon: "people-outline" },
             { title: "Diary & homework", href: "/(parent)/diary-homework", icon: "book-outline" },
             { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" },
@@ -20,6 +19,7 @@ export default function ParentSettings() {
             { title: "Communication", href: "/(parent)/communication", icon: "chatbubbles-outline" },
             { title: "Notifications", href: "/(parent)/notifications", icon: "notifications-outline" },
             { title: "Transport routes", href: "/(parent)/transport-routes", icon: "bus-outline" },
+            { title: "Help", href: "/(parent)/help", icon: "headset-outline" },
           ]}
         />
       </ScrollView>

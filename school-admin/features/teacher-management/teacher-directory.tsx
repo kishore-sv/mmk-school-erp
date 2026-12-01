@@ -27,11 +27,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { academicYearSelectRecord } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { formatDisplayDate } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
 
+import { sectionSelectLabel, type AcademicYear, type Grade, type Section } from "../student-management/student-types"
 import { AddTeacherSheet } from "./add-teacher-sheet"
 import {
   employmentStatusLabels,
@@ -39,6 +41,8 @@ import {
   type Department,
   type TeacherListItem,
 } from "./teacher-types"
+
+type SubjectOption = { id: string; name: string; code: string }
 
 const VIEW_KEY = "teacher-directory-view"
 
@@ -59,6 +63,10 @@ function initials(name: string) {
 }
 
 export function TeacherDirectory() {
+  const [years, setYears] = useState<AcademicYear[]>([])
+  const [grades, setGrades] = useState<Grade[]>([])
+  const [sections, setSections] = useState<Section[]>([])
+  const [subjects, setSubjects] = useState<SubjectOption[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [teachers, setTeachers] = useState<TeacherListItem[]>([])
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -70,9 +78,13 @@ export function TeacherDirectory() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
+  const [academicYearId, setAcademicYearId] = useState("")
   const [departmentId, setDepartmentId] = useState("")
   const [employmentType, setEmploymentType] = useState("")
   const [employmentStatus, setEmploymentStatus] = useState("")
+  const [subjectId, setSubjectId] = useState("")
+  const [assignedSectionId, setAssignedSectionId] = useState("")
+  const [classTeacherSectionId, setClassTeacherSectionId] = useState("")
   const [status, setStatus] = useState("active")
   const [page, setPage] = useState(1)
   const [view, setView] = useState<"table" | "grid">("table")
@@ -86,6 +98,14 @@ export function TeacherDirectory() {
       ...Object.fromEntries(departments.filter((d) => d.status === "active").map((d) => [d.id, d.name])),
     }),
     [departments],
+  )
+
+  const sectionOptions = useMemo(
+    () => ({
+      "": "All classes",
+      ...Object.fromEntries(sections.map((s) => [s.id, sectionSelectLabel(s, grades)])),
+    }),
+    [sections, grades],
   )
 
   useEffect(() => {
@@ -102,7 +122,17 @@ export function TeacherDirectory() {
 
   useEffect(() => {
     setPage(1)
-  }, [debouncedSearch, departmentId, employmentType, employmentStatus, status])
+  }, [
+    debouncedSearch,
+    academicYearId,
+    departmentId,
+    employmentType,
+    employmentStatus,
+    subjectId,
+    assignedSectionId,
+    classTeacherSectionId,
+    status,
+  ])
 
   const loadTeachers = useCallback(async () => {
     setLoading(true)
@@ -113,6 +143,9 @@ export function TeacherDirectory() {
       if (debouncedSearch) {
         params.set("q", debouncedSearch)
       }
+      if (academicYearId) {
+        params.set("academicYearId", academicYearId)
+      }
       if (departmentId) {
         params.set("departmentId", departmentId)
       }
@@ -122,31 +155,82 @@ export function TeacherDirectory() {
       if (employmentStatus) {
         params.set("employmentStatus", employmentStatus)
       }
+      if (subjectId) {
+        params.set("subjectId", subjectId)
+      }
+      if (assignedSectionId) {
+        params.set("assignedSectionId", assignedSectionId)
+      }
+      if (classTeacherSectionId) {
+        params.set("classTeacherSectionId", classTeacherSectionId)
+      }
       if (status) {
         params.set("status", status)
       }
       params.set("sort", "name")
-      const result = await api<{ teachers: TeacherListItem[]; pagination: PaginationMeta }>(
-        `/teachers?${params.toString()}`,
-      )
+      const result = await api<{
+        teachers: TeacherListItem[]
+        pagination: PaginationMeta
+        academicYearId?: string
+      }>(`/teachers?${params.toString()}`)
       setTeachers(result.teachers)
       setPagination(result.pagination)
+      if (!academicYearId && result.academicYearId) {
+        setAcademicYearId(result.academicYearId)
+      }
     } catch (caught) {
       notifyApiFailure(caught, "Teachers could not be loaded")
     } finally {
       setLoading(false)
     }
-  }, [page, debouncedSearch, departmentId, employmentType, employmentStatus, status])
+  }, [
+    page,
+    debouncedSearch,
+    academicYearId,
+    departmentId,
+    employmentType,
+    employmentStatus,
+    subjectId,
+    assignedSectionId,
+    classTeacherSectionId,
+    status,
+  ])
 
   useEffect(() => {
     void loadTeachers()
   }, [loadTeachers])
 
   useEffect(() => {
-    void api<{ departments: Department[] }>("/departments")
-      .then((result) => setDepartments(result.departments))
+    void (async () => {
+      try {
+        const [departmentsResult, yearsResult, gradesResult, subjectsResult] = await Promise.all([
+          api<{ departments: Department[] }>("/departments"),
+          api<{ academicYears: AcademicYear[] }>("/academic-years"),
+          api<{ grades: Grade[] }>("/grades"),
+          api<{ subjects: SubjectOption[] }>("/subjects"),
+        ])
+        setDepartments(departmentsResult.departments)
+        setYears(yearsResult.academicYears)
+        setGrades(gradesResult.grades)
+        setSubjects(subjectsResult.subjects)
+        const active = yearsResult.academicYears.find((y) => y.status === "active")
+        if (active && !academicYearId) {
+          setAcademicYearId(active.id)
+        }
+      } catch {
+        // filters are optional; list load will surface errors
+      }
+    })()
+  }, [academicYearId])
+
+  useEffect(() => {
+    if (!academicYearId) {
+      return
+    }
+    void api<{ sections: Section[] }>(`/sections?academicYearId=${encodeURIComponent(academicYearId)}`)
+      .then((result) => setSections(result.sections))
       .catch(() => undefined)
-  }, [])
+  }, [academicYearId])
 
   function changeView(next: string) {
     if (next !== "table" && next !== "grid") {
@@ -174,7 +258,16 @@ export function TeacherDirectory() {
   }
 
   const archiveTarget = teachers.find((t) => t.id === archiveId)
-  const emptyFiltered = Boolean(debouncedSearch || departmentId || employmentType || employmentStatus || status !== "active")
+  const emptyFiltered = Boolean(
+    debouncedSearch ||
+      departmentId ||
+      employmentType ||
+      employmentStatus ||
+      subjectId ||
+      assignedSectionId ||
+      classTeacherSectionId ||
+      status !== "active",
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,7 +279,7 @@ export function TeacherDirectory() {
         </Button>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <FilterField label="Search">
           <Input
             placeholder="Name, employee ID, email…"
@@ -194,7 +287,35 @@ export function TeacherDirectory() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </FilterField>
+        <FilterSelect
+          label="Academic year"
+          value={academicYearId}
+          onChange={(value) => {
+            setAcademicYearId(value)
+            setAssignedSectionId("")
+            setClassTeacherSectionId("")
+          }}
+          options={academicYearSelectRecord(years)}
+        />
         <FilterSelect label="Department" value={departmentId} onChange={setDepartmentId} options={departmentOptions} />
+        <FilterSelect
+          label="Subject"
+          value={subjectId}
+          onChange={setSubjectId}
+          options={{ "": "All subjects", ...Object.fromEntries(subjects.map((s) => [s.id, s.name])) }}
+        />
+        <FilterSelect
+          label="Class assigned"
+          value={assignedSectionId}
+          onChange={setAssignedSectionId}
+          options={sectionOptions}
+        />
+        <FilterSelect
+          label="Class teacher for"
+          value={classTeacherSectionId}
+          onChange={setClassTeacherSectionId}
+          options={sectionOptions}
+        />
         <FilterSelect
           label="Employment type"
           value={employmentType}

@@ -25,6 +25,11 @@ type ChildSwitcherContextValue = {
 
 const ChildSwitcherContext = createContext<ChildSwitcherContextValue | null>(null)
 
+function childClassSection(child: LinkedChild): string | null {
+  const line = [child.classLabel, child.sectionLabel].filter(Boolean).join(" · ")
+  return line || null
+}
+
 export function ChildSwitcherProvider({ children }: { children: ReactNode }) {
   const { user, selectChild } = useAuth()
   const sheetRef = useRef<BottomSheetModal>(null)
@@ -104,7 +109,7 @@ export function ChildSwitcherProvider({ children }: { children: ReactNode }) {
                   <View className="flex-1">
                     <Text className="text-base font-medium text-foreground">{child.displayName}</Text>
                     <Text className="mt-1 text-sm text-muted-foreground">
-                      {[child.classLabel, child.sectionLabel].filter(Boolean).join(" · ") || "Class not set"}
+                      {childClassSection(child) ?? "Class not set"}
                     </Text>
                   </View>
 
@@ -119,31 +124,52 @@ export function ChildSwitcherProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** Compact header pill (avatar + name); opens the switcher sheet. */
+/** Compact header pill (avatar + name + class · section); opens the switcher sheet when multiple children. */
 export function ChildSwitcherChip() {
   const ctx = useContext(ChildSwitcherContext)
   const { user } = useAuth()
   const selected = user?.selectedStudent
 
-  if (!ctx || !selected) {
+  if (user?.role !== "parent" || !selected) {
     return null
   }
 
   const name = selected.displayName
-  const firstName = name.split(/\s+/)[0] ?? name
+  const classSection = childClassSection(selected)
+  const canSwitch = Boolean(ctx)
+
+  const inner = (
+    <>
+      <PhotoAvatar photoUrl={selected.photoUrl} name={name} size={32} />
+      <View className="min-w-0 flex-1">
+        <Text className="text-xs font-semibold leading-4 text-foreground" numberOfLines={1}>
+          {name}
+        </Text>
+        {classSection ? (
+          <Text className="text-[10px] font-normal leading-3.5 text-foreground" numberOfLines={1}>
+            {classSection}
+          </Text>
+        ) : null}
+      </View>
+      {canSwitch ? <Ionicons name="chevron-down" size={14} color="#737373" /> : null}
+    </>
+  )
+
+  const className =
+    "max-w-[168px] flex-row items-center gap-1.5 rounded-full border border-border bg-muted py-1 pl-1 pr-2"
+
+  if (!canSwitch) {
+    return <View className={className}>{inner}</View>
+  }
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Viewing ${name}. Switch child`}
-      onPress={ctx.present}
-      className="max-w-[148px] flex-row items-center gap-1 rounded-full border border-border bg-muted py-0.5 pl-0.5 pr-2"
+      onPress={() => ctx?.present()}
+      className={className}
     >
-      <PhotoAvatar photoUrl={selected.photoUrl} name={name} size={28} />
-      <Text className="min-w-0 ml-1 flex-1 text-xs font-semibold text-foreground" numberOfLines={1}>
-        {firstName}
-      </Text>
-      <Ionicons name="chevron-down" size={14} color="#737373" />
+      {inner}
     </Pressable>
   )
 }

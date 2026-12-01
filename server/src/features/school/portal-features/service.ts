@@ -3,6 +3,8 @@ import { and, eq } from "drizzle-orm"
 import { getDb } from "../../../db"
 import {
   grades,
+  guardianRelationships,
+  parentProfiles,
   schoolDepartments,
   sections,
   staffProfiles,
@@ -239,6 +241,102 @@ export async function portalProfile(school: ResolvedSchool, user: PortalFeatures
   }
 }
 
+const GUARDIAN_LABELS: Record<string, string> = {
+  father: "Father",
+  mother: "Mother",
+  guardian: "Guardian",
+  grandparent: "Grandparent",
+  other: "Guardian",
+}
+
+const GUARDIAN_ORDER = ["father", "mother", "guardian", "grandparent", "other"] as const
+
+async function studentGuardianSummary(schoolId: string, studentId: string) {
+  const rows = await getDb()
+    .select({
+      relationshipType: guardianRelationships.relationshipType,
+      fullName: parentProfiles.fullName,
+    })
+    .from(guardianRelationships)
+    .innerJoin(parentProfiles, eq(parentProfiles.id, guardianRelationships.parentProfileId))
+    .where(
+      and(
+        eq(guardianRelationships.schoolId, schoolId),
+        eq(guardianRelationships.studentId, studentId),
+        eq(guardianRelationships.status, "active"),
+      ),
+    )
+
+  const byType = new Map<string, string>()
+  for (const row of rows) {
+    if (!byType.has(row.relationshipType)) {
+      byType.set(row.relationshipType, row.fullName)
+    }
+  }
+
+  return GUARDIAN_ORDER.flatMap((type) => {
+    const name = byType.get(type)
+    if (!name) {
+      return []
+    }
+    return [{ label: GUARDIAN_LABELS[type] ?? "Guardian", name }]
+  })
+}
+
+export async function buildDashboardProfileCard(
+  school: ResolvedSchool,
+  user: PortalFeaturesUser,
+  session: PortalSessionSlice,
+) {
+  const profile = await portalProfile(school, user, session)
+
+  if (profile.role === "teacher") {
+    return {
+      role: "teacher" as const,
+      displayName: profile.displayName,
+      photoUrl: profile.photoUrl,
+      staffNumber: profile.staffNumber,
+      designation: profile.designation,
+      departmentName: profile.departmentName,
+      workEmail: profile.workEmail,
+      workPhone: profile.workPhone,
+    }
+  }
+
+  if (profile.role === "student") {
+    const guardians = await studentGuardianSummary(school.id, user.entityId)
+    return {
+      role: "student" as const,
+      displayName: profile.displayName,
+      photoUrl: profile.photoUrl,
+      studentNumber: profile.studentNumber,
+      admissionNumber: profile.admissionNumber,
+      rollNumber: profile.rollNumber,
+      classLabel: profile.classLabel,
+      sectionLabel: profile.sectionLabel,
+      academicYearName: profile.academicYearName,
+      loginUsername: profile.loginUsername,
+      guardians,
+    }
+  }
+
+  return {
+    role: "parent" as const,
+    parentDisplayName: profile.parentDisplayName,
+    loginUsername: profile.loginUsername,
+    child: {
+      displayName: profile.child.displayName,
+      photoUrl: profile.child.photoUrl,
+      studentNumber: profile.child.studentNumber,
+      admissionNumber: profile.child.admissionNumber,
+      rollNumber: profile.child.rollNumber,
+      classLabel: profile.child.classLabel,
+      sectionLabel: profile.child.sectionLabel,
+      academicYearName: profile.child.academicYearName,
+    },
+  }
+}
+
 export async function portalDashboard(school: ResolvedSchool, user: PortalFeaturesUser, session: PortalSessionSlice) {
   const today = todayInSchoolTimezone()
   const month = Number(today.slice(5, 7))
@@ -267,11 +365,14 @@ export async function portalDashboard(school: ResolvedSchool, user: PortalFeatur
     .sort((a, b) => a.startDate.localeCompare(b.startDate))
     .slice(0, 5)
 
+  const profileCard = await buildDashboardProfileCard(school, user, session)
+
   return {
     today,
     greetingName: user.role === "parent" ? user.displayName : user.displayName,
     contextSubtitle: user.subtitle,
     selectedChild: user.selectedStudent ?? null,
+    profileCard,
     todayHoliday: todayEntries.find((entry) => entry.kind === "holiday") ?? null,
     todayEvents: todayEntries.filter((entry) => entry.kind === "event"),
     todayClassCount: todayClasses,

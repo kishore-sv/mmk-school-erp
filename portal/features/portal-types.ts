@@ -59,6 +59,46 @@ export type PortalTimetableWeek = {
   days: PortalTimetableDay[]
 }
 
+export type PortalDashboardProfileCard =
+  | {
+      role: "teacher"
+      displayName: string
+      photoUrl: string | null
+      staffNumber: string
+      designation: string
+      departmentName: string | null
+      workEmail: string
+      workPhone: string | null
+    }
+  | {
+      role: "student"
+      displayName: string
+      photoUrl: string | null
+      studentNumber: string
+      admissionNumber: string | null
+      rollNumber: string | null
+      classLabel: string | null
+      sectionLabel: string | null
+      academicYearName: string
+      loginUsername: string
+      guardians: Array<{ label: string; name: string }>
+    }
+  | {
+      role: "parent"
+      parentDisplayName: string
+      loginUsername: string
+      child: {
+        displayName: string
+        photoUrl: string | null
+        studentNumber: string
+        admissionNumber: string | null
+        rollNumber: string | null
+        classLabel: string | null
+        sectionLabel: string | null
+        academicYearName: string
+      }
+    }
+
 export type PortalDashboardPayload = {
   today: string
   greetingName: string
@@ -69,6 +109,7 @@ export type PortalDashboardPayload = {
     classLabel: string | null
     sectionLabel: string | null
   } | null
+  profileCard: PortalDashboardProfileCard
   todayHoliday: PortalCalendarEntry | null
   todayEvents: PortalCalendarEntry[]
   todayClassCount: number

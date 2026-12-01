@@ -1,90 +1,128 @@
-import { Text, View } from "react-native"
+import { Pressable, Text, View } from "react-native"
 import { LinearGradient } from "expo-linear-gradient"
+import { router } from "expo-router"
 
-import type { PortalRole, PortalUser } from "../../types/portal"
+import type { PortalDashboardProfileCard } from "../../types/portal"
 import { PhotoAvatar } from "../ui/photo-avatar"
-import { parentAvatarGradientColors } from "../../utils/parent-avatar-gradient"
 
-function roleLabel(role: PortalRole): string {
-  if (role === "teacher") return "Teacher"
-  if (role === "student") return "Student"
-  return "Parent"
+function joinBullets(...parts: Array<string | null | undefined>) {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(" · ")
 }
 
-export function DashboardProfileCard({ user }: { user: PortalUser }) {
-  const schoolName = user.schoolName
-  const child = user.selectedStudent
+function classProgramLine(
+  classLabel: string | null,
+  sectionLabel: string | null,
+  academicYearName: string | null | undefined,
+) {
+  const gradeSection = [classLabel, sectionLabel].filter(Boolean).join("-")
+  return joinBullets(gradeSection || null, academicYearName)
+}
 
-  if (user.role === "parent") {
-    const parentInitial = (user.displayName.trim().charAt(0) || "P").toUpperCase()
-    const [from, to] = parentAvatarGradientColors(user.entityId)
-    const childClass =
-      child && [child.classLabel, child.sectionLabel].filter(Boolean).join(" · ")
+function DetailLine({ text }: { text: string | null | undefined }) {
+  if (!text) {
+    return null
+  }
+  return <Text className="text-sm leading-5 text-white/90">{text}</Text>
+}
 
-    return (
-      <View className="rounded-2xl border border-border bg-background p-4">
-        <View className="flex-row items-center gap-3">
-          <LinearGradient
-            colors={[from, to]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text className="text-xl font-semibold text-white">{parentInitial}</Text>
-          </LinearGradient>
-          <View className="min-w-0 flex-1">
-            <Text className="text-sm text-muted-foreground">{schoolName}</Text>
-            <Text className="text-xl font-semibold text-foreground" numberOfLines={2}>
-              {user.displayName}
+const GRADIENT = ["#7c3aed", "#4f46e5", "#0284c7"] as const
+
+export function DashboardProfileCard({
+  card,
+  heading,
+  onPress,
+}: {
+  card: PortalDashboardProfileCard
+  heading: string
+  onPress?: () => void
+}) {
+  const content = (
+    <LinearGradient
+      colors={[...GRADIENT]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ borderRadius: 16, padding: 16 }}
+    >
+      <Text className="text-xs font-semibold tracking-widest text-white/75 uppercase">{heading}</Text>
+
+      {card.role === "student" ? (
+        <View className="mt-4 flex-row items-start gap-3">
+          <View className="rounded-full border-4 border-white/90">
+            <PhotoAvatar photoUrl={card.photoUrl} name={card.displayName} size={72} />
+          </View>
+          <View className="min-w-0 flex-1 gap-1.5">
+            <Text className="text-xl font-semibold text-white" numberOfLines={2}>
+              {card.displayName}
             </Text>
-            <Text className="mt-0.5 text-sm text-muted-foreground">{roleLabel(user.role)} account</Text>
+            <DetailLine
+              text={joinBullets(
+                card.rollNumber ? `Roll No. ${card.rollNumber}` : null,
+                `Student No. ${card.studentNumber}`,
+              )}
+            />
+            <DetailLine text={classProgramLine(card.classLabel, card.sectionLabel, card.academicYearName)} />
+            <DetailLine text={`Portal sign-in · ${card.loginUsername}`} />
+            {card.guardians.map((guardian) => (
+              <DetailLine key={guardian.label} text={`${guardian.label} · ${guardian.name}`} />
+            ))}
           </View>
         </View>
+      ) : null}
 
-        {child ? (
-          <View className="mt-4 flex-row items-center gap-3 border-t border-border pt-4">
-            <PhotoAvatar photoUrl={child.photoUrl} name={child.displayName} size={48} />
-            <View className="min-w-0 flex-1">
-              <Text className="text-xs text-muted-foreground">Viewing child</Text>
-              <Text className="text-base font-semibold text-foreground" numberOfLines={2}>
-                {child.displayName}
-              </Text>
-              {childClass ? (
-                <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
-                  {childClass}
-                </Text>
-              ) : null}
-            </View>
+      {card.role === "teacher" ? (
+        <View className="mt-4 flex-row items-start gap-3">
+          <View className="rounded-full border-4 border-white/90">
+            <PhotoAvatar photoUrl={card.photoUrl} name={card.displayName} size={72} />
           </View>
-        ) : null}
-      </View>
+          <View className="min-w-0 flex-1 gap-1.5">
+            <Text className="text-xl font-semibold text-white" numberOfLines={2}>
+              {card.displayName}
+            </Text>
+            <DetailLine text={joinBullets(`Staff No. ${card.staffNumber}`, card.designation)} />
+            <DetailLine text={card.departmentName} />
+            <DetailLine text={joinBullets(card.workEmail, card.workPhone)} />
+          </View>
+        </View>
+      ) : null}
+
+      {card.role === "parent" ? (
+        <View className="mt-4 flex-row items-start gap-3">
+          <View className="rounded-full border-4 border-white/90">
+            <PhotoAvatar photoUrl={card.child.photoUrl} name={card.child.displayName} size={72} />
+          </View>
+          <View className="min-w-0 flex-1 gap-1.5">
+            <Text className="text-xl font-semibold text-white" numberOfLines={2}>
+              {card.child.displayName}
+            </Text>
+            <DetailLine
+              text={joinBullets(
+                card.child.rollNumber ? `Roll No. ${card.child.rollNumber}` : null,
+                `Student No. ${card.child.studentNumber}`,
+              )}
+            />
+            <DetailLine
+              text={classProgramLine(card.child.classLabel, card.child.sectionLabel, card.child.academicYearName)}
+            />
+            <DetailLine text={`Parent · ${card.parentDisplayName}`} />
+          </View>
+        </View>
+      ) : null}
+    </LinearGradient>
+  )
+
+  if (onPress) {
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button">
+        {content}
+      </Pressable>
     )
   }
 
-  return (
-    <View className="rounded-2xl border border-border bg-background p-4">
-      <View className="flex-row items-center gap-3">
-        <PhotoAvatar photoUrl={user.profilePhotoUrl} name={user.displayName} size={56} />
-        <View className="min-w-0 flex-1">
-          <Text className="text-sm text-muted-foreground">{schoolName}</Text>
-          <Text className="text-xl font-semibold text-foreground" numberOfLines={2}>
-            {user.displayName}
-          </Text>
-          {user.subtitle ? (
-            <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={2}>
-              {user.subtitle}
-            </Text>
-          ) : (
-            <Text className="mt-0.5 text-sm text-muted-foreground">{roleLabel(user.role)}</Text>
-          )}
-        </View>
-      </View>
-    </View>
-  )
+  return content
+}
+
+export function profileRouteForRole(role: PortalDashboardProfileCard["role"]): string {
+  if (role === "teacher") return "/(teacher)/profile"
+  if (role === "student") return "/(student)/profile"
+  return "/(parent)/profile"
 }

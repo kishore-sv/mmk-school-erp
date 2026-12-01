@@ -1,5 +1,11 @@
-import { PortalFeatureScreen } from "../../components/screens/portal-feature-screen"
+import { PortalProfileScreen } from "../../components/profile/portal-profile-screen"
 
-export default function Page() {
-  return <PortalFeatureScreen title="Child profile" description="Profile for the selected linked child." showBack />
+export default function ParentProfileScreen() {
+  return (
+    <PortalProfileScreen
+      title="Child profile"
+      description="Class and enrollment details for the selected child."
+      showBack
+    />
+  )
 }

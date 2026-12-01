@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/db/migrate.ts",
     "db:seed": "bun src/db/seed.ts",
+    "db:seed:bharath": "bun src/db/seed-bharath-school-population.ts",
     "db:test:prepare": "bun -e \"import { ensurePostgresDatabase, resolveTestPostgresUrl } from './src/db/postgres-test.ts'; const url = resolveTestPostgresUrl(process.env); await ensurePostgresDatabase(url); console.log('Test database ready:', url);\"",
     "test": "NODE_ENV=test bun test"
   },

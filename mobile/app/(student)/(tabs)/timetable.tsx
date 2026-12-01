@@ -1,5 +1,5 @@
-import { PortalFeatureScreen } from "../../../components/screens/portal-feature-screen"
+import { TimetableScreen } from "../../../components/timetable/timetable-screen"
 
-export default function Page() {
-  return <PortalFeatureScreen title="Timetable" description="Your class timetable will load from the same source as the web Portal." />
+export default function StudentTimetableTab() {
+  return <TimetableScreen title="Timetable" role="student" subtitle="Your class schedule for the week." />
 }

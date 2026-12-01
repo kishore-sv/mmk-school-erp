@@ -1,11 +1,5 @@
-import { PortalFeatureScreen } from "../../components/screens/portal-feature-screen"
+import { PortalNotificationsScreen } from "../../components/notifications/portal-notifications-screen"
 
-export default function Page() {
-  return (
-    <PortalFeatureScreen
-      title="Notifications"
-      description="In-app notifications will appear here when delivery is implemented."
-      showBack
-    />
-  )
+export default function StudentNotificationsScreen() {
+  return <PortalNotificationsScreen showBack />
 }

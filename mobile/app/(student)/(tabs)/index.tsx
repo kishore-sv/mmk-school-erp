@@ -1,5 +1,5 @@
-import { DashboardScreen } from "../../../components/screens/portal-feature-screen"
+import { PortalDashboardScreen } from "../../../components/dashboard/portal-dashboard-screen"
 
 export default function StudentDashboard() {
-  return <DashboardScreen title="Dashboard" />
+  return <PortalDashboardScreen role="student" />
 }
