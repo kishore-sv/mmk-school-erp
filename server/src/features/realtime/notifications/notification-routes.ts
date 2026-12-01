@@ -169,6 +169,33 @@ function appendRequiredQueryParams(path: string, definition: NotificationRouteDe
  * Resolves an in-app navigation path for a notification action using the central registry.
  * Portal paths are chosen from the authenticated recipient kind (teacher/student/parent).
  */
+/** Expo Router path for native push tap / cold-start deep links. */
+export function resolveMobileNotificationDestination(input: {
+  actionKey: string | null | undefined
+  recipientKind: RecipientKind
+  actionParams?: Record<string, unknown> | null
+}): string | null {
+  const definition = resolveNotificationActionKey(input.actionKey)
+  if (!definition) {
+    return null
+  }
+  const params = input.actionParams ?? {}
+  const path =
+    MOBILE_KIND_DESTINATIONS[definition.routeKey]?.[input.recipientKind] ??
+    definition.destinations.mobile ??
+    definition.fallback.mobile ??
+    null
+  if (!path) {
+    return null
+  }
+  try {
+    assertActionParams(definition, params)
+    return appendRequiredQueryParams(path, definition, params)
+  } catch {
+    return appendRequiredQueryParams(path, definition, {})
+  }
+}
+
 export function resolveNotificationDestination(input: {
   actionKey: string | null | undefined
   recipientKind: RecipientKind

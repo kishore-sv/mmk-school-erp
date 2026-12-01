@@ -118,14 +118,6 @@ export function pushContentForNotificationType(
   }
 
   if (!typeIsSensitive(definition)) {
-    if (definition.type === "ANNOUNCEMENT_PUBLISHED") {
-      const announcementCopy = GENERIC_PUSH_COPY.announcements ?? GENERIC_PUSH_COPY.default
-      return {
-        title: announcementCopy.title,
-        body: announcementCopy.body,
-        lockScreenSafe: true,
-      }
-    }
     return { title: renderedTitle, body: renderedBody, lockScreenSafe: true }
   }
 

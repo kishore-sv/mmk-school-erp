@@ -9,6 +9,7 @@ import {
 } from "./notifications/push-privacy"
 import { enqueuePushJob } from "../../queue/push-queue"
 import type { RecipientKind } from "./recipient"
+import { buildMobilePushNavigationData } from "./notifications/push-navigation-payload"
 import { listActiveTokensForRecipient } from "./push-tokens.service"
 
 /** @param notificationRecipientId Inbox row id (`notification_recipients.id`, same as API notification id). */
@@ -55,7 +56,7 @@ export async function enqueuePushForNotification(
         idempotencyKey: `push:${notificationRecipientId}:${pushTokenId}`,
         maxAttempts: 5,
         priority,
-        data: { notificationId: dto.id },
+        data: buildMobilePushNavigationData(dto, kind),
       },
     })
   }

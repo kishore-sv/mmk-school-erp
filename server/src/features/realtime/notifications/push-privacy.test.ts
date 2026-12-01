@@ -53,6 +53,18 @@ test("explicitly approved non-sensitive custom notification may use detailed cop
   expect(content.body).toBe("Portal downtime tonight.")
 })
 
+test("announcement push uses rendered title and body", () => {
+  const definition = getNotificationDefinition("ANNOUNCEMENT_PUBLISHED")
+  const content = pushContentForNotificationType(
+    definition,
+    "PTA meeting tomorrow",
+    "Open to read the full announcement.",
+  )
+  expect(content.title).toBe("PTA meeting tomorrow")
+  expect(content.body).toBe("Open to read the full announcement.")
+  expect(content.body).not.toContain("Open MMK School ERP")
+})
+
 test("malicious client metadata cannot elevate push surface policy without server approval", () => {
   const definition = getNotificationDefinition("CUSTOM")
   const content = pushContentForNotificationType(definition, "Sensitive", "Fee ₹500 due", {

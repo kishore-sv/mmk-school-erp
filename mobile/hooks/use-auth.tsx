@@ -220,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (status !== "authenticated" || !user) {
       return
     }
-    if (user.role !== "parent" && user.role !== "teacher") {
+    if (user.role !== "parent" && user.role !== "teacher" && user.role !== "student") {
       return
     }
     return setupNotificationDeepLinks(() => userRef.current?.role ?? null)

@@ -277,6 +277,53 @@ const FIVE_CHILD_PARENTS = {
   motherName: "Kamala Murugan",
 } as const
 
+/** Kamala Murugan's five children (roll 30, grades 1–5) — real demo photos, not Unsplash. */
+const FIVE_CHILD_FAMILY_STUDENTS: Record<
+  string,
+  { firstName: string; middleName: string | null; lastName: string; gender: "male" | "female"; photoUrl: string }
+> = {
+  "1": {
+    firstName: "Mohan",
+    middleName: null,
+    lastName: "A",
+    gender: "male",
+    photoUrl:
+      "https://university-student-photos.s3.ap-south-1.amazonaws.com/064/student_photos/20231CSE0273.jpg",
+  },
+  "2": {
+    firstName: "Hematha",
+    middleName: null,
+    lastName: "Meka",
+    gender: "female",
+    photoUrl:
+      "https://university-student-photos.s3.ap-south-1.amazonaws.com/064/student_photos/20231CSE0225.jpg",
+  },
+  "3": {
+    firstName: "Yeshwanth",
+    middleName: null,
+    lastName: "Meka",
+    gender: "male",
+    photoUrl:
+      "https://university-student-photos.s3.ap-south-1.amazonaws.com/064/student_photos/20231CSE0223.jpg",
+  },
+  "4": {
+    firstName: "Mahesha",
+    middleName: "B",
+    lastName: "R",
+    gender: "female",
+    photoUrl:
+      "https://university-student-photos.s3.ap-south-1.amazonaws.com/064/student_photos/20231IST0103.jpg",
+  },
+  "5": {
+    firstName: "Nikhil",
+    middleName: null,
+    lastName: "Kumar",
+    gender: "male",
+    photoUrl:
+      "https://university-student-photos.s3.ap-south-1.amazonaws.com/064/student_photos/20231IST0081.jpg",
+  },
+}
+
 async function loadPlacements(schoolId: string, activeYearId: string): Promise<Placement[]> {
   const db = getDb()
   const gradeRows = await db
@@ -546,14 +593,21 @@ async function main() {
       for (let roll = 1; roll <= STUDENTS_PER_SECTION; roll++) {
         const studentIndex = totalStudents + roll
         const isFemale = studentIndex % 3 === 0
-        const firstName = isFemale
-          ? FEMALE_FIRST[(studentIndex + placement.gradeOrder) % FEMALE_FIRST.length]!
-          : MALE_FIRST[(studentIndex + placement.gradeOrder) % MALE_FIRST.length]!
-        const lastName = LAST_NAMES[(studentIndex * 3 + placement.gradeOrder) % LAST_NAMES.length]!
-        const middleName = roll % 5 === 0 ? "Kumar" : null
+        const fiveChild = usesFiveChildFamily(placement.gradeCode, roll)
+          ? FIVE_CHILD_FAMILY_STUDENTS[placement.gradeCode]
+          : undefined
+        const firstName = fiveChild
+          ? fiveChild.firstName
+          : isFemale
+            ? FEMALE_FIRST[(studentIndex + placement.gradeOrder) % FEMALE_FIRST.length]!
+            : MALE_FIRST[(studentIndex + placement.gradeOrder) % MALE_FIRST.length]!
+        const lastName = fiveChild
+          ? fiveChild.lastName
+          : LAST_NAMES[(studentIndex * 3 + placement.gradeOrder) % LAST_NAMES.length]!
+        const middleName = fiveChild ? fiveChild.middleName : roll % 5 === 0 ? "Kumar" : null
         const dob = studentDobForGrade(placement.gradeOrder, roll)
         const studentNumber = `S-${String(studentCounterStart + roll - 1).padStart(6, "0")}`
-        const gender = isFemale ? "female" : "male"
+        const gender = fiveChild ? fiveChild.gender : isFemale ? "female" : "male"
         const bloodGroups = ["A+", "B+", "O+", "AB+", "A-", "O-"] as const
 
         const [student] = await tx
@@ -569,7 +623,7 @@ async function main() {
             dateOfBirth: dob,
             gender,
             bloodGroup: bloodGroups[studentIndex % bloodGroups.length],
-            photoObjectKey: portraitUrl(studentIndex),
+            photoObjectKey: fiveChild ? fiveChild.photoUrl : portraitUrl(studentIndex),
             nationality: "Indian",
             motherTongue: "Tamil",
             previousSchool: placement.gradeOrder > 1 ? "Bharath Primary Wing" : null,
