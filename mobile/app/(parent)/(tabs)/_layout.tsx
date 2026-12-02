@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router"
 
 import { TabBarIcon } from "../../../components/navigation/tab-bar-icon"
+import { stackFade } from "../../../lib/stack-screen-options"
 
 export default function ParentTabsLayout() {
   return (
@@ -22,6 +23,7 @@ export default function ParentTabsLayout() {
       <Tabs.Screen
         name="attendance"
         options={{
+          ...stackFade,
           title: "Attendance",
           tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="checkbox-outline" filled="checkbox" />,
         }}
@@ -29,6 +31,7 @@ export default function ParentTabsLayout() {
       <Tabs.Screen
         name="fees"
         options={{
+          ...stackFade,
           title: "Fees",
           tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="card-outline" filled="card" />,
         }}

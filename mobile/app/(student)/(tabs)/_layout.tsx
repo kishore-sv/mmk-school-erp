@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router"
 
 import { TabBarIcon } from "../../../components/navigation/tab-bar-icon"
+import { stackFade } from "../../../lib/stack-screen-options"
 
 export default function StudentTabsLayout() {
   return (
@@ -22,6 +23,7 @@ export default function StudentTabsLayout() {
       <Tabs.Screen
         name="attendance"
         options={{
+          ...stackFade,
           title: "Attendance",
           tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="checkbox-outline" filled="checkbox" />,
         }}

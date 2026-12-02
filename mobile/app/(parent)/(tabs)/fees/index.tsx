@@ -2,9 +2,9 @@ import { Text, View } from "react-native"
 import { router } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-import { ScreenHeader } from "../../../components/navigation/screen-header"
-import { PrimaryButton } from "../../../components/ui/primary-button"
-import { ScreenState } from "../../../components/states/screen-state"
+import { ScreenHeader } from "../../../../components/navigation/screen-header"
+import { PrimaryButton } from "../../../../components/ui/primary-button"
+import { ScreenState } from "../../../../components/states/screen-state"
 
 export default function ParentFeesScreen() {
   const insets = useSafeAreaInsets()
@@ -13,7 +13,7 @@ export default function ParentFeesScreen() {
       <ScreenHeader title="Fees" />
       <View className="flex-1 px-4" style={{ paddingBottom: insets.bottom + 16 }}>
         <ScreenState
-          illustration={require("../../../assets/illustrations/no-content.png")}
+          illustration={require("../../../../assets/illustrations/no-content.png")}
           title="Fee overview"
           description="The Portal fee obligations API (GET /portal/fees/obligations) is not implemented yet. Outstanding balances will load here when available."
         />

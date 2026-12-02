@@ -14,6 +14,7 @@ import { AuthProvider } from "../hooks/use-auth";
 import { PortalInboxProvider } from "../hooks/use-portal-inbox";
 import { PortalToastHost } from "../components/notifications/portal-notification-toast";
 import { ensurePushNotificationsBootstrapped } from "../services/notifications/push-bootstrap";
+import { stackFade } from "../lib/stack-screen-options";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 void ensurePushNotificationsBootstrapped();
@@ -87,7 +88,7 @@ export default function RootLayout() {
                   <Stack.Screen name="(parent)" />
                   <Stack.Screen
                     name="modals/fee-payment"
-                    options={{ presentation: "modal", headerShown: false }}
+                    options={{ presentation: "modal", headerShown: false, ...stackFade }}
                   />
                 </Stack>
                 <PortalToastHost />
