@@ -1,8 +1,11 @@
 export const NOTIFICATION_ICON_DEFINITIONS = {
   bell: { iconKey: "bell" as const, bg: "#f1f5f9", fg: "#475569", ionName: "notifications-outline" as const },
-  "calendar-x": { iconKey: "calendar-x" as const, bg: "#e0f2fe", fg: "#0369a1", ionName: "calendar-outline" as const },
+  calendar: { iconKey: "calendar" as const, bg: "#e0f2fe", fg: "#0369a1", ionName: "calendar-outline" as const },
+  "calendar-x": { iconKey: "calendar-x" as const, bg: "#ffe4e6", fg: "#be123c", ionName: "calendar-outline" as const },
+  "user-check": { iconKey: "user-check" as const, bg: "#ffe4e6", fg: "#be123c", ionName: "person-outline" as const },
   wallet: { iconKey: "wallet" as const, bg: "#fef3c7", fg: "#b45309", ionName: "wallet-outline" as const },
   megaphone: { iconKey: "megaphone" as const, bg: "#ede9fe", fg: "#6d28d9", ionName: "megaphone-outline" as const },
+  message: { iconKey: "message" as const, bg: "#f1f5f9", fg: "#475569", ionName: "chatbubble-outline" as const },
 }
 
 export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
@@ -10,14 +13,22 @@ export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
 const NOTIFICATION_TYPE_ICON_KEY: Record<string, NotificationIconKey> = {
   LEGACY_IN_APP: "bell",
   CUSTOM: "bell",
-  STUDENT_ABSENT: "calendar-x",
+  STUDENT_MARKED_ABSENT: "calendar-x",
+  TEACHER_MARKED_ABSENT: "user-check",
+  TIMETABLE_PERIOD_CANCELLED: "calendar",
+  TIMETABLE_PERIOD_RESCHEDULED: "calendar",
+  TIMETABLE_TEACHER_CHANGED: "calendar",
+  TIMETABLE_SUBJECT_CHANGED: "calendar",
+  TIMETABLE_PERIOD_UPDATED: "calendar",
   FEE_REMINDER: "wallet",
   ANNOUNCEMENT_PUBLISHED: "megaphone",
+  CHAT_MESSAGE_RECEIVED: "message",
 }
 
 const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey> = {
   system: "bell",
   attendance: "calendar-x",
+  academics: "calendar",
   fees: "wallet",
   announcements: "megaphone",
 }

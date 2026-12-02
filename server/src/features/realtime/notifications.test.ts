@@ -47,9 +47,10 @@ afterAll(() => {
 })
 
 test("registry contains example notification types", () => {
-  const absent = getNotificationDefinition("STUDENT_ABSENT")
+  const absent = getNotificationDefinition("STUDENT_MARKED_ABSENT")
   expect(absent.category).toBe("attendance")
   expect(absent.priority).toBe("high")
+  expect(getNotificationDefinition("TIMETABLE_PERIOD_CANCELLED").category).toBe("academics")
   const fee = getNotificationDefinition("FEE_REMINDER")
   expect(fee.icon).toBe("wallet")
   expect(getNotificationDefinition("ANNOUNCEMENT_PUBLISHED").channels.push).toBe(true)
@@ -60,11 +61,12 @@ test("registry rejects unknown notification types", () => {
 })
 
 test("template rendering substitutes variables", () => {
-  const rendered = renderNotificationContent("STUDENT_ABSENT", {
-    studentName: "Ananya",
+  const rendered = renderNotificationContent("STUDENT_MARKED_ABSENT", {
+    description: "Ananya was marked absent on 02/12/2026.",
+    attendanceDate: "02/12/2026",
     studentId: randomUUID(),
   })
-  expect(rendered.title).toBe("Attendance Alert")
+  expect(rendered.title).toBe("Student Marked Absent")
   expect(rendered.body).toContain("Ananya")
   expect(rendered.actionKey).toBe("attendance.student")
 })

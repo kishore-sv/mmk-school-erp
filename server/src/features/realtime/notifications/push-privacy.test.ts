@@ -4,7 +4,7 @@ import { getNotificationDefinition } from "./notification-registry"
 import { customNotificationCopyLooksSensitive, pushContentForNotificationType } from "./push-privacy"
 
 test("sensitive attendance push hides student name", () => {
-  const definition = getNotificationDefinition("STUDENT_ABSENT")
+  const definition = getNotificationDefinition("STUDENT_MARKED_ABSENT")
   const content = pushContentForNotificationType(definition, definition.title, "Ada Lovelace was marked absent.")
   expect(content.body).not.toContain("Ada")
   expect(content.body).not.toContain("Lovelace")

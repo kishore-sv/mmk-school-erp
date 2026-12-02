@@ -3,8 +3,11 @@
 import type { ReactNode } from "react"
 import {
   IconBell,
+  IconCalendar,
   IconCalendarX,
   IconSpeakerphone,
+  IconUserCheck,
+  IconMessage,
   IconWallet,
 } from "@tabler/icons-react"
 
@@ -16,9 +19,12 @@ import {
 
 const ICONS: Record<NotificationIconKey, typeof IconBell> = {
   bell: IconBell,
+  calendar: IconCalendar,
   "calendar-x": IconCalendarX,
+  "user-check": IconUserCheck,
   wallet: IconWallet,
   megaphone: IconSpeakerphone,
+  message: IconMessage,
 }
 
 export type NotificationListItemProps = {
@@ -94,11 +100,29 @@ export function NotificationListItem({
 
   const rowClass = cx(
     "flex w-full items-start gap-3 px-2 py-2.5 text-left transition-colors",
-    onClick && "hover:bg-muted/60",
+    onClick && "cursor-pointer hover:bg-muted/60",
     className,
   )
 
   if (onClick) {
+    if (trailing) {
+      return (
+        <div
+          role="button"
+          tabIndex={0}
+          className={rowClass}
+          onClick={onClick}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault()
+              onClick()
+            }
+          }}
+        >
+          {content}
+        </div>
+      )
+    }
     return (
       <button type="button" className={rowClass} onClick={onClick}>
         {content}

@@ -8,10 +8,20 @@ export const NOTIFICATION_ICON_DEFINITIONS = {
     accent: "slate",
     iconClass: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
   },
-  "calendar-x": {
-    iconKey: "calendar-x",
+  calendar: {
+    iconKey: "calendar",
     accent: "sky",
     iconClass: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+  },
+  "calendar-x": {
+    iconKey: "calendar-x",
+    accent: "rose",
+    iconClass: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+  },
+  "user-check": {
+    iconKey: "user-check",
+    accent: "rose",
+    iconClass: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
   },
   wallet: {
     iconKey: "wallet",
@@ -23,6 +33,11 @@ export const NOTIFICATION_ICON_DEFINITIONS = {
     accent: "violet",
     iconClass: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
   },
+  message: {
+    iconKey: "message",
+    accent: "slate",
+    iconClass: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  },
 } as const
 
 export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
@@ -31,15 +46,23 @@ export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
 export const NOTIFICATION_TYPE_ICON_KEY: Record<string, NotificationIconKey> = {
   LEGACY_IN_APP: "bell",
   CUSTOM: "bell",
-  STUDENT_ABSENT: "calendar-x",
+  STUDENT_MARKED_ABSENT: "calendar-x",
+  TEACHER_MARKED_ABSENT: "user-check",
+  TIMETABLE_PERIOD_CANCELLED: "calendar",
+  TIMETABLE_PERIOD_RESCHEDULED: "calendar",
+  TIMETABLE_TEACHER_CHANGED: "calendar",
+  TIMETABLE_SUBJECT_CHANGED: "calendar",
+  TIMETABLE_PERIOD_UPDATED: "calendar",
   FEE_REMINDER: "wallet",
   ANNOUNCEMENT_PUBLISHED: "megaphone",
+  CHAT_MESSAGE_RECEIVED: "message",
 }
 
 /** Fallback when type/iconKey is unknown. */
 export const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey> = {
   system: "bell",
   attendance: "calendar-x",
+  academics: "calendar",
   fees: "wallet",
   announcements: "megaphone",
 }

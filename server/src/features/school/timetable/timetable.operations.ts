@@ -11,6 +11,7 @@ import {
 } from "../../../db/schema"
 import { addDays, dayOfWeek, eachDate, SCHOOL_TIMEZONE, timesOverlap, todayInSchoolTimezone, weekdayName } from "../../../lib/school-dates"
 import { formatTime12h } from "../../../lib/time-12h"
+import type { CreatedRecipientRecord } from "../../realtime/notifications/notification-create.service"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
@@ -25,6 +26,14 @@ import {
   throwConflicts,
   type Meta,
 } from "./timetable.bell"
+import {
+  dispatchTimetableEntryChange,
+  entrySnapshotFromSchedule,
+  notifyTimetablePeriodCancelled,
+  notifyTimetableRescheduled,
+  scheduleTimetableNotificationDelivery,
+  timetablePersistedEntryMeaningfullyChanged,
+} from "../academic-notifications/timetable-notifications.service"
 import type { EntryWriteInput, MoveInput, SuspendEntryInput } from "./timetable.schemas"
 import {
   classLabel,
@@ -543,8 +552,9 @@ export async function suspendClasses(
   if (input.scope === "school_period" && input.confirm !== true) {
     return { applied: false as const, affectedCount: matches.length, entries: summaries(matches) }
   }
+  const newlySuspended = matches.filter((placement) => !placement.suspended)
   const db = getDb()
-  await db.transaction(async (tx) => {
+  const pendingDelivery = await db.transaction(async (tx) => {
     for (const placement of matches) {
       if (placement.suspended) {
         continue
@@ -572,6 +582,23 @@ export async function suspendClasses(
         createdByAdminId: actorId,
       })
     }
+
+    const created: CreatedRecipientRecord[] = []
+    for (const placement of newlySuspended) {
+      const snapshot = entrySnapshotFromSchedule(placement.entry)
+      const keyScope = input.entryId ?? `${input.scope}:${input.occurrenceDate}:${placement.entry.id}`
+      created.push(
+        ...(await notifyTimetablePeriodCancelled({
+          school,
+          snapshot,
+          occurrenceDate: placement.date,
+          idempotencyKey: `timetable:suspend:${keyScope}:${placement.originDate}:${placement.entry.id}`,
+          sourceEntityId: placement.entry.id,
+          executor: tx,
+        })),
+      )
+    }
+    return created
   })
   await insertSchoolAudit(getDb(), {
     schoolId: school.id,
@@ -582,6 +609,8 @@ export async function suspendClasses(
     afterData: { scope: input.scope, date: input.occurrenceDate, affectedCount: matches.length, reason: input.reason },
     ...meta,
   })
+  scheduleTimetableNotificationDelivery(pendingDelivery)
+
   return { applied: true as const, affectedCount: matches.length, entries: summaries(matches) }
 }
 
@@ -682,6 +711,7 @@ export async function updateEntry(
   const schedule = resolveSchedule(input, year.startDate, year.endDate)
   await assertSchedulingRefs(school.id, input)
   const ctx = await contextFor(school.id, input.academicYearId)
+  const beforeScheduleEntry = ctx.entries.find((entry) => entry.id === id) ?? null
   const period = periodOrThrow(ctx, input.periodId)
   if (period.periodType !== "teaching" || period.status !== "active") {
     throw new ApiError(400, "VALIDATION_ERROR", "Classes can only be placed in an active teaching period.")
@@ -747,6 +777,27 @@ export async function updateEntry(
     afterData: publicEntry(row),
     ...meta,
   })
+
+  let pendingDelivery: CreatedRecipientRecord[] = []
+  if (beforeScheduleEntry && timetablePersistedEntryMeaningfullyChanged(current, row)) {
+    const ctxAfter = await contextFor(school.id, input.academicYearId)
+    const afterScheduleEntry = ctxAfter.entries.find((entry) => entry.id === id)
+    if (afterScheduleEntry) {
+      const occurrenceDate =
+        schedule.effectiveFrom && schedule.effectiveUntil && schedule.effectiveFrom === schedule.effectiveUntil
+          ? schedule.effectiveFrom
+          : todayInSchoolTimezone()
+      pendingDelivery = await dispatchTimetableEntryChange({
+        school,
+        before: entrySnapshotFromSchedule(beforeScheduleEntry),
+        after: entrySnapshotFromSchedule(afterScheduleEntry),
+        occurrenceDate,
+        idempotencySuffix: `series-update:${id}:r${row.revision}`,
+      })
+    }
+  }
+  scheduleTimetableNotificationDelivery(pendingDelivery)
+
   return publicEntry(row)
 }
 
@@ -846,6 +897,21 @@ async function updateEntryOccurrence(
     afterData: { parentEntryId: id, occurrence: publicEntry(row) },
     ...meta,
   })
+
+  const parentBefore = ctx.entries.find((entry) => entry.id === id)
+  const ctxAfter = await contextFor(school.id, input.academicYearId)
+  const afterOccurrence = ctxAfter.entries.find((entry) => entry.id === row.id)
+  if (parentBefore && afterOccurrence) {
+    const pending = await dispatchTimetableEntryChange({
+      school,
+      before: entrySnapshotFromSchedule(parentBefore),
+      after: entrySnapshotFromSchedule(afterOccurrence),
+      occurrenceDate: oneOffDate,
+      idempotencySuffix: `occurrence-update:${id}:${oneOffDate}`,
+    })
+    scheduleTimetableNotificationDelivery(pending)
+  }
+
   return publicEntry(row)
 }
 
@@ -935,6 +1001,21 @@ async function updateEntryFromDate(
     afterData: { effectiveFrom: placement.originDate, newEntry: publicEntry(created) },
     ...meta,
   })
+
+  const beforeSchedule = ctx.entries.find((entry) => entry.id === id)
+  const ctxAfter = await contextFor(school.id, input.academicYearId)
+  const afterSchedule = ctxAfter.entries.find((entry) => entry.id === created.id)
+  if (beforeSchedule && afterSchedule) {
+    const pending = await dispatchTimetableEntryChange({
+      school,
+      before: entrySnapshotFromSchedule(beforeSchedule),
+      after: entrySnapshotFromSchedule(afterSchedule),
+      occurrenceDate: placement.originDate,
+      idempotencySuffix: `future-update:${closedId}:${placement.originDate}`,
+    })
+    scheduleTimetableNotificationDelivery(pending)
+  }
+
   return publicEntry(created)
 }
 
@@ -1131,6 +1212,26 @@ export async function moveEntry(school: ResolvedSchool, actorId: string, id: str
     afterData: { scope: input.scope, targetDate: input.targetDate, targetPeriodId: input.targetPeriodId },
     ...meta,
   })
+
+  const fromPeriod = periodOrThrow(ctx, placement.periodId)
+  const toPeriod = periodOrThrow(ctx, input.targetPeriodId)
+  const entryRow = ctx.entries.find((entry) => entry.id === id)
+  if (entryRow) {
+    const snapshot = entrySnapshotFromSchedule(entryRow)
+    const pending = await notifyTimetableRescheduled({
+      school,
+      snapshot,
+      occurrenceDate: placement.date,
+      previousTime: formatTime12h(fromPeriod.startTime),
+      previousDate: placement.date,
+      newTime: formatTime12h(toPeriod.startTime),
+      newDate: input.targetDate,
+      idempotencyKey: `timetable:move:${id}:${input.scope}:${placement.originDate}:${input.targetDate}:${input.targetPeriodId}:r${current.revision + 1}`,
+      sourceEntityId: id,
+    })
+    scheduleTimetableNotificationDelivery(pending)
+  }
+
   return { id, scope: input.scope, targetDate: input.targetDate, targetPeriodId: input.targetPeriodId }
 }
 

@@ -19,7 +19,7 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
     description: "Student attendance detail",
     routeKey: "attendance.student",
     requiredParams: ["studentId"],
-    supportedRoles: ["school_admin", "portal_teacher", "portal_parent"],
+    supportedRoles: ["school_admin", "portal_teacher", "portal_parent", "portal_student"],
     permissionKey: "attendance.students",
     destinations: {
       school_admin: "/attendance-management/students",
@@ -31,6 +31,38 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
       portal: "/notifications",
       mobile: "/notifications",
       platform_admin: "/dashboard",
+    },
+  },
+  "attendance.teacher": {
+    actionKey: "attendance.teacher",
+    description: "Teacher own attendance",
+    routeKey: "attendance.teacher",
+    requiredParams: [],
+    supportedRoles: ["portal_teacher"],
+    destinations: {
+      portal: "/teacher/attendance",
+      mobile: "/(teacher)/attendance",
+    },
+    fallback: {
+      portal: "/notifications",
+      mobile: "/notifications",
+    },
+  },
+  "timetable.view": {
+    actionKey: "timetable.view",
+    description: "Timetable week view",
+    routeKey: "timetable.view",
+    requiredParams: ["academicYearId", "date"],
+    supportedRoles: ["school_admin", "portal_teacher", "portal_student", "portal_parent"],
+    destinations: {
+      school_admin: "/timetable-management",
+      portal: "/timetable",
+      mobile: "/(parent)/(tabs)/timetable",
+    },
+    fallback: {
+      school_admin: "/timetable-management",
+      portal: "/notifications",
+      mobile: "/notifications",
     },
   },
   "chat.conversation": {
@@ -126,6 +158,16 @@ const PORTAL_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_student: "/student/announcements",
     portal_parent: "/parent/announcements",
   },
+  "attendance.student": {
+    portal_teacher: "/teacher/attendance",
+    portal_student: "/student/attendance",
+    portal_parent: "/parent/attendance",
+  },
+  "timetable.view": {
+    portal_teacher: "/teacher/timetable",
+    portal_student: "/student/timetable",
+    portal_parent: "/parent/timetable",
+  },
 }
 
 const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientKind, string>>>> = {
@@ -137,6 +179,15 @@ const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_teacher: "/(teacher)/announcements",
     portal_student: "/(student)/announcements",
     portal_parent: "/(parent)/announcements",
+  },
+  "attendance.student": {
+    portal_student: "/(student)/(tabs)/attendance",
+    portal_parent: "/(parent)/(tabs)/attendance",
+  },
+  "timetable.view": {
+    portal_teacher: "/(teacher)/(tabs)/timetable",
+    portal_student: "/(student)/(tabs)/timetable",
+    portal_parent: "/(parent)/(tabs)/timetable",
   },
 }
 

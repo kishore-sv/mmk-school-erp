@@ -7,6 +7,14 @@ import { staffProfiles } from "../../../db/schema/people-management"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
+import {
+  lockAttendanceSessionForUpdate,
+  loadStudentAttendanceStatusesBeforeSave,
+  loadTeacherAttendanceStatusesBeforeSave,
+  prepareStudentRegisterNotifications,
+  prepareTeacherRegisterNotifications,
+  scheduleAttendanceNotificationDelivery,
+} from "../academic-notifications/attendance-notifications.service"
 import { resolveAttendanceDayContext } from "./attendance-day-context"
 import type { AttendanceRecordStatus, SaveStudentRegister, SaveTeacherRegister } from "./attendance.schemas"
 
@@ -240,7 +248,7 @@ export async function saveStudentRegister(
   }
 
   const db = getDb()
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     let session = await getOrCreateSession(school, actorId, {
       academicYearId: body.academicYearId,
       date: body.date,
@@ -263,9 +271,20 @@ export async function saveStudentRegister(
       session = updatedSession ?? session
     }
 
+    await lockAttendanceSessionForUpdate(tx, session.id)
+    const enrollmentIds = body.records.map((record) => record.enrollmentId)
+    const previousStatuses = await loadStudentAttendanceStatusesBeforeSave(tx, session.id, enrollmentIds)
+    const written: Array<{
+      enrollmentId: string
+      previousStatus: AttendanceRecordStatus | null
+      persistedStatus: AttendanceRecordStatus
+      recordId: string
+      committedAt: Date
+    }> = []
     const now = new Date()
     for (const record of body.records) {
-      await tx
+      const previousStatus = previousStatuses.get(record.enrollmentId) ?? null
+      const [persisted] = await tx
         .insert(attendanceRecords)
         .values({
           schoolId: school.id,
@@ -286,6 +305,21 @@ export async function saveStudentRegister(
             updatedAt: now,
           },
         })
+        .returning({
+          id: attendanceRecords.id,
+          status: attendanceRecords.status,
+          updatedAt: attendanceRecords.updatedAt,
+        })
+      if (!persisted) {
+        throw new ApiError(500, "INTERNAL_ERROR", "The attendance record could not be saved.")
+      }
+      written.push({
+        enrollmentId: record.enrollmentId,
+        previousStatus,
+        persistedStatus: persisted.status as AttendanceRecordStatus,
+        recordId: persisted.id,
+        committedAt: persisted.updatedAt,
+      })
     }
 
     await insertSchoolAudit(tx, {
@@ -300,8 +334,19 @@ export async function saveStudentRegister(
       correlationId: meta.correlationId,
     })
 
-    return getStudentRegister(school, actorId, body.academicYearId, body.sectionId, body.date)
+    const pendingDelivery = await prepareStudentRegisterNotifications(school, tx, {
+      sessionId: session.id,
+      attendanceDate: body.date,
+      written,
+      previousStatuses,
+    })
+
+    const register = await getStudentRegister(school, actorId, body.academicYearId, body.sectionId, body.date)
+    return { register, pendingDelivery }
   })
+
+  scheduleAttendanceNotificationDelivery(result.pendingDelivery)
+  return result.register
 }
 
 export async function submitStudentRegister(
@@ -468,7 +513,7 @@ export async function saveTeacherRegister(
   }
 
   const db = getDb()
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     let session = await getOrCreateSession(school, actorId, {
       academicYearId: body.academicYearId,
       date: body.date,
@@ -490,9 +535,20 @@ export async function saveTeacherRegister(
       session = updatedSession ?? session
     }
 
+    await lockAttendanceSessionForUpdate(tx, session.id)
+    const staffIds = body.records.map((record) => record.staffProfileId)
+    const previousStatuses = await loadTeacherAttendanceStatusesBeforeSave(tx, session.id, staffIds)
+    const written: Array<{
+      staffProfileId: string
+      previousStatus: AttendanceRecordStatus | null
+      persistedStatus: AttendanceRecordStatus
+      recordId: string
+      committedAt: Date
+    }> = []
     const now = new Date()
     for (const record of body.records) {
-      await tx
+      const previousStatus = previousStatuses.get(record.staffProfileId) ?? null
+      const [persisted] = await tx
         .insert(attendanceRecords)
         .values({
           schoolId: school.id,
@@ -513,6 +569,21 @@ export async function saveTeacherRegister(
             updatedAt: now,
           },
         })
+        .returning({
+          id: attendanceRecords.id,
+          status: attendanceRecords.status,
+          updatedAt: attendanceRecords.updatedAt,
+        })
+      if (!persisted) {
+        throw new ApiError(500, "INTERNAL_ERROR", "The attendance record could not be saved.")
+      }
+      written.push({
+        staffProfileId: record.staffProfileId,
+        previousStatus,
+        persistedStatus: persisted.status as AttendanceRecordStatus,
+        recordId: persisted.id,
+        committedAt: persisted.updatedAt,
+      })
     }
 
     await insertSchoolAudit(tx, {
@@ -527,8 +598,19 @@ export async function saveTeacherRegister(
       correlationId: meta.correlationId,
     })
 
-    return getTeacherRegister(school, actorId, body.academicYearId, body.date)
+    const pendingDelivery = await prepareTeacherRegisterNotifications(school, tx, {
+      sessionId: session.id,
+      attendanceDate: body.date,
+      written,
+      previousStatuses,
+    })
+
+    const register = await getTeacherRegister(school, actorId, body.academicYearId, body.date)
+    return { register, pendingDelivery }
   })
+
+  scheduleAttendanceNotificationDelivery(result.pendingDelivery)
+  return result.register
 }
 
 export async function submitTeacherRegister(

@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet"
 
 import { useAuth } from "../../hooks/use-auth"
 import {
@@ -33,7 +32,7 @@ import { PortalRefreshControl } from "../ui/portal-refresh-control"
 
 const HOLIDAY_DAY_BG = "#ef4444"
 const EVENT_ACCENT = "#0ea5e9"
-const EVENT_CARD_COLORS = ["#facc15", "#22c55e", "#3b82f6", "#ef4444", "#a855f7"] as const
+const EVENT_CARD_COLORS = ["#3b82f6", "#22c55e", "#facc15", "#a855f7", "#14b8a6", "#f97316"] as const
 
 function eventCardColor(entryId: string): string {
   let hash = 0
@@ -71,6 +70,8 @@ function CalendarEntryDetail({ entry }: { entry: PortalCalendarEntry }) {
 
 export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean }) {
   const insets = useSafeAreaInsets()
+  const detailSheetRef = useRef<BottomSheetModal>(null)
+  const detailSnapPoints = useMemo(() => ["40%", "55%"], [])
   const { user, getAccessToken, ready } = useAuth()
   const todayIso = schoolToday()
   const todayParts = todayIso.split("-").map(Number)
@@ -85,6 +86,18 @@ export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean })
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [detailEntry, setDetailEntry] = useState<PortalCalendarEntry | null>(null)
+
+  const renderDetailBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
+    ),
+    [],
+  )
+
+  const openEntryDetail = useCallback((entry: PortalCalendarEntry) => {
+    setDetailEntry(entry)
+    detailSheetRef.current?.present()
+  }, [])
 
   const load = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -287,7 +300,7 @@ export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean })
                   return (
                     <Pressable
                       key={`${entry.id}-${selectedIso}`}
-                      onPress={() => setDetailEntry(entry)}
+                      onPress={() => openEntryDetail(entry)}
                       className="overflow-hidden rounded-2xl active:opacity-90"
                       style={{ backgroundColor: bg }}
                     >
@@ -314,26 +327,43 @@ export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean })
         </ScrollView>
       )}
 
-      <Modal visible={detailEntry !== null} animationType="slide" transparent onRequestClose={() => setDetailEntry(null)}>
-        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setDetailEntry(null)}>
-          <Pressable className="rounded-t-2xl bg-background px-4 pb-8 pt-4" onPress={(e) => e.stopPropagation()}>
-            {detailEntry ? (
-              <>
-                <View className="mb-3 flex-row items-start justify-between gap-3">
-                  <Text className="min-w-0 flex-1 text-lg font-semibold text-foreground">{detailEntry.title}</Text>
-                  <Pressable onPress={() => setDetailEntry(null)} accessibilityLabel="Close">
-                    <Ionicons name="close" size={24} color="#737373" />
-                  </Pressable>
-                </View>
-                <Text className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {detailEntry.kind === "holiday" ? "Holiday" : "Special event"}
-                </Text>
-                <CalendarEntryDetail entry={detailEntry} />
-              </>
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheetModal
+        ref={detailSheetRef}
+        index={0}
+        snapPoints={detailSnapPoints}
+        enableDynamicSizing={false}
+        enablePanDownToClose
+        backdropComponent={renderDetailBackdrop}
+        backgroundStyle={{ backgroundColor: "#ffffff" }}
+        handleIndicatorStyle={{ backgroundColor: "rgba(115, 115, 115, 0.4)" }}
+        onDismiss={() => setDetailEntry(null)}
+      >
+        <View className="border-b border-border px-4 pb-4">
+          <View className="flex-row items-start justify-between gap-3">
+            <View className="min-w-0 flex-1">
+              <Text className="text-lg font-semibold text-foreground" numberOfLines={2}>
+                {detailEntry?.title ?? ""}
+              </Text>
+              <Text className="mt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {detailEntry?.kind === "holiday" ? "Holiday" : "Special event"}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={() => detailSheetRef.current?.dismiss()}
+              className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted"
+            >
+              <Ionicons name="close" size={19} color="#737373" />
+            </Pressable>
+          </View>
+        </View>
+        <BottomSheetScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: insets.bottom + 24 }}
+        >
+          {detailEntry ? <CalendarEntryDetail entry={detailEntry} /> : null}
+        </BottomSheetScrollView>
+      </BottomSheetModal>
     </View>
   )
 }

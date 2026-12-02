@@ -96,8 +96,12 @@ test("priority ordering claims high before low", async () => {
     recipients: [{ kind: "school_admin", recipientId: recipientA }],
   })
   const high = await createNotificationsTransactional({
-    type: "STUDENT_ABSENT",
-    variables: { studentName: "S", studentId: randomUUID() },
+    type: "STUDENT_MARKED_ABSENT",
+    variables: {
+      description: "Student was marked absent.",
+      attendanceDate: "02/12/2026",
+      studentId: randomUUID(),
+    },
     recipients: [{ kind: "school_admin", recipientId: recipientB }],
   })
   const lowOutbox = await db

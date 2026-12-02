@@ -3,8 +3,11 @@
 import type { ReactNode } from "react"
 import {
   IconBell,
+  IconCalendar,
   IconCalendarX,
   IconSpeakerphone,
+  IconUserCheck,
+  IconMessage,
   IconWallet,
 } from "@tabler/icons-react"
 
@@ -16,9 +19,12 @@ import {
 
 const ICONS: Record<NotificationIconKey, typeof IconBell> = {
   bell: IconBell,
+  calendar: IconCalendar,
   "calendar-x": IconCalendarX,
+  "user-check": IconUserCheck,
   wallet: IconWallet,
   megaphone: IconSpeakerphone,
+  message: IconMessage,
 }
 
 export type NotificationListItemProps = {

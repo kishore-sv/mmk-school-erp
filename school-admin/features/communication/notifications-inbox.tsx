@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 import { IconRefresh } from "@tabler/icons-react"
 
@@ -9,7 +10,13 @@ import { Button } from "@/components/ui/button"
 import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
 
+function notificationActionHref(item: NotificationDto): string | null {
+  const href = item.metadata?.actionHref
+  return typeof href === "string" && href.startsWith("/") ? href : null
+}
+
 export function NotificationsInbox() {
+  const router = useRouter()
   const [items, setItems] = useState<NotificationDto[]>([])
   const [count, setCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -40,6 +47,18 @@ export function NotificationsInbox() {
       window.removeEventListener("mmk:notifications-reconcile", onReconcile)
     }
   }, [load])
+
+  const onOpen = async (item: NotificationDto) => {
+    const href = notificationActionHref(item)
+    if (!item.readAt) {
+      await markNotificationRead(item.id)
+    }
+    if (href) {
+      router.push(href)
+      return
+    }
+    await load()
+  }
 
   const inboxActions = (
     <div className="flex items-center gap-2">
@@ -126,9 +145,18 @@ export function NotificationsInbox() {
               type={item.type}
               iconKey={item.iconKey}
               category={item.category}
+              onClick={() => void onOpen(item)}
               trailing={
                 !item.readAt ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => void markNotificationRead(item.id).then(load)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void markNotificationRead(item.id).then(load)
+                    }}
+                  >
                     Mark read
                   </Button>
                 ) : null
