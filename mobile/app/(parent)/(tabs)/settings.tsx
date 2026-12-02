@@ -3,26 +3,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { ScreenHeader } from "../../../components/navigation/screen-header"
 import { SettingsHub } from "../../../components/settings/settings-hub"
+import { useSettingsLinksWithAnnouncementBadge } from "../../../components/settings/use-settings-links"
+
+const PARENT_SETTINGS_LINKS = [
+  { title: "Child profile", href: "/(parent)/profile", icon: "people-outline" as const },
+  { title: "Announcements", href: "/(parent)/announcements", icon: "megaphone-outline" as const },
+  { title: "Diary & homework", href: "/(parent)/diary-homework", icon: "book-outline" as const },
+  { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" as const },
+  { title: "Leave", href: "/(parent)/leave", icon: "airplane-outline" as const },
+  { title: "Communication", href: "/(parent)/communication", icon: "chatbubbles-outline" as const },
+  { title: "Notifications", href: "/(parent)/notifications", icon: "notifications-outline" as const },
+  { title: "Transport routes", href: "/(parent)/transport-routes", icon: "bus-outline" as const },
+  { title: "Help", href: "/(parent)/help", icon: "headset-outline" as const },
+]
 
 export default function ParentSettings() {
   const insets = useSafeAreaInsets()
+  const links = useSettingsLinksWithAnnouncementBadge(PARENT_SETTINGS_LINKS)
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <SettingsHub
-          links={[
-            { title: "Child profile", href: "/(parent)/profile", icon: "people-outline" },
-            { title: "Announcements", href: "/(parent)/announcements", icon: "megaphone-outline" },
-            { title: "Diary & homework", href: "/(parent)/diary-homework", icon: "book-outline" },
-            { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" },
-            { title: "Leave", href: "/(parent)/leave", icon: "airplane-outline" },
-            { title: "Communication", href: "/(parent)/communication", icon: "chatbubbles-outline" },
-            { title: "Notifications", href: "/(parent)/notifications", icon: "notifications-outline" },
-            { title: "Transport routes", href: "/(parent)/transport-routes", icon: "bus-outline" },
-            { title: "Help", href: "/(parent)/help", icon: "headset-outline" },
-          ]}
-        />
+        <SettingsHub links={links} />
       </ScrollView>
     </View>
   )

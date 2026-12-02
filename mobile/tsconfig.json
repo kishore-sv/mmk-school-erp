@@ -8,5 +8,6 @@
     "**/*.tsx",
     "tailwind.config.js",
     "nativewind-env.d.ts"
-  ]
+  ],
+  "exclude": ["**/*.test.ts"]
 }

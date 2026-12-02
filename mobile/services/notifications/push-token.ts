@@ -29,11 +29,17 @@ export async function getNativeDevicePushToken(): Promise<string | null> {
     finalStatus = status
   }
   if (finalStatus !== "granted") {
+    if (__DEV__) {
+      console.warn("[push] notification permission not granted")
+    }
     return null
   }
   const devicePush = await Notifications.getDevicePushTokenAsync()
   const token = typeof devicePush.data === "string" ? devicePush.data : null
   if (!token || token.startsWith("ExponentPushToken")) {
+    if (__DEV__) {
+      console.warn("[push] native FCM/APNs token unavailable (use a dev/production build, not Expo Go)")
+    }
     return null
   }
   return token

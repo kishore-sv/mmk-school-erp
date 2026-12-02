@@ -10,6 +10,8 @@ export type SettingsLink = {
   title: string
   href: string
   icon: keyof typeof Ionicons.glyphMap
+  /** When true, show a small red dot on the icon (e.g. unread announcements). */
+  showUnreadDot?: boolean
 }
 
 export function SettingsHub({ links }: { links: SettingsLink[] }) {
@@ -42,8 +44,11 @@ export function SettingsHub({ links }: { links: SettingsLink[] }) {
           onPress={() => router.push(link.href as never)}
           className="flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
         >
-          <View className="h-9 w-9 items-center justify-center rounded-lg bg-muted">
+          <View className="relative h-9 w-9 items-center justify-center rounded-lg bg-muted">
             <Ionicons name={link.icon} size={20} color="#525252" />
+            {link.showUnreadDot ? (
+              <View className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />
+            ) : null}
           </View>
           <Text className="flex-1 text-base text-foreground">{link.title}</Text>
           <Ionicons name="chevron-forward" size={18} color="#a3a3a3" />

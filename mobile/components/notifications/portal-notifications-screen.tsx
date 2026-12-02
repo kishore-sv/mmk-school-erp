@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
+import { usePortalInboxOptional } from "../../hooks/use-portal-inbox"
 import { notificationActionHref } from "../../lib/notification-navigation"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import {
@@ -31,6 +32,7 @@ export function PortalNotificationsScreen({
 }) {
   const insets = useSafeAreaInsets()
   const { user, getAccessToken, ready } = useAuth()
+  const portalInbox = usePortalInboxOptional()
   const [items, setItems] = useState<NotificationDto[]>([])
   const [count, setCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -75,8 +77,14 @@ export function PortalNotificationsScreen({
   }, [load, ready])
 
   useEffect(() => {
-    return subscribeNotificationRealtime(() => {
-      void load({ silent: true })
+    return subscribeNotificationRealtime((reason) => {
+      if (
+        reason === "notification:new" ||
+        reason === "notification:unread-count" ||
+        reason === "notification:reconcile"
+      ) {
+        void load({ silent: true })
+      }
     })
   }, [load])
 
@@ -94,6 +102,7 @@ export function PortalNotificationsScreen({
     if (!item.readAt) {
       await markNotificationRead(user.schoolCode, token, item.id).catch(() => undefined)
       await load({ silent: true })
+      void portalInbox?.reconcileNotifications()
     }
     if (href) {
       router.push(href as never)
@@ -106,6 +115,7 @@ export function PortalNotificationsScreen({
     if (!token) return
     await markNotificationRead(user.schoolCode, token, id).catch(() => undefined)
     await load({ silent: true })
+    void portalInbox?.reconcileNotifications()
   }
 
   async function onMarkAllRead() {
@@ -114,6 +124,7 @@ export function PortalNotificationsScreen({
     if (!token) return
     await markAllNotificationsRead(user.schoolCode, token).catch(() => undefined)
     await load({ silent: true })
+    void portalInbox?.reconcileNotifications()
   }
 
   const showChildSwitcher = user?.role === "parent"

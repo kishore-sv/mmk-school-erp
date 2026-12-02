@@ -16,6 +16,7 @@ import { accessTokenNeedsRefresh } from "../services/auth/token-utils"
 import { refreshMobileSession } from "../services/api/client"
 import { isAuthError, isTransientError, type ApiFailure } from "../services/api/api-error"
 import { getStableDeviceId } from "../services/realtime/device-id"
+import { notifyAnnouncementRealtimeListeners } from "../services/realtime/announcement-realtime"
 import { notifyNotificationRealtimeListeners } from "../services/realtime/notification-realtime"
 import {
   connectMobileRealtime,
@@ -270,7 +271,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (accessTokenNeedsRefresh(active.accessToken)) {
         void refreshMobileSession()
       }
-      notifyNotificationRealtimeListeners("app-foreground")
+      notifyNotificationRealtimeListeners("notification:reconcile")
+      notifyAnnouncementRealtimeListeners("announcement:reconcile")
       void registerPushIfPossible()
     })
     return () => subscription.remove()

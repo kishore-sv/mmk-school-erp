@@ -1,6 +1,7 @@
 import { io, type Socket } from "socket.io-client"
 
 import { getApiBaseUrl } from "../../config/env"
+import { attachAnnouncementRealtimeHandlers } from "./announcement-realtime"
 import {
   attachNotificationRealtimeHandlers,
   startPresenceHeartbeat,
@@ -32,6 +33,7 @@ export function connectMobileRealtime(input: {
       deviceId: input.deviceId,
     }
     attachNotificationRealtimeHandlers(socket)
+    attachAnnouncementRealtimeHandlers(socket)
     startPresenceHeartbeat(socket)
     socket.connect()
     return socket
@@ -49,6 +51,7 @@ export function connectMobileRealtime(input: {
     },
   })
   attachNotificationRealtimeHandlers(socket)
+  attachAnnouncementRealtimeHandlers(socket)
   startPresenceHeartbeat(socket)
   return socket
 }
@@ -85,6 +88,7 @@ export function resumeMobileRealtimeFromBackground(): void {
   }
   backgroundSuspended = false
   attachNotificationRealtimeHandlers(socket)
+  attachAnnouncementRealtimeHandlers(socket)
   startPresenceHeartbeat(socket)
   if (!socket.connected) {
     socket.connect()

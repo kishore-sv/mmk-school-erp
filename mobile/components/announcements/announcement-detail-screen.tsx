@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
+import { usePortalInboxOptional } from "../../hooks/use-portal-inbox"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import {
   downloadInboxAttachment,
@@ -24,6 +25,7 @@ export function AnnouncementDetailScreen({
   const insets = useSafeAreaInsets()
   const { inboxId } = useLocalSearchParams<{ inboxId: string }>()
   const { user, getAccessToken, ready } = useAuth()
+  const portalInbox = usePortalInboxOptional()
   const [item, setItem] = useState<AnnouncementInboxDto | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -45,6 +47,7 @@ export function AnnouncementDetailScreen({
       const { item: row } = await getInboxAnnouncement(user.schoolCode, token, id)
       setItem(row)
       await markInboxRead(user.schoolCode, token, id).catch(() => undefined)
+      void portalInbox?.reconcileAnnouncements()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Announcement could not be opened.")
       setItem(null)

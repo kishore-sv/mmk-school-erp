@@ -3,24 +3,27 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { ScreenHeader } from "../../../components/navigation/screen-header"
 import { SettingsHub } from "../../../components/settings/settings-hub"
+import { useSettingsLinksWithAnnouncementBadge } from "../../../components/settings/use-settings-links"
+
+const TEACHER_SETTINGS_LINKS = [
+  { title: "Profile", href: "/(teacher)/profile", icon: "person-outline" as const },
+  { title: "Announcements", href: "/(teacher)/announcements", icon: "megaphone-outline" as const },
+  { title: "Notifications", href: "/(teacher)/notifications", icon: "notifications-outline" as const },
+  { title: "Diary & homework", href: "/(teacher)/diary-homework", icon: "book-outline" as const },
+  { title: "Marks & progress", href: "/(teacher)/marks", icon: "bar-chart-outline" as const },
+  { title: "Communication", href: "/(teacher)/communication", icon: "chatbubbles-outline" as const },
+  { title: "Transport routes", href: "/(teacher)/transport-routes", icon: "bus-outline" as const },
+  { title: "Help", href: "/(teacher)/help", icon: "headset-outline" as const },
+]
 
 export default function TeacherSettings() {
   const insets = useSafeAreaInsets()
+  const links = useSettingsLinksWithAnnouncementBadge(TEACHER_SETTINGS_LINKS)
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <SettingsHub
-          links={[
-            { title: "Profile", href: "/(teacher)/profile", icon: "person-outline" },
-            { title: "Announcements", href: "/(teacher)/announcements", icon: "megaphone-outline" },
-            { title: "Diary & homework", href: "/(teacher)/diary-homework", icon: "book-outline" },
-            { title: "Marks & progress", href: "/(teacher)/marks", icon: "bar-chart-outline" },
-            { title: "Communication", href: "/(teacher)/communication", icon: "chatbubbles-outline" },
-            { title: "Transport routes", href: "/(teacher)/transport-routes", icon: "bus-outline" },
-            { title: "Help", href: "/(teacher)/help", icon: "headset-outline" },
-          ]}
-        />
+        <SettingsHub links={links} />
       </ScrollView>
     </View>
   )

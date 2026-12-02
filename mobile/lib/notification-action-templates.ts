@@ -77,6 +77,7 @@ const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
   "/student/announcements": "/(student)/announcements",
   "/teacher/communication": "/(teacher)/communication",
   "/teacher/announcements": "/(teacher)/announcements",
+  "/teacher/notifications": "/(teacher)/notifications",
 }
 
 function mapPortalActionHref(portalActionHref: string, role: PortalRole): string | null {
@@ -99,6 +100,7 @@ function mapPortalActionHref(portalActionHref: string, role: PortalRole): string
     if (path === "/notifications") {
       if (role === "parent") mobilePath = "/(parent)/notifications"
       if (role === "student") mobilePath = "/(student)/notifications"
+      if (role === "teacher") mobilePath = "/(teacher)/notifications"
     }
   }
 

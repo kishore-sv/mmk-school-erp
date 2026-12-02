@@ -8,6 +8,8 @@ import { formatDisplayDate, formatDisplayDateLong } from "../../lib/format-displ
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import { fetchPortalDashboard } from "../../services/portal/dashboard-api"
 import type { PortalCalendarEntry, PortalDashboardPayload, PortalRole } from "../../types/portal"
+import { ChildSwitcherChip } from "../parent/child-switcher"
+import { NotificationBellButton } from "../notifications/notification-bell-button"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
@@ -95,7 +97,15 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
 
   return (
     <View className="flex-1 bg-background">
-      <ScreenHeader title="Dashboard" right={role === "parent" ? undefined : null} />
+      <ScreenHeader
+        title="Dashboard"
+        right={
+          <View className="flex-row items-center gap-1">
+            <NotificationBellButton role={role} />
+            {role === "parent" ? <ChildSwitcherChip /> : null}
+          </View>
+        }
+      />
       {loading && !dashboard ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={PRIMARY_COLOR} />

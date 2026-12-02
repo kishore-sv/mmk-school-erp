@@ -7,17 +7,36 @@ const HEARTBEAT_MS = 25_000
 
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null
 
-type NotificationListener = () => void
+export type NotificationRealtimeReason =
+  | "notification:new"
+  | "notification:unread-count"
+  | "notification:reconcile"
+
+type NotificationListener = (reason: NotificationRealtimeReason) => void
 const notificationListeners = new Set<NotificationListener>()
+
+type NotificationNewListener = (payload: NotificationDto) => void
+const notificationNewListeners = new Set<NotificationNewListener>()
 
 export function subscribeNotificationRealtime(listener: NotificationListener): () => void {
   notificationListeners.add(listener)
   return () => notificationListeners.delete(listener)
 }
 
-export function notifyNotificationRealtimeListeners(reason: string): void {
+export function subscribeNotificationNew(listener: NotificationNewListener): () => void {
+  notificationNewListeners.add(listener)
+  return () => notificationNewListeners.delete(listener)
+}
+
+export function notifyNotificationRealtimeListeners(reason: NotificationRealtimeReason): void {
   for (const listener of notificationListeners) {
-    listener()
+    listener(reason)
+  }
+}
+
+function notifyNotificationNewListeners(payload: NotificationDto): void {
+  for (const listener of notificationNewListeners) {
+    listener(payload)
   }
 }
 
@@ -41,10 +60,13 @@ export function attachNotificationRealtimeHandlers(socket: Socket): void {
   const onNew = (envelope: RealtimeEnvelope) => {
     const payload = envelope?.payload as NotificationDto | undefined
     const inboxId = payload?.id
-  // Only ack in-app delivery when the user can see the app — otherwise the server
-  // marks the notification acknowledged and suppresses FCM while the phone is locked.
+    // Only ack in-app delivery when the user can see the app — otherwise the server
+    // marks the notification acknowledged and suppresses FCM while the phone is locked.
     if (inboxId && AppState.currentState === "active") {
       socket.emit(RealtimeEvents.notificationDelivered, { notificationId: inboxId })
+    }
+    if (payload?.id) {
+      notifyNotificationNewListeners(payload)
     }
     notifyNotificationRealtimeListeners("notification:new")
   }
@@ -55,7 +77,7 @@ export function attachNotificationRealtimeHandlers(socket: Socket): void {
 
   const onConnect = () => {
     socket.emit("presence:heartbeat")
-    notifyNotificationRealtimeListeners("reconcile")
+    notifyNotificationRealtimeListeners("notification:reconcile")
   }
 
   const handlers: SocketNotificationHandlers = { onNew, onUnreadCount, onConnect }

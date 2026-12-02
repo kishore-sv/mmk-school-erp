@@ -3,24 +3,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { ScreenHeader } from "../../../components/navigation/screen-header"
 import { SettingsHub } from "../../../components/settings/settings-hub"
+import { useSettingsLinksWithAnnouncementBadge } from "../../../components/settings/use-settings-links"
+
+const STUDENT_SETTINGS_LINKS = [
+  { title: "Profile", href: "/(student)/profile", icon: "person-outline" as const },
+  { title: "Announcements", href: "/(student)/announcements", icon: "megaphone-outline" as const },
+  { title: "Diary & homework", href: "/(student)/diary-homework", icon: "book-outline" as const },
+  { title: "Calendar", href: "/(student)/calendar", icon: "calendar-outline" as const },
+  { title: "Notifications", href: "/(student)/notifications", icon: "notifications-outline" as const },
+  { title: "Transport routes", href: "/(student)/transport-routes", icon: "bus-outline" as const },
+  { title: "Help", href: "/(student)/help", icon: "headset-outline" as const },
+]
 
 export default function StudentSettings() {
   const insets = useSafeAreaInsets()
+  const links = useSettingsLinksWithAnnouncementBadge(STUDENT_SETTINGS_LINKS)
   return (
     <View className="flex-1 bg-background">
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <SettingsHub
-          links={[
-            { title: "Profile", href: "/(student)/profile", icon: "person-outline" },
-            { title: "Announcements", href: "/(student)/announcements", icon: "megaphone-outline" },
-            { title: "Diary & homework", href: "/(student)/diary-homework", icon: "book-outline" },
-            { title: "Calendar", href: "/(student)/calendar", icon: "calendar-outline" },
-            { title: "Notifications", href: "/(student)/notifications", icon: "notifications-outline" },
-            { title: "Transport routes", href: "/(student)/transport-routes", icon: "bus-outline" },
-            { title: "Help", href: "/(student)/help", icon: "headset-outline" },
-          ]}
-        />
+        <SettingsHub links={links} />
       </ScrollView>
     </View>
   )

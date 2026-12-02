@@ -1,5 +1,5 @@
 import * as Notifications from "expo-notifications"
-import { Platform } from "react-native"
+import { AppState, Platform } from "react-native"
 
 export const ANDROID_DEFAULT_NOTIFICATION_CHANNEL = "default"
 
@@ -16,12 +16,15 @@ export async function ensurePushNotificationsBootstrapped(): Promise<void> {
   bootstrapped = true
 
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-    }),
+    handleNotification: async () => {
+      const foreground = AppState.currentState === "active"
+      return {
+        shouldShowBanner: !foreground,
+        shouldShowList: !foreground,
+        shouldPlaySound: !foreground,
+        shouldSetBadge: true,
+      }
+    },
   })
 
   if (Platform.OS === "android") {

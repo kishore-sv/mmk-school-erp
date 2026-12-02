@@ -19,8 +19,8 @@ import {
   listAnnouncementInbox,
   markAllInboxRead,
 } from "../../services/portal/announcements-api"
-import { getMobileRealtimeSocket } from "../../services/realtime/socket-client"
-import { RealtimeEvents } from "../../services/realtime/protocol"
+import { usePortalInboxOptional } from "../../hooks/use-portal-inbox"
+import { subscribeAnnouncementRealtime } from "../../services/realtime/announcement-realtime"
 import type { AnnouncementInboxDto } from "../../types/announcements"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
@@ -40,6 +40,7 @@ export function AnnouncementsInboxScreen({
 }) {
   const insets = useSafeAreaInsets()
   const { user, getAccessToken, ready } = useAuth()
+  const portalInbox = usePortalInboxOptional()
   const params = useLocalSearchParams<{ announcementId?: string }>()
   const initialAnnouncementId = typeof params.announcementId === "string" ? params.announcementId : null
 
@@ -102,17 +103,11 @@ export function AnnouncementsInboxScreen({
   }, [initialAnnouncementId, load, ready, rolePrefix])
 
   useEffect(() => {
-    const socket = getMobileRealtimeSocket()
-    if (!socket) return
-    const refresh = () => void load({ silent: true })
-    socket.on(RealtimeEvents.announcementNew, refresh)
-    socket.on(RealtimeEvents.announcementUpdated, refresh)
-    socket.on(RealtimeEvents.announcementArchived, refresh)
-    return () => {
-      socket.off(RealtimeEvents.announcementNew, refresh)
-      socket.off(RealtimeEvents.announcementUpdated, refresh)
-      socket.off(RealtimeEvents.announcementArchived, refresh)
-    }
+    return subscribeAnnouncementRealtime((reason) => {
+      if (reason === "announcement:inbox-changed" || reason === "announcement:reconcile") {
+        void load({ silent: true })
+      }
+    })
   }, [load])
 
   const onRefresh = useCallback(() => {
@@ -148,6 +143,7 @@ export function AnnouncementsInboxScreen({
     if (!token) return
     await markAllInboxRead(user.schoolCode, token).catch(() => undefined)
     await load({ silent: true })
+    void portalInbox?.reconcileAnnouncements()
   }
 
   const showChildSwitcher = user?.role === "parent"

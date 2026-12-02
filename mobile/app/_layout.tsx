@@ -11,6 +11,8 @@ import {
   SplashScreenHideOnMount,
 } from "../components/splash-screen-gate";
 import { AuthProvider } from "../hooks/use-auth";
+import { PortalInboxProvider } from "../hooks/use-portal-inbox";
+import { PortalToastHost } from "../components/notifications/portal-notification-toast";
 import { ensurePushNotificationsBootstrapped } from "../services/notifications/push-bootstrap";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -74,20 +76,23 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <BottomSheetModalProvider>
           <AuthProvider>
-            <SplashScreenGate>
-            <StatusBar style="dark" />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" />
-              <Stack.Screen name="(teacher)" />
-              <Stack.Screen name="(student)" />
-              <Stack.Screen name="(parent)" />
-              <Stack.Screen
-                name="modals/fee-payment"
-                options={{ presentation: "modal", headerShown: false }}
-              />
-            </Stack>
-            </SplashScreenGate>
+            <PortalInboxProvider>
+              <SplashScreenGate>
+                <StatusBar style="dark" />
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="(auth)" />
+                  <Stack.Screen name="(teacher)" />
+                  <Stack.Screen name="(student)" />
+                  <Stack.Screen name="(parent)" />
+                  <Stack.Screen
+                    name="modals/fee-payment"
+                    options={{ presentation: "modal", headerShown: false }}
+                  />
+                </Stack>
+                <PortalToastHost />
+              </SplashScreenGate>
+            </PortalInboxProvider>
           </AuthProvider>
         </BottomSheetModalProvider>
       </SafeAreaProvider>
