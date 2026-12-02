@@ -13,7 +13,7 @@ const CARD_RADIUS = 12
 function BrandedSplashIcon() {
   return (
     <View
-      className="border border-border bg-background p-3"
+      className="border border-border bg-background p-2"
       style={{
         borderRadius: CARD_RADIUS,
         shadowColor: "#000",

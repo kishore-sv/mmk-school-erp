@@ -16,9 +16,9 @@
       "package": "com.mmk.erp",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/launcher/adaptive-icon.png",
-        "monochromeImage": "./assets/launcher/monochrome.png",
-        "backgroundColor": "#2463EB"
+        "foregroundImage": "./assets/android/adaptive-foreground.png",
+        "backgroundImage": "./assets/android/adaptive-background.png",
+        "monochromeImage": "./assets/launcher/monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
