@@ -16,6 +16,12 @@ export async function getNativeDevicePushToken(): Promise<string | null> {
   if (Constants.appOwnership === "expo") {
     return null
   }
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("default", {
+      name: "Notifications",
+      importance: Notifications.AndroidImportance.MAX,
+    })
+  }
   const { status: existing } = await Notifications.getPermissionsAsync()
   let finalStatus = existing
   if (existing !== "granted") {

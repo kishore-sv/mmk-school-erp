@@ -22,5 +22,6 @@ yarn-error.*
 *.pem
 .env*.local
 *.tsbuildinfo
+# Root-only generated native dirs (do not use a bare `android/` pattern — it strips assets/android)
 /ios
 /android

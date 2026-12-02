@@ -28,7 +28,15 @@
 
 ## When push is skipped (expected)
 
-- App foreground with Socket.IO connected: server may skip FCM for that `deviceId` and deliver in-app only (`process-push-outbox.ts`). Test background/killed state for lock-screen notification, or disable data for a minute and retry.
+- App **foreground** with Socket.IO connected: server may skip FCM for that `deviceId` and deliver in-app only (`process-push-outbox.ts`).
+- Mobile disconnects Socket.IO in **background** and only acks in-app delivery when `AppState` is `active`, so lock-screen FCM can fire when the app is not visible.
+
+## Verify locally
+
+1. Worker: `PUSH_PROVIDER=fcm` + valid `FCM_*`, running with Redis/Postgres.
+2. Production/dev APK (not Expo Go). Log in, allow notifications.
+3. Background or kill the app, then trigger a notification from the server.
+4. Confirm `user_device_push_tokens` has a row for your user after login.
 
 ## Android display
 

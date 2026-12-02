@@ -9,6 +9,13 @@ import {
 
 let socket: Socket | null = null
 
+/** True after {@link suspendMobileRealtimeForBackground}; cleared on resume. */
+let backgroundSuspended = false
+
+export function isMobileRealtimeBackgroundSuspended(): boolean {
+  return backgroundSuspended
+}
+
 export function connectMobileRealtime(input: {
   accessToken: string
   schoolCode: string
@@ -52,8 +59,36 @@ export function getMobileRealtimeSocket(): Socket | null {
 
 export function disconnectMobileRealtime(): void {
   stopPresenceHeartbeat()
+  backgroundSuspended = false
   socket?.disconnect()
   socket = null
+}
+
+/**
+ * Drop Socket.IO while backgrounded so the server stops treating this device as "present"
+ * and can deliver FCM. Keeps the socket instance for a quick resume on foreground.
+ */
+export function suspendMobileRealtimeForBackground(): void {
+  if (!socket) {
+    return
+  }
+  backgroundSuspended = true
+  stopPresenceHeartbeat()
+  if (socket.connected) {
+    socket.disconnect()
+  }
+}
+
+export function resumeMobileRealtimeFromBackground(): void {
+  if (!socket) {
+    return
+  }
+  backgroundSuspended = false
+  attachNotificationRealtimeHandlers(socket)
+  startPresenceHeartbeat(socket)
+  if (!socket.connected) {
+    socket.connect()
+  }
 }
 
 export function updateMobileRealtimeAuth(

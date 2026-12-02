@@ -10,8 +10,8 @@ coverage/
 .expo/
 .expo-shared/
 web-build/
-android/
-ios/
+/android/
+/ios/
 .kotlin/
 
 .env

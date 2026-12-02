@@ -16,8 +16,8 @@
       "package": "com.mmk.erp",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/android/adaptive-icon.png",
-        "monochromeImage": "./assets/android/monochrome.png",
+        "foregroundImage": "./assets/launcher/adaptive-icon.png",
+        "monochromeImage": "./assets/launcher/monochrome.png",
         "backgroundColor": "#2463EB"
       },
       "predictiveBackGestureEnabled": false
@@ -33,7 +33,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/android/monochrome.png",
+          "icon": "./assets/icon.png",
           "color": "#2463EB",
           "defaultChannel": "default",
           "androidMode": "default",

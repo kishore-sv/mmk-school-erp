@@ -1,3 +1,4 @@
+import { AppState } from "react-native"
 import type { Socket } from "socket.io-client"
 
 import { RealtimeEvents, type NotificationDto, type RealtimeEnvelope } from "./protocol"
@@ -40,7 +41,9 @@ export function attachNotificationRealtimeHandlers(socket: Socket): void {
   const onNew = (envelope: RealtimeEnvelope) => {
     const payload = envelope?.payload as NotificationDto | undefined
     const inboxId = payload?.id
-    if (inboxId) {
+  // Only ack in-app delivery when the user can see the app — otherwise the server
+  // marks the notification acknowledged and suppresses FCM while the phone is locked.
+    if (inboxId && AppState.currentState === "active") {
       socket.emit(RealtimeEvents.notificationDelivered, { notificationId: inboxId })
     }
     notifyNotificationRealtimeListeners("notification:new")

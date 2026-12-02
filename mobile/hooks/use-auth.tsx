@@ -17,7 +17,13 @@ import { refreshMobileSession } from "../services/api/client"
 import { isAuthError, isTransientError, type ApiFailure } from "../services/api/api-error"
 import { getStableDeviceId } from "../services/realtime/device-id"
 import { notifyNotificationRealtimeListeners } from "../services/realtime/notification-realtime"
-import { connectMobileRealtime, disconnectMobileRealtime, updateMobileRealtimeAuth } from "../services/realtime/socket-client"
+import {
+  connectMobileRealtime,
+  disconnectMobileRealtime,
+  resumeMobileRealtimeFromBackground,
+  suspendMobileRealtimeForBackground,
+  updateMobileRealtimeAuth,
+} from "../services/realtime/socket-client"
 import { deactivatePushTokenOnServer, getNativeDevicePushToken } from "../services/notifications/push-token"
 import { notificationService } from "../services/notifications/notification-service"
 import { setupNotificationDeepLinks } from "../services/notifications/notification-deep-link"
@@ -243,14 +249,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
+      const active = sessionRef.current
+      const activeUser = userRef.current
+
+      if (nextState === "background") {
+        if (active && activeUser) {
+          suspendMobileRealtimeForBackground()
+        }
+        return
+      }
+
       if (nextState !== "active") {
         return
       }
-      const active = sessionRef.current
-      const activeUser = userRef.current
+
       if (!active || !activeUser) {
         return
       }
+      resumeMobileRealtimeFromBackground()
       if (accessTokenNeedsRefresh(active.accessToken)) {
         void refreshMobileSession()
       }
