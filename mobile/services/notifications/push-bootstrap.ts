@@ -1,0 +1,38 @@
+import * as Notifications from "expo-notifications"
+import { Platform } from "react-native"
+
+export const ANDROID_DEFAULT_NOTIFICATION_CHANNEL = "default"
+
+let bootstrapped = false
+
+/**
+ * Idempotent setup for display of remote notifications (foreground + Android channel).
+ * Call once at app root before auth.
+ */
+export async function ensurePushNotificationsBootstrapped(): Promise<void> {
+  if (bootstrapped) {
+    return
+  }
+  bootstrapped = true
+
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    }),
+  })
+
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync(ANDROID_DEFAULT_NOTIFICATION_CHANNEL, {
+      name: "Notifications",
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: "#2463EB",
+      sound: "default",
+      enableVibrate: true,
+      showBadge: true,
+    })
+  }
+}

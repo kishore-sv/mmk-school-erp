@@ -3,9 +3,18 @@ import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import {
+  SplashScreenGate,
+  SplashScreenHideOnMount,
+} from "../components/splash-screen-gate";
 import { AuthProvider } from "../hooks/use-auth";
+import { ensurePushNotificationsBootstrapped } from "../services/notifications/push-bootstrap";
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+void ensurePushNotificationsBootstrapped();
 
 void Platform.OS;
 
@@ -25,6 +34,7 @@ if (!MINIMAL) {
 export default function RootLayout() {
   if (MINIMAL_BARE) {
     return (
+      <SplashScreenHideOnMount>
       <View
         style={{
           flex: 1,
@@ -38,11 +48,13 @@ export default function RootLayout() {
           Bare bootstrap OK{"\n"}(no global.css, Auth, expo-router / react-native-screens)
         </Text>
       </View>
+      </SplashScreenHideOnMount>
     );
   }
 
   if (MINIMAL_LIGHT) {
     return (
+      <SplashScreenHideOnMount>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <BottomSheetModalProvider>
@@ -53,6 +65,7 @@ export default function RootLayout() {
           </BottomSheetModalProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
+      </SplashScreenHideOnMount>
     );
   }
 
@@ -61,6 +74,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <BottomSheetModalProvider>
           <AuthProvider>
+            <SplashScreenGate>
             <StatusBar style="dark" />
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
@@ -73,6 +87,7 @@ export default function RootLayout() {
                 options={{ presentation: "modal", headerShown: false }}
               />
             </Stack>
+            </SplashScreenGate>
           </AuthProvider>
         </BottomSheetModalProvider>
       </SafeAreaProvider>

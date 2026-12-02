@@ -9,15 +9,16 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mmk.erp"
+      "bundleIdentifier": "com.mmk.erp",
+      "icon": "./assets/icon.png"
     },
     "android": {
       "package": "com.mmk.erp",
       "googleServicesFile": "./google-services.json",
-      "icon": "./assets/icon.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#E6F4FE"
+        "foregroundImage": "./assets/android/adaptive-icon.png",
+        "monochromeImage": "./assets/android/monochrome.png",
+        "backgroundColor": "#2463EB"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -32,14 +33,23 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
-          "color": "#E6F4FE",
+          "icon": "./assets/android/monochrome.png",
+          "color": "#2463EB",
+          "defaultChannel": "default",
           "androidMode": "default",
           "androidCollapsedTitle": "MMK School"
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash/splash.png",
+          "imageWidth": 225,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
       ]
     ],
-   
     "extra": {
       "router": {
         "asyncRoutes": {

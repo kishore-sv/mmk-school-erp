@@ -23,6 +23,17 @@
 - EAS development or production build (not Expo Go).
 - FCM (Android) / APNs (iOS) configured per Expo docs for SDK 58.
 - Worker `PUSH_PROVIDER=fcm` with `FCM_*` secrets on the server worker only.
+- `EXPO_PUBLIC_API_BASE_URL` must be present at **EAS build** time (see `mobile/.easignore` + `mobile/.env`).
+- Firebase Console → Android app → **SHA-1 / SHA-256** of the **EAS upload keystore** (`eas credentials -p android`). Add both fingerprints; release/preview APKs use a different cert than local debug.
+
+## When push is skipped (expected)
+
+- App foreground with Socket.IO connected: server may skip FCM for that `deviceId` and deliver in-app only (`process-push-outbox.ts`). Test background/killed state for lock-screen notification, or disable data for a minute and retry.
+
+## Android display
+
+- App bootstraps `expo-notifications` handler + `default` channel (`push-bootstrap.ts`).
+- Worker FCM messages set `android.notification.channelId: "default"`.
 
 ## UI rules
 

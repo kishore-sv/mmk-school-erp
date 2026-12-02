@@ -58,7 +58,12 @@ export function createPushProvider(name: "console" | "fcm"): PushProvider {
               ...(job.data ?? {}),
               notificationRecipientId: job.correlationId ?? "",
             },
-            android: { priority: "high" },
+            android: {
+              priority: "high",
+              notification: {
+                channelId: "default",
+              },
+            },
             apns: { payload: { aps: { sound: "default" } } },
           })
           return { ok: true, providerMessageId: messageId }

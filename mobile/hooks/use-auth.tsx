@@ -180,6 +180,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void restore()
   }, [restore])
 
+  const registerPushIfPossible = useCallback(async () => {
+    const activeUser = userRef.current
+    const activeSession = sessionRef.current
+    if (!activeUser || !activeSession) {
+      return
+    }
+    try {
+      await notificationService.registerPushToken(activeUser.schoolCode, activeSession.accessToken)
+    } catch {
+      /* retry on next foreground */
+    }
+  }, [])
+
   useEffect(() => {
     if (!user || !session) {
       disconnectMobileRealtime()
@@ -197,12 +210,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         schoolCode: user.schoolCode,
         deviceId,
       })
-      await notificationService.registerPushToken(user.schoolCode, session.accessToken)
+      if (!cancelled) {
+        await registerPushIfPossible()
+      }
     })()
     return () => {
       cancelled = true
     }
-  }, [user?.schoolCode, user?.accountId])
+  }, [user?.schoolCode, user?.accountId, session?.accessToken, registerPushIfPossible])
 
   const lastRealtimeTokenRef = useRef<string | null>(null)
   useEffect(() => {
@@ -240,9 +255,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void refreshMobileSession()
       }
       notifyNotificationRealtimeListeners("app-foreground")
+      void registerPushIfPossible()
     })
     return () => subscription.remove()
-  }, [])
+  }, [registerPushIfPossible])
 
   const login = useCallback(
     async (input: { schoolCode: string; role: PortalRole; username: string; password: string }) => {
