@@ -275,11 +275,8 @@ export function RoutesDirectory() {
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      setPage((p) => Math.max(1, p - 1))
-                    }}
+                    disabled={pagination.page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
                   />
                 </PaginationItem>
                 <PaginationItem>
@@ -289,11 +286,8 @@ export function RoutesDirectory() {
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      setPage((p) => Math.min(pagination.totalPages, p + 1))
-                    }}
+                    disabled={pagination.page >= pagination.totalPages}
+                    onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
                   />
                 </PaginationItem>
               </PaginationContent>

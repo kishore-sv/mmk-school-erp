@@ -493,7 +493,13 @@ export function TimetableBoard({
     <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
-          {year ? `Academic year ${"status" in year ? academicYearSelectLabel(year) : year.name}` : "Choose an academic year"}
+          {year
+            ? `Academic year ${
+                "status" in year && typeof year.status === "string"
+                  ? academicYearSelectLabel({ id: year.id, name: year.name, status: year.status })
+                  : year.name
+              }`
+            : "Choose an academic year"}
         </p>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => shiftWeek(-7)}>

@@ -207,12 +207,8 @@ export function AuditLog() {
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious
-                    href="#"
-                    onClick={(clickEvent) => {
-                      clickEvent.preventDefault()
-                      setPage((current) => Math.max(1, current - 1))
-                    }}
-                    aria-disabled={page <= 1 || loading}
+                    disabled={page <= 1 || loading}
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
                   />
                 </PaginationItem>
                 <PaginationItem>
@@ -222,12 +218,8 @@ export function AuditLog() {
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext
-                    href="#"
-                    onClick={(clickEvent) => {
-                      clickEvent.preventDefault()
-                      setPage((current) => Math.min(pagination.totalPages, current + 1))
-                    }}
-                    aria-disabled={page >= pagination.totalPages || loading}
+                    disabled={page >= pagination.totalPages || loading}
+                    onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
                   />
                 </PaginationItem>
               </PaginationContent>

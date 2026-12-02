@@ -83,7 +83,7 @@ export function PortalNotificationsInbox() {
         variant="outline"
         size="sm"
         disabled={count === 0}
-        onClick={() => void markAllNotificationsRead().then(load)}
+        onClick={() => void markAllNotificationsRead().then(() => load({ background: true }))}
       >
         Mark all as read
       </Button>

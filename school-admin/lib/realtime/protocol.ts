@@ -19,7 +19,19 @@ export const RealtimeEvents = {
   announcementArchived: "announcement:archived",
 } as const
 
+export type RealtimeEventName = (typeof RealtimeEvents)[keyof typeof RealtimeEvents]
+
 export type RealtimeClientApp = "platform_admin" | "school_admin" | "portal" | "mobile"
+
+export type RealtimeEnvelope<T extends string = string, P = unknown> = {
+  eventId: string
+  event: T
+  timestamp: string
+  schoolId?: string
+  tenantId?: string
+  version: 1
+  payload: P
+}
 
 export type NotificationDto = {
   id: string

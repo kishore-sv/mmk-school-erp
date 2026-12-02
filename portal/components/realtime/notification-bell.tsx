@@ -112,7 +112,7 @@ export function NotificationBell() {
               size="sm"
               type="button"
               disabled={count === 0}
-              onClick={() => void markAllNotificationsRead().then(load)}
+              onClick={() => void markAllNotificationsRead().then(() => load())}
             >
               Mark all read
             </Button>
