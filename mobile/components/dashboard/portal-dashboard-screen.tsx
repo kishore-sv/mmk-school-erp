@@ -19,16 +19,19 @@ type QuickLink = { title: string; href: string; description: string }
 
 const QUICK_LINKS: Record<PortalRole, QuickLink[]> = {
   teacher: [
+    { title: "School calendar", href: "/(teacher)/calendar", description: "Holidays and school events." },
     { title: "My timetable", href: "/(teacher)/(tabs)/timetable", description: "This week's teaching schedule." },
     { title: "Announcements", href: "/(teacher)/announcements", description: "School and platform messages." },
     { title: "My profile", href: "/(teacher)/profile", description: "Your staff profile details." },
   ],
   student: [
+    { title: "School calendar", href: "/(student)/calendar", description: "Holidays and published events." },
     { title: "Timetable", href: "/(student)/(tabs)/timetable", description: "Your class periods for the week." },
     { title: "Announcements", href: "/(student)/announcements", description: "School and platform messages." },
     { title: "Profile", href: "/(student)/profile", description: "Your student record summary." },
   ],
   parent: [
+    { title: "School calendar", href: "/(parent)/calendar", description: "Holidays and school events." },
     { title: "Timetable", href: "/(parent)/(tabs)/timetable", description: "Schedule for the selected child." },
     { title: "Announcements", href: "/(parent)/announcements", description: "School and platform messages." },
     { title: "Child profile", href: "/(parent)/profile", description: "Class and enrollment details." },
@@ -101,8 +104,8 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
         title="Dashboard"
         right={
           <View className="flex-row items-center gap-1">
-            <NotificationBellButton role={role} />
             {role === "parent" ? <ChildSwitcherChip /> : null}
+            <NotificationBellButton role={role} />
           </View>
         }
       />

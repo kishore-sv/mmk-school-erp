@@ -9,6 +9,7 @@ const TEACHER_SETTINGS_LINKS = [
   { title: "Profile", href: "/(teacher)/profile", icon: "person-outline" as const },
   { title: "Announcements", href: "/(teacher)/announcements", icon: "megaphone-outline" as const },
   { title: "Notifications", href: "/(teacher)/notifications", icon: "notifications-outline" as const },
+  { title: "School calendar", href: "/(teacher)/calendar", icon: "calendar-outline" as const },
   { title: "Diary & homework", href: "/(teacher)/diary-homework", icon: "book-outline" as const },
   { title: "Marks & progress", href: "/(teacher)/marks", icon: "bar-chart-outline" as const },
   { title: "Communication", href: "/(teacher)/communication", icon: "chatbubbles-outline" as const },

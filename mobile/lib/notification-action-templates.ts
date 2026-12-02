@@ -68,6 +68,7 @@ const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
   "/parent/notifications": "/(parent)/notifications",
   "/parent/communication": "/(parent)/communication",
   "/parent/announcements": "/(parent)/announcements",
+  "/parent/calendar": "/(parent)/calendar",
   "/student/fees": "/(parent)/(tabs)/fees",
   "/student/notifications": "/(student)/notifications",
   "/student/timetable": "/(student)/(tabs)/timetable",
@@ -77,6 +78,7 @@ const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
   "/student/announcements": "/(student)/announcements",
   "/teacher/communication": "/(teacher)/communication",
   "/teacher/announcements": "/(teacher)/announcements",
+  "/teacher/calendar": "/(teacher)/calendar",
   "/teacher/notifications": "/(teacher)/notifications",
 }
 

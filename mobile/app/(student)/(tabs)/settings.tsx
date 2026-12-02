@@ -9,7 +9,7 @@ const STUDENT_SETTINGS_LINKS = [
   { title: "Profile", href: "/(student)/profile", icon: "person-outline" as const },
   { title: "Announcements", href: "/(student)/announcements", icon: "megaphone-outline" as const },
   { title: "Diary & homework", href: "/(student)/diary-homework", icon: "book-outline" as const },
-  { title: "Calendar", href: "/(student)/calendar", icon: "calendar-outline" as const },
+  { title: "School calendar", href: "/(student)/calendar", icon: "calendar-outline" as const },
   { title: "Notifications", href: "/(student)/notifications", icon: "notifications-outline" as const },
   { title: "Transport routes", href: "/(student)/transport-routes", icon: "bus-outline" as const },
   { title: "Help", href: "/(student)/help", icon: "headset-outline" as const },

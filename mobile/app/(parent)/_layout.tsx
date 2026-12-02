@@ -17,6 +17,7 @@ export default function ParentLayout() {
           <Stack.Screen name="communication" options={stackFade} />
           <Stack.Screen name="notifications" options={stackFade} />
           <Stack.Screen name="announcements" options={stackFade} />
+          <Stack.Screen name="calendar" options={stackFade} />
           <Stack.Screen name="help" options={stackFade} />
           <Stack.Screen name="transport-routes/index" options={stackFade} />
         </Stack>

@@ -9,6 +9,7 @@ const PARENT_SETTINGS_LINKS = [
   { title: "Child profile", href: "/(parent)/profile", icon: "people-outline" as const },
   { title: "Announcements", href: "/(parent)/announcements", icon: "megaphone-outline" as const },
   { title: "Diary & homework", href: "/(parent)/diary-homework", icon: "book-outline" as const },
+  { title: "School calendar", href: "/(parent)/calendar", icon: "calendar-outline" as const },
   { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" as const },
   { title: "Leave", href: "/(parent)/leave", icon: "airplane-outline" as const },
   { title: "Communication", href: "/(parent)/communication", icon: "chatbubbles-outline" as const },
