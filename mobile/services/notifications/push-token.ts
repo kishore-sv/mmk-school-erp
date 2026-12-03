@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications"
-import Constants from "expo-constants"
 import { Platform } from "react-native"
 
+import { supportsNativePushSetup } from "../../lib/expo-push"
 import { mobileApi } from "../api/client"
 import { getStableDeviceId } from "../realtime/device-id"
 
@@ -10,17 +10,21 @@ import { getStableDeviceId } from "../realtime/device-id"
  * Requires a development or production native build — not Expo Go.
  */
 export async function getNativeDevicePushToken(): Promise<string | null> {
-  if (Platform.OS === "web") {
-    return null
-  }
-  if (Constants.appOwnership === "expo") {
+  if (!supportsNativePushSetup()) {
     return null
   }
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", {
-      name: "Notifications",
-      importance: Notifications.AndroidImportance.MAX,
-    })
+    try {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "Notifications",
+        importance: Notifications.AndroidImportance.MAX,
+      })
+    } catch (error) {
+      if (__DEV__) {
+        console.warn("[push] Android notification channel setup skipped", error)
+      }
+      return null
+    }
   }
   const { status: existing } = await Notifications.getPermissionsAsync()
   let finalStatus = existing

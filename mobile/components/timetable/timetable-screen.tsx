@@ -16,6 +16,7 @@ import { fetchPortalTimetableWeek } from "../../services/portal/timetable-api"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
+import { asArray } from "../../lib/safe-collections"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import type {
   PortalPeriodOption,
@@ -70,9 +71,10 @@ type ScheduleRow =
 function buildScheduleRows(day: PortalTimetableDay, periods: PortalPeriodOption[]): ScheduleRow[] {
   const sorted = [...periods].sort((a, b) => a.sortOrder - b.sortOrder)
   const rows: ScheduleRow[] = []
+  const slots = asArray(day.slots)
   for (const period of sorted) {
     if (period.periodType !== "teaching") continue
-    const slot = day.slots.find((item) => item.periodId === period.id)
+    const slot = slots.find((item) => item.periodId === period.id)
     if (slot?.kind === "period_suspended") {
       rows.push({ key: `suspend:${day.date}:${period.id}`, kind: "period_suspended", period })
       continue
@@ -243,9 +245,10 @@ export function TimetableScreen({
       setError("")
       try {
         const result = await fetchPortalTimetableWeek(user.schoolCode, token, weekStart)
+        const days = asArray(result.days)
         setData(result)
         setSelectedDate((current) =>
-          result.days.some((day) => day.date === current) ? current : (result.days[0]?.date ?? current),
+          days.some((day) => day.date === current) ? current : (days[0]?.date ?? current),
         )
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Timetable could not be loaded.")

@@ -1,14 +1,16 @@
 import { mobileApi } from "../api/client"
+import { normalizeListItems } from "../../lib/normalize-portal-payloads"
 import type { AnnouncementInboxDto } from "../../types/announcements"
 
 const base = "/v1/mobile/portal/realtime/announcements"
 
 export async function listAnnouncementInbox(schoolCode: string, accessToken: string, cursor?: string | null) {
   const suffix = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""
-  return mobileApi<{ items: AnnouncementInboxDto[]; nextCursor: string | null }>(`${base}/inbox${suffix}`, {
+  const payload = await mobileApi<{ items: AnnouncementInboxDto[]; nextCursor: string | null }>(`${base}/inbox${suffix}`, {
     schoolCode,
     accessToken,
   })
+  return normalizeListItems(payload)
 }
 
 export async function inboxUnreadCount(schoolCode: string, accessToken: string) {

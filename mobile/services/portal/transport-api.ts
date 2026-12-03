@@ -1,4 +1,5 @@
 import { mobileApi } from "../api/client"
+import { asArray } from "../../lib/safe-collections"
 
 export type TransportRouteListItem = {
   id: string
@@ -55,10 +56,11 @@ export async function fetchTransportRoutes(
   params.set("pageSize", "20")
   if (query.q) params.set("q", query.q)
   if (query.scheduleType) params.set("scheduleType", query.scheduleType)
-  return mobileApi<{ routes: TransportRouteListItem[]; pagination: PaginationMeta }>(
+  const payload = await mobileApi<{ routes: TransportRouteListItem[]; pagination: PaginationMeta }>(
     `/v1/mobile/portal/transport/routes?${params.toString()}`,
     { schoolCode, accessToken },
   )
+  return { ...payload, routes: asArray(payload.routes) }
 }
 
 export async function fetchTransportRoute(schoolCode: string, accessToken: string, routeId: string) {

@@ -1,11 +1,14 @@
 import type { MobileSession, PortalRole, PortalUser, PublicSchool } from "../../types/portal"
 import { mobileApi } from "../api/client"
+import { saveSchoolBrand } from "./school-brand-cache"
 import { refreshPortalSession } from "./refresh-session"
 
 export async function lookupSchool(schoolCode: string): Promise<PublicSchool> {
   const code = schoolCode.trim().toLowerCase()
   const result = await mobileApi<{ school: PublicSchool }>(`/v1/mobile/schools/${encodeURIComponent(code)}`)
-  return result.school
+  const school = result.school
+  await saveSchoolBrand(school)
+  return school
 }
 
 export async function loginPortal(input: {

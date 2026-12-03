@@ -1,4 +1,5 @@
 import { mobileApi } from "../api/client"
+import { normalizeListItems } from "../../lib/normalize-portal-payloads"
 
 export type ConversationSummary = {
   id: string
@@ -25,10 +26,11 @@ export type ConversationMeta = {
 }
 
 export async function fetchConversations(schoolCode: string, accessToken: string) {
-  return mobileApi<{ items: ConversationSummary[] }>("/v1/mobile/portal/realtime/chat/conversations", {
+  const payload = await mobileApi<{ items: ConversationSummary[] }>("/v1/mobile/portal/realtime/chat/conversations", {
     schoolCode,
     accessToken,
   })
+  return normalizeListItems(payload)
 }
 
 export async function fetchUnreadCount(schoolCode: string, accessToken: string) {
@@ -67,10 +69,11 @@ export async function fetchMessages(
 ) {
   const before = options?.before?.trim()
   const qs = before ? `?before=${encodeURIComponent(before)}` : ""
-  return mobileApi<{ items: ChatMessage[]; nextBefore: string | null }>(
+  const payload = await mobileApi<{ items: ChatMessage[]; nextBefore: string | null }>(
     `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/messages${qs}`,
     { schoolCode, accessToken },
   )
+  return normalizeListItems(payload)
 }
 
 export async function sendMessage(
@@ -117,10 +120,11 @@ export type TeacherChatContact = {
 export async function searchContacts(schoolCode: string, accessToken: string, query?: string) {
   const q = query?.trim()
   const qs = q ? `?q=${encodeURIComponent(q)}` : ""
-  return mobileApi<{ items: TeacherChatContact[] }>(`/v1/mobile/portal/realtime/chat/contacts${qs}`, {
+  const payload = await mobileApi<{ items: TeacherChatContact[] }>(`/v1/mobile/portal/realtime/chat/contacts${qs}`, {
     schoolCode,
     accessToken,
   })
+  return normalizeListItems(payload)
 }
 
 export async function openPrivateConversation(

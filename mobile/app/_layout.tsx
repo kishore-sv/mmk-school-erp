@@ -17,7 +17,7 @@ import { ensurePushNotificationsBootstrapped } from "../services/notifications/p
 import { stackFade } from "../lib/stack-screen-options";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-void ensurePushNotificationsBootstrapped();
+void ensurePushNotificationsBootstrapped().catch(() => {});
 
 void Platform.OS;
 

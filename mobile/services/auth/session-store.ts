@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store"
 
 import type { MobileSession, PortalUser } from "../../types/portal"
+import { saveSchoolBrand, schoolBrandFromUser } from "./school-brand-cache"
 
 const KEYS = {
   session: "mmk_mobile_session",
@@ -12,6 +13,7 @@ export async function saveSession(session: MobileSession, user: PortalUser): Pro
   await SecureStore.setItemAsync(KEYS.session, JSON.stringify(session))
   await SecureStore.setItemAsync(KEYS.user, JSON.stringify(user))
   await SecureStore.setItemAsync(KEYS.schoolCode, user.schoolCode.toLowerCase())
+  await saveSchoolBrand(schoolBrandFromUser(user))
 }
 
 export async function clearSession(): Promise<void> {

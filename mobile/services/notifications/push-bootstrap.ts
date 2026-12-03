@@ -1,6 +1,8 @@
 import * as Notifications from "expo-notifications"
 import { AppState, Platform } from "react-native"
 
+import { supportsNativePushSetup } from "../../lib/expo-push"
+
 export const ANDROID_DEFAULT_NOTIFICATION_CHANNEL = "default"
 
 let bootstrapped = false
@@ -27,15 +29,21 @@ export async function ensurePushNotificationsBootstrapped(): Promise<void> {
     },
   })
 
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync(ANDROID_DEFAULT_NOTIFICATION_CHANNEL, {
-      name: "Notifications",
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#2463EB",
-      sound: "default",
-      enableVibrate: true,
-      showBadge: true,
-    })
+  if (Platform.OS === "android" && supportsNativePushSetup()) {
+    try {
+      await Notifications.setNotificationChannelAsync(ANDROID_DEFAULT_NOTIFICATION_CHANNEL, {
+        name: "Notifications",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#2463EB",
+        sound: "default",
+        enableVibrate: true,
+        showBadge: true,
+      })
+    } catch (error) {
+      if (__DEV__) {
+        console.warn("[push] Android notification channel setup skipped", error)
+      }
+    }
   }
 }

@@ -1,12 +1,14 @@
 import { mobileApi } from "../api/client"
+import { normalizeListItems } from "../../lib/normalize-portal-payloads"
 import type { NotificationDto } from "./protocol"
 
 export async function fetchNotifications(schoolCode: string, accessToken: string, cursor?: string | null) {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""
-  return mobileApi<{ items: NotificationDto[]; nextCursor: string | null }>(
+  const payload = await mobileApi<{ items: NotificationDto[]; nextCursor: string | null }>(
     `/v1/mobile/portal/realtime/notifications${query}`,
     { schoolCode, accessToken },
   )
+  return normalizeListItems(payload)
 }
 
 export async function fetchUnreadCount(schoolCode: string, accessToken: string) {

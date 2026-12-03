@@ -1,3 +1,4 @@
+import { asArray } from "../../lib/safe-collections"
 import { mobileApi } from "../api/client"
 import { connectMobileRealtime } from "../realtime/socket-client"
 
@@ -22,7 +23,7 @@ export const notificationService = {
       "/v1/mobile/portal/realtime/notifications",
       { schoolCode, accessToken },
     )
-    return result.items.map((item) => ({
+    return asArray(result.items).map((item) => ({
       id: item.id,
       title: item.title,
       body: item.body,

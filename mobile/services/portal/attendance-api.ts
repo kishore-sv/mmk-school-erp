@@ -1,4 +1,9 @@
 import { mobileApi } from "../api/client"
+import {
+  normalizeClassTeacherRegister,
+  normalizeClassTeacherSections,
+  normalizePortalAttendanceMonth,
+} from "../../lib/normalize-portal-payloads"
 import type {
   ClassTeacherRegisterResponse,
   ClassTeacherSectionsResponse,
@@ -13,17 +18,19 @@ export async function fetchPortalAttendanceMonth(
   month: number,
 ) {
   const qs = new URLSearchParams({ year: String(year), month: String(month) })
-  return mobileApi<PortalAttendanceMonth>(`/v1/mobile/portal/attendance/month?${qs}`, {
+  const payload = await mobileApi<PortalAttendanceMonth>(`/v1/mobile/portal/attendance/month?${qs}`, {
     schoolCode,
     accessToken,
   })
+  return normalizePortalAttendanceMonth(payload)
 }
 
 export async function fetchClassTeacherSections(schoolCode: string, accessToken: string) {
-  return mobileApi<ClassTeacherSectionsResponse>("/v1/mobile/portal/attendance/class-teacher/sections", {
+  const payload = await mobileApi<ClassTeacherSectionsResponse>("/v1/mobile/portal/attendance/class-teacher/sections", {
     schoolCode,
     accessToken,
   })
+  return normalizeClassTeacherSections(payload)
 }
 
 export async function fetchClassTeacherRegister(
@@ -33,10 +40,11 @@ export async function fetchClassTeacherRegister(
   date: string,
 ) {
   const qs = new URLSearchParams({ sectionId, date })
-  return mobileApi<ClassTeacherRegisterResponse>(`/v1/mobile/portal/attendance/class-teacher/register?${qs}`, {
+  const payload = await mobileApi<ClassTeacherRegisterResponse>(`/v1/mobile/portal/attendance/class-teacher/register?${qs}`, {
     schoolCode,
     accessToken,
   })
+  return normalizeClassTeacherRegister(payload)
 }
 
 export async function saveClassTeacherRegister(
@@ -49,12 +57,13 @@ export async function saveClassTeacherRegister(
     records: Array<{ enrollmentId: string; status: AttendanceRecordStatus }>
   },
 ) {
-  return mobileApi<ClassTeacherRegisterResponse>("/v1/mobile/portal/attendance/class-teacher/register", {
+  const payload = await mobileApi<ClassTeacherRegisterResponse>("/v1/mobile/portal/attendance/class-teacher/register", {
     method: "PUT",
     schoolCode,
     accessToken,
     body: JSON.stringify(body),
   })
+  return normalizeClassTeacherRegister(payload)
 }
 
 export async function submitClassTeacherRegister(
@@ -62,10 +71,11 @@ export async function submitClassTeacherRegister(
   accessToken: string,
   body: { academicYearId: string; sectionId: string; date: string },
 ) {
-  return mobileApi<ClassTeacherRegisterResponse>("/v1/mobile/portal/attendance/class-teacher/register/submit", {
+  const payload = await mobileApi<ClassTeacherRegisterResponse>("/v1/mobile/portal/attendance/class-teacher/register/submit", {
     method: "POST",
     schoolCode,
     accessToken,
     body: JSON.stringify(body),
   })
+  return normalizeClassTeacherRegister(payload)
 }
