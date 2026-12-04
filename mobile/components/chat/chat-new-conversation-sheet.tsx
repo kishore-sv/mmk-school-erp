@@ -11,6 +11,7 @@ import {
 
 import { useAuth } from "../../hooks/use-auth"
 import { searchContacts } from "../../services/chat/chat-api"
+import { ChatConversationAvatar } from "./chat-conversation-avatar"
 
 export type ChatCandidateUser = {
   id: string
@@ -18,6 +19,7 @@ export type ChatCandidateUser = {
   subtitle?: string | null
   studentId: string
   parentAccountId: string
+  parentProfileId: string
   conversationId?: string | null
 }
 
@@ -84,6 +86,7 @@ export function ChatNewConversationSheet({ sheetRef, role, onSelectUser }: ChatN
             subtitle: `${item.studentName} · ${item.gradeName} ${item.sectionName}`,
             studentId: item.studentId,
             parentAccountId: item.parentAccountId,
+            parentProfileId: item.parentProfileId,
             conversationId: item.conversationId,
           })),
         )
@@ -225,13 +228,17 @@ export function ChatNewConversationSheet({ sheetRef, role, onSelectUser }: ChatN
                 key={`${user.parentAccountId}:${user.studentId}`}
                 accessibilityRole="button"
                 onPress={() => pick(user)}
-                className="mb-2 flex-row items-center rounded-xl border border-border bg-background px-3 py-3.5 active:bg-muted/40"
+                className="mb-2 flex-row items-center gap-3 rounded-xl border border-border bg-background px-3 py-3.5 active:bg-muted/40"
               >
-                <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-primary/10">
-                  <Text className="text-sm font-semibold text-primary">
-                    {user.displayName.trim().charAt(0).toUpperCase() || "?"}
-                  </Text>
-                </View>
+                <ChatConversationAvatar
+                  avatar={{
+                    kind: "parent",
+                    photoUrl: null,
+                    seed: user.parentProfileId,
+                    displayName: user.displayName,
+                  }}
+                  size={44}
+                />
                 <View className="min-w-0 flex-1">
                   <Text className="text-base font-medium text-foreground" numberOfLines={1}>
                     {user.displayName}

@@ -24,7 +24,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <AppSidebar />
         <SidebarInset className="min-h-svh min-w-0 overflow-hidden">
           <BreadcrumbProvider>
-            <header className="flex h-14 shrink-0 items-center gap-1.5 overflow-hidden border-b px-3 md:gap-2 md:px-4">
+            <header className="relative z-50 flex h-14 shrink-0 items-center gap-1.5 overflow-visible border-b bg-background px-3 md:gap-2 md:px-4">
               <SidebarTrigger className="-ml-1 shrink-0" />
               <Separator
                 orientation="vertical"

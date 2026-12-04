@@ -1,4 +1,5 @@
 import { portalApi } from "@/lib/api"
+import type { ConversationAvatar } from "@/lib/chat/conversation-avatar-types"
 import type { ChatMessageDto } from "@/lib/realtime/protocol"
 
 export type ConversationListItem = {
@@ -14,6 +15,7 @@ export type ConversationListItem = {
   unreadCount: number
   canSend: boolean
   readOnlyReason: string | null
+  avatar: ConversationAvatar
 }
 
 export type ConversationMeta = {
@@ -23,6 +25,8 @@ export type ConversationMeta = {
   studentId: string | null
   canSend: boolean
   readOnlyReason: string | null
+  peerLastReadAt?: string | null
+  avatar: ConversationAvatar
 }
 
 export type TeacherChatContact = {
@@ -30,6 +34,7 @@ export type TeacherChatContact = {
   studentName: string
   studentNumber: string | null
   parentAccountId: string
+  parentProfileId: string
   parentName: string
   relationshipType: string | null
   gradeName: string
@@ -47,7 +52,7 @@ export async function fetchChatUnreadCount() {
 
 export async function fetchConversationMessages(conversationId: string, before?: string | null) {
   const query = before ? `?before=${encodeURIComponent(before)}` : ""
-  return portalApi<{ items: ChatMessageDto[]; nextBefore: string | null }>(
+  return portalApi<{ items: ChatMessageDto[]; nextBefore: string | null; peerLastReadAt?: string | null }>(
     `/realtime/chat/conversations/${conversationId}/messages${query}`,
   )
 }

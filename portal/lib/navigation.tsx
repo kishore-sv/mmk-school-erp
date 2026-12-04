@@ -37,6 +37,7 @@ export const teacherNavigation: PortalNavItem[] = [
   { title: "Transport routes", url: "/teacher/transport/routes", icon: <IconBus /> },
   { title: "Communication", url: "/teacher/communication", icon: <IconMessage /> },
   { title: "Announcements", url: "/teacher/announcements", icon: <IconSpeakerphone /> },
+  { title: "Notifications", url: "/teacher/notifications", icon: <IconBell /> },
   { title: "Settings", url: "/teacher/settings", icon: <IconSettings /> },
   { title: "Help", url: "/teacher/help", icon: <IconHeadset /> },
 ]

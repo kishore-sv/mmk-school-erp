@@ -16,6 +16,7 @@ import {
 } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
+import { notifyExaminationMarksSubmitted } from "../academic-notifications/examination-notifications.service"
 import { insertSchoolAudit } from "../audit"
 import type { AdminMarksCorrection, MarksDraftSave } from "./examination.schemas"
 
@@ -414,8 +415,8 @@ export async function submitMarks(
   }
   const db = getDb()
   const snapshot = detail
+  const nextRevision = context.submission.revisionNumber + 1
   await db.transaction(async (tx) => {
-    const nextRevision = context.submission.revisionNumber + 1
     await tx.insert(examinationMarksSubmissionRevisions).values({
       schoolId: school.id,
       submissionId,
@@ -537,8 +538,8 @@ export async function submitMarksForStaff(
   }
   const db = getDb()
   const snapshot = detail
+  const nextRevision = context.submission.revisionNumber + 1
   await db.transaction(async (tx) => {
-    const nextRevision = context.submission.revisionNumber + 1
     await tx.insert(examinationMarksSubmissionRevisions).values({
       schoolId: school.id,
       submissionId,
@@ -569,6 +570,7 @@ export async function submitMarksForStaff(
       correlationId: meta.correlationId,
     })
   })
+  await notifyExaminationMarksSubmitted(school, submissionId, nextRevision)
   return getMarksSubmissionDetail(school, submissionId)
 }
 

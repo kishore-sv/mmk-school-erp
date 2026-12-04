@@ -8,6 +8,7 @@ import {
   IconSpeakerphone,
   IconUserCheck,
   IconMessage,
+  IconSchool,
   IconWallet,
 } from "@tabler/icons-react"
 
@@ -25,6 +26,7 @@ const ICONS: Record<NotificationIconKey, typeof IconBell> = {
   wallet: IconWallet,
   megaphone: IconSpeakerphone,
   message: IconMessage,
+  "school-exam": IconSchool,
 }
 
 export type NotificationListItemProps = {

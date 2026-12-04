@@ -1,3 +1,4 @@
+import type { PortalExamReportCard, PortalExamResultsList } from "../types/exams"
 import type {
   PortalCalendarEntry,
   PortalDashboardPayload,
@@ -73,4 +74,18 @@ export function normalizeClassTeacherRegister(payload: ClassTeacherRegisterRespo
 
 export function normalizeListItems<T, P extends { items: T[] }>(payload: P): P {
   return { ...payload, items: asArray(payload.items) }
+}
+
+export function normalizePortalExamResultsList(payload: PortalExamResultsList): PortalExamResultsList {
+  return normalizeListItems(payload)
+}
+
+export function normalizePortalExamReportCard(payload: PortalExamReportCard): PortalExamReportCard {
+  return {
+    ...payload,
+    student: {
+      ...payload.student,
+      subjects: asArray(payload.student?.subjects),
+    },
+  }
 }

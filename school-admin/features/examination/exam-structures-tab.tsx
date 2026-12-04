@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { ListEmptyState } from "@/components/list-empty-state"
@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { api } from "@/lib/api"
+import { isExaminationScopeNotFoundError } from "@/lib/format-api-error"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
 import { AcademicScopeFilters } from "./academic-scope-filters"
@@ -77,24 +78,38 @@ export function ExamStructuresTab() {
     passingMarks: "",
   })
   const [editingSubjectId, setEditingSubjectId] = useState<string | null>(null)
+  const loadEntriesRequestRef = useRef(0)
 
   const loadEntries = useCallback(async () => {
-    if (!scope.academicYearId || !scope.gradeId || !scope.sectionId) {
+    if (!scope.scopeReady) {
       setEntries([])
       return
     }
+    const requestId = ++loadEntriesRequestRef.current
     setLoading(true)
     try {
       const res = await api<{ entries: StructureEntry[] }>(
         `/examination/structure-entries?academicYearId=${scope.academicYearId}&gradeId=${scope.gradeId}&sectionId=${scope.sectionId}`,
       )
+      if (requestId !== loadEntriesRequestRef.current) {
+        return
+      }
       setEntries(res.entries)
     } catch (error) {
+      if (requestId !== loadEntriesRequestRef.current) {
+        return
+      }
+      setEntries([])
+      if (isExaminationScopeNotFoundError(error)) {
+        return
+      }
       notifyApiFailure(error, "Exam structures could not be loaded.")
     } finally {
-      setLoading(false)
+      if (requestId === loadEntriesRequestRef.current) {
+        setLoading(false)
+      }
     }
-  }, [scope.academicYearId, scope.gradeId, scope.sectionId])
+  }, [scope.scopeReady, scope.academicYearId, scope.gradeId, scope.sectionId])
 
   const loadDetail = useCallback(async (entryId: string) => {
     try {
@@ -337,10 +352,10 @@ export function ExamStructuresTab() {
         onSectionChange={scope.setSectionId}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={openCreateEntrySheet} disabled={!scope.sectionId}>
+        <Button type="button" onClick={openCreateEntrySheet} disabled={!scope.scopeReady}>
           Add examination
         </Button>
-        <Button type="button" variant="outline" onClick={() => setCopyOpen(true)} disabled={!scope.sectionId}>
+        <Button type="button" variant="outline" onClick={() => setCopyOpen(true)} disabled={!scope.scopeReady}>
           Copy exam structure
         </Button>
       </div>

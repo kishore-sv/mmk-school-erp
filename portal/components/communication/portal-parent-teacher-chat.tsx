@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   IconLoader2,
@@ -7,10 +8,11 @@ import {
   IconPlus,
   IconSearch,
   IconSend,
-  IconUser,
-  IconUsers,
 } from "@tabler/icons-react"
 
+import { ChatConversationAvatar } from "@/components/chat/chat-conversation-avatar"
+import { ChatDateSeparator } from "@/components/chat/chat-date-separator"
+import { ChatMessageReceipt } from "@/components/chat/chat-message-receipt"
 import { PortalEmptyState } from "@/components/portal-empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -49,9 +51,16 @@ import {
   type ConversationListItem,
   type TeacherChatContact,
 } from "@/lib/chat/api"
-import { CHAT_CHANGED_EVENT, CHAT_MESSAGE_NEW_EVENT, useChatRealtime } from "@/lib/chat/use-chat-realtime"
+import { buildChatThreadListItems } from "@/lib/chat/chat-thread-list-items"
+import { mergePeerLastReadAt } from "@/lib/chat/message-read-receipt"
+import {
+  CHAT_CHANGED_EVENT,
+  CHAT_MESSAGE_NEW_EVENT,
+  CHAT_READ_UPDATE_EVENT,
+  useChatRealtime,
+} from "@/lib/chat/use-chat-realtime"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
-import type { ChatMessageDto } from "@/lib/realtime/protocol"
+import { RealtimeEvents, type ChatMessageDto, type ChatReadUpdatePayload } from "@/lib/realtime/protocol"
 import { getRealtimeSocket } from "@/lib/realtime/socket-client"
 import { cn } from "@/lib/utils"
 
@@ -114,6 +123,11 @@ function formatListTime(iso: string): string {
 }
 
 export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const conversationIdFromUrl = searchParams.get("conversationId")?.trim() || null
+
   const { user, ready } = usePortalSession()
   useChatRealtime()
 
@@ -128,6 +142,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   const [messagesError, setMessagesError] = useState<string | null>(null)
   const [olderBefore, setOlderBefore] = useState<string | null>(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
+  const [peerLastReadAt, setPeerLastReadAt] = useState<string | null>(null)
 
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
@@ -141,92 +156,157 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   const [openingContact, setOpeningContact] = useState(false)
 
   const joinedRoomRef = useRef<string | null>(null)
+  const joinedSocketIdRef = useRef<string | null>(null)
+  const selectedIdRef = useRef<string | null>(null)
+  const accountIdRef = useRef("")
+
+  const selectConversation = useCallback(
+    (conversationId: string, options?: { syncUrl?: boolean }) => {
+      setSelectedId(conversationId)
+      if (options?.syncUrl === false) {
+        return
+      }
+      const params = new URLSearchParams(searchParams.toString())
+      params.set("conversationId", conversationId)
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [pathname, router, searchParams],
+  )
 
   const selected = useMemo(
     () => conversations.find((c) => c.id === selectedId) ?? null,
     [conversations, selectedId],
   )
 
+  const messageListItems = useMemo(() => buildChatThreadListItems(messages), [messages])
+
   const filteredConversations = useMemo(() => {
     const q = listQuery.trim().toLowerCase()
-    if (!q) {
-      return conversations
-    }
-    return conversations.filter((item) => {
-      const haystack = [
-        conversationTitle(item),
-        item.lastMessagePreview ?? "",
-        item.studentName ?? "",
-        item.gradeName ?? "",
-        item.sectionName ?? "",
-      ]
-        .join(" ")
-        .toLowerCase()
-      return haystack.includes(q)
+    const matched = !q
+      ? conversations
+      : conversations.filter((item) => {
+          const haystack = [
+            conversationTitle(item),
+            item.lastMessagePreview ?? "",
+            item.studentName ?? "",
+            item.gradeName ?? "",
+            item.sectionName ?? "",
+          ]
+            .join(" ")
+            .toLowerCase()
+          return haystack.includes(q)
+        })
+    return [...matched].sort((a, b) => {
+      const byActivity = Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+      if (byActivity !== 0) {
+        return byActivity
+      }
+      if (b.unreadCount !== a.unreadCount) {
+        return b.unreadCount - a.unreadCount
+      }
+      return a.id.localeCompare(b.id)
     })
   }, [conversations, listQuery])
 
-  const loadConversations = useCallback(async (preferId?: string | null) => {
+  const refreshConversationList = useCallback(async (preferId?: string | null) => {
     setListError(null)
     try {
       const result = await fetchConversations()
       setConversations(result.items)
-      if (preferId && result.items.some((c) => c.id === preferId)) {
+      if (preferId) {
         setSelectedId(preferId)
-      } else if (selectedId && !result.items.some((c) => c.id === selectedId)) {
-        setSelectedId(result.items[0]?.id ?? null)
+      } else {
+        const current = selectedIdRef.current
+        if (current && !result.items.some((c) => c.id === current)) {
+          setSelectedId(result.items[0]?.id ?? null)
+        }
       }
     } catch (e) {
       setListError(e instanceof Error ? e.message : "Could not load conversations.")
     } finally {
       setListLoading(false)
     }
-  }, [selectedId])
+  }, [])
 
   const joinConversationRoom = useCallback((conversationId: string) => {
     const socket = getRealtimeSocket()
     if (!socket) {
       return
     }
-    if (joinedRoomRef.current === conversationId) {
+    const alreadyJoined =
+      joinedRoomRef.current === conversationId && joinedSocketIdRef.current === socket.id
+    if (alreadyJoined) {
       return
     }
     joinedRoomRef.current = conversationId
+    joinedSocketIdRef.current = socket.id ?? null
     socket.emit("chat:conversation:join", { conversationId })
   }, [])
+
+  useEffect(() => {
+    const socket = getRealtimeSocket()
+    if (!socket || !selectedId) {
+      return
+    }
+    const rejoinActiveConversation = () => {
+      joinedSocketIdRef.current = null
+      joinConversationRoom(selectedId)
+    }
+    socket.on("connect", rejoinActiveConversation)
+    socket.on(RealtimeEvents.connectionReady, rejoinActiveConversation)
+    return () => {
+      socket.off("connect", rejoinActiveConversation)
+      socket.off(RealtimeEvents.connectionReady, rejoinActiveConversation)
+    }
+  }, [joinConversationRoom, selectedId])
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true)
     setMessagesError(null)
     setOlderBefore(null)
+    setPeerLastReadAt(null)
     try {
       const result = await fetchConversationMessages(conversationId)
       setMessages(result.items)
       setOlderBefore(result.nextBefore)
+      setPeerLastReadAt(result.peerLastReadAt ?? null)
       await markConversationRead(conversationId)
       joinConversationRoom(conversationId)
-      void loadConversations()
+      void refreshConversationList()
     } catch (e) {
       setMessagesError(e instanceof Error ? e.message : "Could not load messages.")
       setMessages([])
+      setPeerLastReadAt(null)
     } finally {
       setMessagesLoading(false)
     }
-  }, [joinConversationRoom, loadConversations])
+  }, [joinConversationRoom, refreshConversationList])
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId
+  }, [selectedId])
 
   useEffect(() => {
     if (!ready) {
       return
     }
-    void loadConversations()
-    const onChange = () => void loadConversations()
+    void refreshConversationList(conversationIdFromUrl)
+    const onChange = () => void refreshConversationList()
     window.addEventListener(CHAT_CHANGED_EVENT, onChange)
     return () => window.removeEventListener(CHAT_CHANGED_EVENT, onChange)
-  }, [ready, loadConversations])
+  }, [ready, refreshConversationList, conversationIdFromUrl])
+
+  useEffect(() => {
+    if (!conversationIdFromUrl || conversationIdFromUrl === selectedId) {
+      return
+    }
+    setSelectedId(conversationIdFromUrl)
+  }, [conversationIdFromUrl, selectedId])
 
   useEffect(() => {
     if (!selectedId) {
       setMessages([])
+      setPeerLastReadAt(null)
       return
     }
     void loadMessages(selectedId)
@@ -238,16 +318,31 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
       if (!detail?.conversationId) {
         return
       }
-      if (detail.conversationId === selectedId) {
+      if (detail.conversationId === selectedIdRef.current) {
         setMessages((prev) => (prev.some((m) => m.id === detail.id) ? prev : [...prev, detail]))
-        void markConversationRead(detail.conversationId).then(() => loadConversations())
+        void markConversationRead(detail.conversationId).then(() => refreshConversationList())
       } else {
-        void loadConversations()
+        void refreshConversationList()
       }
     }
     window.addEventListener(CHAT_MESSAGE_NEW_EVENT, onNew)
     return () => window.removeEventListener(CHAT_MESSAGE_NEW_EVENT, onNew)
-  }, [selectedId, loadConversations])
+  }, [refreshConversationList])
+
+  useEffect(() => {
+    const onRead = (event: Event) => {
+      const detail = (event as CustomEvent<ChatReadUpdatePayload>).detail
+      if (!detail?.conversationId || detail.conversationId !== selectedIdRef.current) {
+        return
+      }
+      if (detail.readerId === accountIdRef.current) {
+        return
+      }
+      setPeerLastReadAt((prev) => mergePeerLastReadAt(prev, detail.readAt))
+    }
+    window.addEventListener(CHAT_READ_UPDATE_EVENT, onRead)
+    return () => window.removeEventListener(CHAT_READ_UPDATE_EVENT, onRead)
+  }, [])
 
   const loadOlder = useCallback(async () => {
     if (!selectedId || !olderBefore || loadingOlder) {
@@ -261,6 +356,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
         const merged = [...result.items.filter((m) => !seen.has(m.id)), ...prev]
         return merged
       })
+      setPeerLastReadAt((prev) => mergePeerLastReadAt(prev, result.peerLastReadAt ?? null))
       setOlderBefore(result.nextBefore)
     } catch {
       /* keep existing messages */
@@ -281,13 +377,13 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
       const result = await sendConversationMessage(selectedId, body, idempotencyKey)
       setDraft("")
       setMessages((prev) => (prev.some((m) => m.id === result.message.id) ? prev : [...prev, result.message]))
-      void loadConversations()
+      void refreshConversationList()
     } catch (e) {
       setSendError(e instanceof Error ? e.message : "Message could not be sent.")
     } finally {
       setSending(false)
     }
-  }, [selectedId, selected?.canSend, draft, sending, loadConversations])
+  }, [selectedId, selected?.canSend, draft, sending, refreshConversationList])
 
   useEffect(() => {
     if (!contactOpen || role !== "teacher") {
@@ -316,25 +412,31 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
         }
         setContactOpen(false)
         setContactQuery("")
-        await loadConversations(conversationId)
-        setSelectedId(conversationId)
+        await refreshConversationList(conversationId)
+        selectConversation(conversationId)
       } catch (e) {
         setContactsError(e instanceof Error ? e.message : "Could not open conversation.")
       } finally {
         setOpeningContact(false)
       }
     },
-    [loadConversations],
+    [refreshConversationList],
   )
 
   const accountId = user?.accountId ?? ""
 
+  useEffect(() => {
+    accountIdRef.current = accountId
+  }, [accountId])
+
+  const showPrivateReceipts = selected?.conversationType === "PRIVATE"
+
   return (
-    <div className="flex h-full flex-col">
-      <Card className="flex size-full flex-col overflow-hidden py-0 shadow-md">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden py-0 shadow-md">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <aside className="flex w-full shrink-0 flex-col border-b lg:w-80 lg:border-b-0 lg:border-e">
-            <CardHeader className="space-y-3 border-b py-4">
+          <aside className="flex max-h-[42vh] min-h-0 w-full shrink-0 flex-col border-b lg:max-h-none lg:w-80 lg:border-b-0 lg:border-e">
+            <CardHeader className="shrink-0 space-y-3 border-b py-4">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">Conversations</CardTitle>
                 {role === "teacher" ? (
@@ -365,17 +467,17 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
               </div>
             </CardHeader>
 
-            <div className="flex min-h-48 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {listLoading ? (
-                <div className="space-y-2 p-4">
+                <div className="space-y-2 overflow-y-auto p-4">
                   <Skeleton className="h-14 w-full" />
                   <Skeleton className="h-14 w-full" />
                   <Skeleton className="h-14 w-full" />
                 </div>
               ) : listError ? (
-                <div className="text-destructive p-4 text-sm">{listError}</div>
+                <div className="text-destructive overflow-y-auto p-4 text-sm">{listError}</div>
               ) : filteredConversations.length === 0 ? (
-                <div className="flex flex-1 p-4">
+                <div className="flex min-h-0 flex-1 overflow-y-auto p-4">
                   <PortalEmptyState
                     className="w-full border-0 py-8"
                     title={conversations.length === 0 ? "No conversations yet" : "No matches"}
@@ -390,7 +492,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                   />
                 </div>
               ) : (
-                <ul className="divide-y overflow-y-auto">
+                <ul className="divide-y min-h-0 flex-1 overflow-y-auto overscroll-contain">
                   {filteredConversations.map((item) => {
                     const active = item.id === selectedId
                     const typeLabel = conversationSubtitle(item)
@@ -398,38 +500,34 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                       <li key={item.id}>
                         <button
                           type="button"
-                          onClick={() => setSelectedId(item.id)}
+                          onClick={() => selectConversation(item.id)}
                           className={cn(
-                            "hover:bg-muted/60 flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors",
+                            "hover:bg-muted/60 flex w-full gap-3 px-4 py-3 text-left transition-colors",
                             active && "bg-muted",
                           )}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                {item.conversationType === "CLASS_GROUP" ? (
-                                  <IconUsers className="text-muted-foreground size-3.5 shrink-0" />
-                                ) : (
-                                  <IconUser className="text-muted-foreground size-3.5 shrink-0" />
-                                )}
-                                <span className="truncate text-sm font-medium">{conversationTitle(item)}</span>
+                          <ChatConversationAvatar avatar={item.avatar} size="lg" className="mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium">{conversationTitle(item)}</span>
+                                {typeLabel ? (
+                                  <p className="text-muted-foreground mt-0.5 text-xs">{typeLabel}</p>
+                                ) : null}
                               </div>
-                              {typeLabel ? (
-                                <p className="text-muted-foreground mt-0.5 text-xs">{typeLabel}</p>
-                              ) : null}
+                              <div className="flex shrink-0 flex-col items-end gap-1">
+                                <span className="text-muted-foreground text-[10px]">{formatListTime(item.updatedAt)}</span>
+                                {item.unreadCount > 0 ? (
+                                  <Badge variant="destructive" className="h-5 min-w-5 justify-center px-1 text-[10px]">
+                                    {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                                  </Badge>
+                                ) : null}
+                              </div>
                             </div>
-                            <div className="flex shrink-0 flex-col items-end gap-1">
-                              <span className="text-muted-foreground text-[10px]">{formatListTime(item.updatedAt)}</span>
-                              {item.unreadCount > 0 ? (
-                                <Badge variant="destructive" className="h-5 min-w-5 justify-center px-1 text-[10px]">
-                                  {item.unreadCount > 99 ? "99+" : item.unreadCount}
-                                </Badge>
-                              ) : null}
-                            </div>
+                            {item.lastMessagePreview ? (
+                              <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{item.lastMessagePreview}</p>
+                            ) : null}
                           </div>
-                          {item.lastMessagePreview ? (
-                            <p className="text-muted-foreground line-clamp-2 text-xs">{item.lastMessagePreview}</p>
-                          ) : null}
                         </button>
                       </li>
                     )
@@ -439,9 +537,9 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
             </div>
           </aside>
 
-          <section className="flex min-h-80 min-w-0 flex-1 flex-col">
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col">
             {!selected ? (
-              <div className="flex flex-1 items-center justify-center p-6">
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
                 <PortalEmptyState
                   className="max-w-md border-0"
                   title="Select a conversation"
@@ -455,13 +553,9 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
               </div>
             ) : (
               <>
-                <CardHeader className="border-b py-4">
-                  <div className="flex items-start gap-2">
-                    {selected.conversationType === "CLASS_GROUP" ? (
-                      <IconUsers className="text-muted-foreground mt-0.5 size-5" />
-                    ) : (
-                      <IconUser className="text-muted-foreground mt-0.5 size-5" />
-                    )}
+                <CardHeader className="shrink-0 border-b py-4">
+                  <div className="flex items-start gap-3">
+                    <ChatConversationAvatar avatar={selected.avatar} size="lg" className="mt-0.5" />
                     <div className="min-w-0">
                       <CardTitle className="text-base">{conversationTitle(selected)}</CardTitle>
                       <CardDescription className="text-sm">
@@ -500,10 +594,22 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                                 illustrationSrc="/illustrations/list_empty_dark.svg"
                               />
                             ) : (
-                              messages.map((message) => {
+                              messageListItems.map((item) => {
+                                if (item.kind === "date") {
+                                  return <ChatDateSeparator key={item.id} label={item.label} />
+                                }
+                                const message = item.message
                                 const own = isOwnMessage(message, accountId, role)
+                                const showPeerAvatar =
+                                  !own && selected.conversationType === "PRIVATE" && selected.avatar.kind !== "class_group"
                                 return (
-                                  <MessageScrollerItem key={message.id} className={cn("flex", own ? "justify-end" : "justify-start")}>
+                                  <MessageScrollerItem
+                                    key={message.id}
+                                    className={cn("flex items-end gap-2", own ? "justify-end" : "justify-start")}
+                                  >
+                                    {showPeerAvatar ? (
+                                      <ChatConversationAvatar avatar={selected.avatar} size="sm" className="mb-0.5" />
+                                    ) : null}
                                     <div
                                       className={cn(
                                         "max-w-[min(100%,28rem)] rounded-2xl px-3 py-2 text-sm shadow-sm",
@@ -513,14 +619,20 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                                       )}
                                     >
                                       <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                                      <p
+                                      <div
                                         className={cn(
-                                          "mt-1 text-[10px] opacity-80",
-                                          own ? "text-primary-foreground/80" : "text-muted-foreground",
+                                          "mt-1 flex items-center gap-1 text-[10px] opacity-80",
+                                          own ? "justify-end text-primary-foreground/80" : "text-muted-foreground",
                                         )}
                                       >
-                                        {formatDisplayDateTime(message.createdAt)}
-                                      </p>
+                                        <span>{formatDisplayDateTime(message.createdAt)}</span>
+                                        {own && showPrivateReceipts ? (
+                                          <ChatMessageReceipt
+                                            messageCreatedAt={message.createdAt}
+                                            peerLastReadAt={peerLastReadAt}
+                                          />
+                                        ) : null}
+                                      </div>
                                     </div>
                                   </MessageScrollerItem>
                                 )
@@ -533,7 +645,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                     </MessageScrollerProvider>
                   )}
 
-                  <div className="space-y-2 border-t p-4">
+                  <div className="shrink-0 space-y-2 border-t p-4">
                     {!selected.canSend && selected.readOnlyReason ? (
                       <p className="text-muted-foreground text-xs">{selected.readOnlyReason}</p>
                     ) : null}
@@ -611,9 +723,19 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                       <button
                         type="button"
                         disabled={openingContact}
-                        className="hover:bg-muted/60 flex w-full flex-col gap-0.5 px-4 py-3 text-left disabled:opacity-60"
+                        className="hover:bg-muted/60 flex w-full gap-3 px-4 py-3 text-left disabled:opacity-60"
                         onClick={() => void openContactChat(contact)}
                       >
+                        <ChatConversationAvatar
+                          avatar={{
+                            kind: "parent",
+                            photoUrl: null,
+                            seed: contact.parentProfileId,
+                            displayName: contact.parentName,
+                          }}
+                          size="lg"
+                        />
+                        <div className="min-w-0 flex flex-1 flex-col gap-0.5">
                         <span className="text-sm font-medium">{contact.parentName}</span>
                         <span className="text-muted-foreground text-xs">
                           {contact.studentName}
@@ -622,6 +744,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                         {contact.relationshipType ? (
                           <span className="text-muted-foreground text-[10px] capitalize">{contact.relationshipType}</span>
                         ) : null}
+                        </div>
                       </button>
                     </li>
                   ))}

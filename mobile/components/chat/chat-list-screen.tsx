@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
 import type { BottomSheetModal } from "@gorhom/bottom-sheet"
-import { router } from "expo-router"
+import { router, useFocusEffect } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
 import {
@@ -11,6 +11,7 @@ import {
   openPrivateConversation,
   type ConversationSummary,
 } from "../../services/chat/chat-api"
+import { subscribeChatListInvalidated } from "../../services/chat/chat-realtime"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { ChatListRow } from "./chat-list-row"
@@ -51,43 +52,79 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
   const [openingChat, setOpeningChat] = useState(false)
   const newChatSheetRef = useRef<BottomSheetModal>(null)
 
-  const load = useCallback(async () => {
-    if (!user || !session) {
-      setItems([])
-      setLoading(false)
-      return
-    }
-    const token = getAccessToken()
-    if (!token) {
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    setError(null)
-    try {
-      const result = await fetchConversations(user.schoolCode, token)
-      setItems(result.items)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load conversations.")
-      setItems([])
-    } finally {
-      setLoading(false)
-    }
-  }, [getAccessToken, session, user])
+  const refreshConversations = useCallback(
+    async (options?: { showSpinner?: boolean }) => {
+      if (!user || !session) {
+        setItems([])
+        setLoading(false)
+        return
+      }
+      const token = getAccessToken()
+      if (!token) {
+        setLoading(false)
+        return
+      }
+      if (options?.showSpinner) {
+        setLoading(true)
+      }
+      setError(null)
+      try {
+        const result = await fetchConversations(user.schoolCode, token)
+        setItems(result.items)
+      } catch (e) {
+        if (options?.showSpinner) {
+          setError(e instanceof Error ? e.message : "Could not load conversations.")
+          setItems([])
+        }
+      } finally {
+        if (options?.showSpinner) {
+          setLoading(false)
+        }
+      }
+    },
+    [getAccessToken, session, user],
+  )
 
   useEffect(() => {
     if (!ready) {
       return
     }
-    void load()
-  }, [load, ready])
+    void refreshConversations({ showSpinner: true })
+  }, [ready, refreshConversations])
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!ready) {
+        return
+      }
+      void refreshConversations()
+    }, [ready, refreshConversations]),
+  )
+
+  useEffect(() => {
+    if (!ready) {
+      return
+    }
+    return subscribeChatListInvalidated(() => {
+      void refreshConversations()
+    })
+  }, [ready, refreshConversations])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) {
-      return items
-    }
-    return items.filter((item) => (item.title ?? "Conversation").toLowerCase().includes(q))
+    const matched = !q
+      ? items
+      : items.filter((item) => (item.title ?? "Conversation").toLowerCase().includes(q))
+    return [...matched].sort((a, b) => {
+      const byActivity = Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+      if (byActivity !== 0) {
+        return byActivity
+      }
+      if (b.unreadCount !== a.unreadCount) {
+        return b.unreadCount - a.unreadCount
+      }
+      return a.id.localeCompare(b.id)
+    })
   }, [items, query])
 
   const openConversation = (item: ConversationSummary) => {
@@ -117,7 +154,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
       }
       const label = encodeURIComponent(title)
       router.push(`${routePrefix}/${conversationId}?title=${label}`)
-      void load()
+      void refreshConversations()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the conversation.")
     } finally {
@@ -126,17 +163,17 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
   }
 
   return (
-    <View className="flex-1 bg-muted/30">
+    <View className="flex-1 bg-background">
       <ScreenHeader title={text.title} showBack />
-      <View className="flex-1 px-4 pt-3" style={{ paddingBottom: insets.bottom }}>
+      <View className="border-b border-[#e9edef] bg-background px-4 pb-3 pt-1">
         <View className="flex-row items-center gap-2">
-          <View className="min-w-0 flex-1 flex-row items-center gap-2 rounded-full border border-border bg-card px-3 py-2.5">
-            <Ionicons name="search" size={20} color="#737373" />
+          <View className="min-w-0 flex-1 flex-row items-center gap-2 rounded-full bg-[#f0f2f5] px-3 py-2.5">
+            <Ionicons name="search" size={18} color="#667781" />
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder={text.searchPlaceholder}
-              placeholderTextColor="#a3a3a3"
+              placeholderTextColor="#8696a0"
               className="flex-1 text-base text-foreground"
               autoCorrect={false}
               clearButtonMode="while-editing"
@@ -160,8 +197,9 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
             </Pressable>
           ) : null}
         </View>
+      </View>
 
-        <View className="mt-3 min-h-0 flex-1 overflow-hidden">
+      <View className="min-h-0 flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
           {loading ? (
             <View className="flex-1 items-center justify-center py-16">
               <ActivityIndicator color="#625DF2" />
@@ -174,7 +212,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
                 title="Could not load chats"
                 description={error}
                 actionLabel="Try again"
-                onAction={() => void load()}
+                onAction={() => void refreshConversations({ showSpinner: true })}
               />
             </View>
           ) : null}
@@ -192,7 +230,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
               data={filtered}
               keyExtractor={(item) => item.id}
               keyboardShouldPersistTaps="handled"
-              ItemSeparatorComponent={() => <View className="ml-[4.25rem] h-px bg-border" />}
+              ItemSeparatorComponent={() => <View className="ml-[4.25rem] h-px bg-[#e9edef]" />}
               renderItem={({ item }) => (
                 <ChatListRow
                   item={item}
@@ -204,7 +242,6 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
               style={{ flex: 1 }}
             />
           ) : null}
-        </View>
       </View>
 
       {role === "teacher" ? (

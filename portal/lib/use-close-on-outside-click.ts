@@ -7,14 +7,21 @@ export function useCloseOnOutsideClick(
   containerRef: RefObject<HTMLElement | null>,
   open: boolean,
   onClose: () => void,
+  extraRefs: RefObject<HTMLElement | null>[] = [],
 ) {
   useEffect(() => {
     if (!open) {
       return
     }
+    const containsTarget = (target: Node) => {
+      if (containerRef.current?.contains(target)) {
+        return true
+      }
+      return extraRefs.some((ref) => ref.current?.contains(target))
+    }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target
-      if (!(target instanceof Node) || containerRef.current?.contains(target)) {
+      if (!(target instanceof Node) || containsTarget(target)) {
         return
       }
       onClose()
@@ -30,5 +37,5 @@ export function useCloseOnOutsideClick(
       document.removeEventListener("pointerdown", onPointerDown, true)
       document.removeEventListener("keydown", onKeyDown)
     }
-  }, [open, onClose, containerRef])
+  }, [open, onClose, containerRef, extraRefs])
 }

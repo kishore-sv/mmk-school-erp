@@ -58,6 +58,21 @@ export const notificationActionTemplates: Record<string, NotificationActionTempl
       return null
     },
   },
+  "examination.teacher.marks": {
+    resolveHref({ role }) {
+      if (role === "teacher") return "/(teacher)/marks"
+      return null
+    },
+  },
+  "examination.portal.results": {
+    resolveHref({ params, role }) {
+      const examinationId = typeof params.examinationId === "string" ? params.examinationId.trim() : ""
+      const query = examinationId ? `?examinationId=${encodeURIComponent(examinationId)}` : ""
+      if (role === "student") return `/(student)/(tabs)/exams${query}`
+      if (role === "parent") return `/(parent)/exams${query}`
+      return null
+    },
+  },
 }
 
 const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
@@ -80,6 +95,9 @@ const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
   "/teacher/announcements": "/(teacher)/announcements",
   "/teacher/calendar": "/(teacher)/calendar",
   "/teacher/notifications": "/(teacher)/notifications",
+  "/teacher/marks": "/(teacher)/marks",
+  "/student/exams": "/(student)/(tabs)/exams",
+  "/parent/exams": "/(parent)/exams",
 }
 
 function mapPortalActionHref(portalActionHref: string, role: PortalRole): string | null {

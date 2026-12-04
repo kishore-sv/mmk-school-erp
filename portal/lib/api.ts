@@ -38,33 +38,48 @@ async function refreshSession(): Promise<boolean> {
   return refreshInFlight
 }
 
+function applyPortalCsrf(headers: Headers, method: string): void {
+  if (method === "GET" || method === "HEAD") {
+    return
+  }
+  const csrf = readCsrf()
+  if (csrf) {
+    headers.set("x-csrf-token", csrf)
+  } else {
+    headers.delete("x-csrf-token")
+  }
+}
+
 async function portalFetch<T>(base: string, path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has("content-type")) {
     headers.set("content-type", "application/json")
   }
   const method = (init.method ?? "GET").toUpperCase()
-  if (method !== "GET" && method !== "HEAD") {
-    const csrf = readCsrf()
-    if (csrf) {
-      headers.set("x-csrf-token", csrf)
-    }
-  }
 
   const normalized = path.startsWith("/") ? path : `/${path}`
   const url = `${base}${normalized}`
 
-  const request = () =>
-    fetch(url, {
+  const request = () => {
+    applyPortalCsrf(headers, method)
+    return fetch(url, {
       ...init,
       headers,
       credentials: "include",
     })
+  }
 
   let response = await request()
   if (response.status === 401 && !normalized.includes("/login") && !normalized.includes("/refresh")) {
     const refreshed = await refreshSession()
     if (refreshed) {
+      response = await request()
+    }
+  }
+
+  if (response.status === 403 && method !== "GET" && method !== "HEAD") {
+    const peek = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null
+    if (peek?.error?.code === "CSRF_REJECTED" && readCsrf()) {
       response = await request()
     }
   }

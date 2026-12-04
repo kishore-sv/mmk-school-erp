@@ -53,6 +53,18 @@ test("explicitly approved non-sensitive custom notification may use detailed cop
   expect(content.body).toBe("Portal downtime tonight.")
 })
 
+test("examination push hides detailed marks copy on lock screen", () => {
+  const definition = getNotificationDefinition("EXAMINATION_RESULTS_PUBLISHED_GUARDIAN")
+  const content = pushContentForNotificationType(
+    definition,
+    definition.title,
+    "Term exam results are available for Ananya Kumar. Open Exams & results to view the report card.",
+  )
+  expect(content.body).not.toContain("Ananya")
+  expect(content.title).toBe("Examination update")
+  expect(content.lockScreenSafe).toBe(true)
+})
+
 test("announcement push uses rendered title and body", () => {
   const definition = getNotificationDefinition("ANNOUNCEMENT_PUBLISHED")
   const content = pushContentForNotificationType(

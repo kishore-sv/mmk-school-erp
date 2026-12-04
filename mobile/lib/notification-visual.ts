@@ -6,6 +6,7 @@ export const NOTIFICATION_ICON_DEFINITIONS = {
   wallet: { iconKey: "wallet" as const, bg: "#fef3c7", fg: "#b45309", ionName: "wallet-outline" as const },
   megaphone: { iconKey: "megaphone" as const, bg: "#ede9fe", fg: "#6d28d9", ionName: "megaphone-outline" as const },
   message: { iconKey: "message" as const, bg: "#f1f5f9", fg: "#475569", ionName: "chatbubble-outline" as const },
+  "school-exam": { iconKey: "school-exam" as const, bg: "#e0e7ff", fg: "#4338ca", ionName: "school-outline" as const },
 }
 
 export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
@@ -23,6 +24,10 @@ const NOTIFICATION_TYPE_ICON_KEY: Record<string, NotificationIconKey> = {
   FEE_REMINDER: "wallet",
   ANNOUNCEMENT_PUBLISHED: "megaphone",
   CHAT_MESSAGE_RECEIVED: "message",
+  EXAMINATION_MARKS_ENTRY_OPENED: "school-exam",
+  EXAMINATION_MARKS_SUBMITTED: "school-exam",
+  EXAMINATION_RESULTS_PUBLISHED_STUDENT: "school-exam",
+  EXAMINATION_RESULTS_PUBLISHED_GUARDIAN: "school-exam",
 }
 
 const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey> = {
@@ -31,6 +36,8 @@ const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey> = {
   academics: "calendar",
   fees: "wallet",
   announcements: "megaphone",
+  examination: "school-exam",
+  communication: "message",
 }
 
 export function resolveNotificationVisual(input: {

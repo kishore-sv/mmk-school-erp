@@ -5,6 +5,7 @@ import { router } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
 import { formatDisplayDate, formatDisplayDateLong } from "../../lib/format-display-date"
+import { calendarKindBackground } from "../../lib/calendar-display"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import { fetchPortalDashboard } from "../../services/portal/dashboard-api"
 import type { PortalCalendarEntry, PortalDashboardPayload, PortalRole } from "../../types/portal"
@@ -17,12 +18,38 @@ import { DashboardProfileCard, profileRouteForRole } from "./dashboard-profile-c
 import { DashboardQuickAccess } from "./dashboard-quick-access"
 import { DashboardSchoolCard } from "./dashboard-school-card"
 
-function KindBadge({ kind, label }: { kind: PortalCalendarEntry["kind"]; label: string }) {
-  const isHoliday = kind === "holiday"
+function CalendarKindChip({
+  kind,
+  label,
+  entryId,
+}: {
+  kind: PortalCalendarEntry["kind"]
+  label: string
+  entryId: string
+}) {
   return (
-    <View className={`rounded-md px-2 py-0.5 ${isHoliday ? "bg-muted" : "border border-border"}`}>
-      <Text className={`text-xs font-medium ${isHoliday ? "text-foreground" : "text-muted-foreground"}`}>
-        {label}
+    <View className="rounded-md px-2 py-0.5" style={{ backgroundColor: calendarKindBackground(kind, entryId) }}>
+      <Text className="text-xs font-semibold text-white">{label}</Text>
+    </View>
+  )
+}
+
+function TodayCalendarChip({
+  kind,
+  title,
+  entryId,
+}: {
+  kind: "holiday" | "event"
+  title: string
+  entryId: string
+}) {
+  const prefix = kind === "holiday" ? "Holiday" : "Event"
+  const backgroundColor =
+    kind === "holiday" ? calendarKindBackground("holiday", entryId) : calendarKindBackground("event", entryId)
+  return (
+    <View className="rounded-md px-2.5 py-1" style={{ backgroundColor }}>
+      <Text className="text-xs font-medium text-white">
+        {prefix} · {title}
       </Text>
     </View>
   )
@@ -131,9 +158,7 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
             ) : null}
             <View className="mt-3 flex-row flex-wrap gap-2">
               {dashboard.todayHoliday ? (
-                <View className="rounded-md bg-muted px-2.5 py-1">
-                  <Text className="text-xs font-medium text-foreground">Holiday · {dashboard.todayHoliday.title}</Text>
-                </View>
+                <TodayCalendarChip kind="holiday" entryId={dashboard.todayHoliday.id} title={dashboard.todayHoliday.title} />
               ) : (
                 <View className="rounded-md border border-border px-2.5 py-1">
                   <Text className="text-xs font-medium text-foreground">
@@ -142,9 +167,7 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
                 </View>
               )}
               {dashboard.todayEvents.map((event) => (
-                <View key={event.id} className="rounded-md bg-muted px-2.5 py-1">
-                  <Text className="text-xs font-medium text-foreground">Event · {event.title}</Text>
-                </View>
+                <TodayCalendarChip key={event.id} kind="event" entryId={event.id} title={event.title} />
               ))}
             </View>
           </View>
@@ -171,7 +194,11 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
                       ) : null}
                     </View>
                     <View className="shrink-0 items-end gap-1">
-                      <KindBadge kind={entry.kind} label={entry.kind === "holiday" ? "Holiday" : "Event"} />
+                      <CalendarKindChip
+                        kind={entry.kind}
+                        entryId={entry.id}
+                        label={entry.kind === "holiday" ? "Holiday" : "Event"}
+                      />
                       <Text className="text-xs text-muted-foreground">
                         {formatDisplayDate(entry.startDate)}
                         {entry.endDate !== entry.startDate ? ` – ${formatDisplayDate(entry.endDate)}` : ""}

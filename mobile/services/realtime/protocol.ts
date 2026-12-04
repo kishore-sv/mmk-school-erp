@@ -43,6 +43,13 @@ export type ChatMessageDto = {
   idempotencyKey: string
 }
 
+export type ChatReadUpdatePayload = {
+  conversationId: string
+  messageId: string
+  readerId: string
+  readAt: string
+}
+
 export const ChatConversationJoin = "chat:conversation:join" as const
 
 export type NotificationDto = {

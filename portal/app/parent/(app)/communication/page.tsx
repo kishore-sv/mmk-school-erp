@@ -1,5 +1,11 @@
+import { Suspense } from "react"
+
 import { PortalParentTeacherChat } from "@/components/communication/portal-parent-teacher-chat"
 
 export default function Page() {
-  return <PortalParentTeacherChat role="parent" />
+  return (
+    <Suspense fallback={<p className="text-muted-foreground text-sm p-4">Loading conversations…</p>}>
+      <PortalParentTeacherChat role="parent" />
+    </Suspense>
+  )
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { IconBell } from "@tabler/icons-react"
 
 import { NotificationListItem } from "@/components/notifications/notification-list-item"
@@ -16,6 +17,10 @@ import {
 } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
 import { useCloseOnOutsideClick } from "@/lib/use-close-on-outside-click"
+import { useFloatingAnchorPosition } from "@/lib/use-floating-anchor-position"
+
+const NOTIFICATION_PANEL_CLASS =
+  "fixed z-[200] w-80 rounded-md border bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/10"
 
 function notificationActionHref(item: NotificationDto): string | null {
   const href = item.metadata?.actionHref
@@ -29,10 +34,13 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationDto[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const anchorRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const panelStyle = useFloatingAnchorPosition(open, anchorRef)
 
   const close = useCallback(() => setOpen(false), [])
-  useCloseOnOutsideClick(panelRef, open, close)
+  const outsideRefs = useMemo(() => [panelRef], [])
+  useCloseOnOutsideClick(anchorRef, open, close, outsideRefs)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -73,8 +81,54 @@ export function NotificationBell() {
     await load()
   }
 
+  const panel =
+    open && panelStyle ? (
+      <div ref={panelRef} className={NOTIFICATION_PANEL_CLASS} style={panelStyle}>
+        <div className="mb-2 flex items-center justify-between px-1">
+          <span className="text-sm font-medium">Notifications</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            disabled={count === 0}
+            onClick={() => void markAllNotificationsRead().then(load)}
+          >
+            Mark all read
+          </Button>
+        </div>
+        {loading ? <p className="px-2 py-4 text-sm text-muted-foreground">Loading…</p> : null}
+        {error ? <p className="px-2 py-4 text-sm text-destructive">{error}</p> : null}
+        {!loading && !error && items.length === 0 ? (
+          <p className="px-2 py-6 text-center text-sm text-muted-foreground">There are no notifications yet.</p>
+        ) : null}
+        <ul className="max-h-80 divide-y overflow-y-auto border-t">
+          {items.map((item) => (
+            <li key={item.id}>
+              <NotificationListItem
+                compact
+                unreadDotSurfaceClass="border-popover"
+                title={item.title}
+                body={item.body}
+                createdAt={item.createdAt}
+                readAt={item.readAt}
+                type={item.type}
+                iconKey={item.iconKey}
+                category={item.category}
+                onClick={() => void onOpen(item)}
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 border-t pt-2">
+          <Button variant="link" size="sm" nativeButton={false} render={<Link href="/dashboard" onClick={() => setOpen(false)} />} className="px-2">
+            Dashboard
+          </Button>
+        </div>
+      </div>
+    ) : null
+
   return (
-    <div className="relative" ref={panelRef}>
+    <div className="relative" ref={anchorRef}>
       <Button
         variant="ghost"
         size="icon"
@@ -94,50 +148,7 @@ export function NotificationBell() {
         ) : null}
         <span className="sr-only">Notifications</span>
       </Button>
-      {open ? (
-        <div className="absolute right-0 z-50 mt-2 w-80 rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <span className="text-sm font-medium">Notifications</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              disabled={count === 0}
-              onClick={() => void markAllNotificationsRead().then(load)}
-            >
-              Mark all read
-            </Button>
-          </div>
-          {loading ? <p className="px-2 py-4 text-sm text-muted-foreground">Loading…</p> : null}
-          {error ? <p className="px-2 py-4 text-sm text-destructive">{error}</p> : null}
-          {!loading && !error && items.length === 0 ? (
-            <p className="px-2 py-6 text-center text-sm text-muted-foreground">There are no notifications yet.</p>
-          ) : null}
-          <ul className="max-h-80 divide-y overflow-y-auto border-t">
-            {items.map((item) => (
-              <li key={item.id}>
-                <NotificationListItem
-                  compact
-                  unreadDotSurfaceClass="border-popover"
-                  title={item.title}
-                  body={item.body}
-                  createdAt={item.createdAt}
-                  readAt={item.readAt}
-                  type={item.type}
-                  iconKey={item.iconKey}
-                  category={item.category}
-                  onClick={() => void onOpen(item)}
-                />
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 border-t pt-2">
-            <Button variant="link" size="sm" nativeButton={false} render={<Link href="/dashboard" onClick={() => setOpen(false)} />} className="px-2">
-              Dashboard
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      {typeof document !== "undefined" && panel ? createPortal(panel, document.body) : null}
     </div>
   )
 }

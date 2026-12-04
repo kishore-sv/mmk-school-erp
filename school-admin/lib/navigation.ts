@@ -182,7 +182,7 @@ export const navigation: NavSection[] = [
         title: "Examinations",
         href: "/examination-assessment/examinations",
         description:
-          "Configure class-wise exam patterns, schedule examinations, open marks entry, review submissions, and publish results -use tabs on this page.",
+          "Configure class-wise exam patterns, schedule examinations, open marks entry, review submissions, and publish results - use tabs on this page.",
       },
       {
         title: "Report cards",

@@ -1,6 +1,7 @@
 import "react-native-gesture-handler";
 import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -74,6 +75,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
       <SafeAreaProvider>
         <BottomSheetModalProvider>
           <AuthProvider>
@@ -91,6 +93,7 @@ export default function RootLayout() {
                     name="modals/fee-payment"
                     options={{ presentation: "modal", headerShown: false, ...stackFade }}
                   />
+                  <Stack.Screen name="+not-found" options={stackFade} />
                 </Stack>
                 <PortalToastHost />
               </SplashScreenGate>
@@ -98,6 +101,7 @@ export default function RootLayout() {
           </AuthProvider>
         </BottomSheetModalProvider>
       </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

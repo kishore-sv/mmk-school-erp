@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native"
 
 import { formatChatListTime } from "../../lib/format-chat-time"
 import type { ConversationSummary } from "../../services/chat/chat-api"
+import { ChatConversationAvatar } from "./chat-conversation-avatar"
 
 type ChatListRowProps = {
   item: ConversationSummary
@@ -9,39 +10,43 @@ type ChatListRowProps = {
   onPress: () => void
 }
 
-function initials(label: string): string {
-  const parts = label.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) {
-    return "?"
-  }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase()
-  }
-  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase()
-}
-
 export function ChatListRow({ item, subtitle, onPress }: ChatListRowProps) {
   const title = item.title?.trim() || "Conversation"
+  const unread = item.unreadCount > 0
+  const unreadLabel = item.unreadCount > 99 ? "99+" : String(item.unreadCount)
 
   return (
     <Pressable
       onPress={onPress}
-      className="flex-row items-center gap-3 bg-background px-4 py-3 active:bg-muted/40"
+      className="flex-row items-center gap-3 bg-background px-4 py-3.5 active:bg-[#f5f6f6]"
       accessibilityRole="button"
     >
-      <View className="size-12 items-center justify-center rounded-full bg-primary/15">
-        <Text className="text-base font-semibold text-primary">{initials(title)}</Text>
-      </View>
+      <ChatConversationAvatar avatar={item.avatar} size={52} />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-2">
-          <Text className="min-w-0 flex-1 text-base font-semibold text-foreground" numberOfLines={1}>
+          <Text
+            className={`min-w-0 flex-1 text-base ${unread ? "font-bold text-foreground" : "font-semibold text-foreground"}`}
+            numberOfLines={1}
+          >
             {title}
           </Text>
-          <Text className="shrink-0 text-xs text-muted-foreground">{formatChatListTime(item.updatedAt)}</Text>
+          <Text className={`shrink-0 text-xs ${unread ? "font-semibold text-primary" : "text-[#8696a0]"}`}>
+            {formatChatListTime(item.updatedAt)}
+          </Text>
         </View>
-        <Text className="mt-0.5 text-sm text-muted-foreground" numberOfLines={1}>
-          {subtitle}
-        </Text>
+        <View className="mt-0.5 flex-row items-center gap-2">
+          <Text
+            className={`min-w-0 flex-1 text-sm ${unread ? "font-medium text-foreground" : "text-[#667781]"}`}
+            numberOfLines={1}
+          >
+            {subtitle}
+          </Text>
+          {unread ? (
+            <View className="min-h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5">
+              <Text className="text-[11px] font-bold text-primary-foreground">{unreadLabel}</Text>
+            </View>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   )

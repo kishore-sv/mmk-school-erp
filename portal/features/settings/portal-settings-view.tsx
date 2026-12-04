@@ -208,7 +208,14 @@ export function PortalSettingsView({
 
   const children = user.linkedChildren ?? []
   const selectedChild = user.selectedStudent ?? children[0] ?? null
-  const notificationsHref = role === "parent" ? "/parent/notifications" : role === "student" ? "/student/notifications" : null
+  const notificationsHref =
+    role === "parent"
+      ? "/parent/notifications"
+      : role === "student"
+        ? "/student/notifications"
+        : role === "teacher"
+          ? "/teacher/notifications"
+          : null
 
   async function logout() {
     await api("/logout", { method: "POST" }).catch(() => undefined)
@@ -298,9 +305,7 @@ export function PortalSettingsView({
             <CardHeader>
               <CardTitle className="text-base">Notifications</CardTitle>
               <CardDescription>
-                {notificationsHref
-                  ? "Alerts from the school appear on your notifications page. Channel preferences (email, SMS, push) are managed by the school for now."
-                  : "School alerts and announcements are delivered by your school. Channel preferences are not configurable in the teacher portal yet."}
+                Alerts from the school appear on your notifications page. Channel preferences (email, SMS, push) are managed by the school for now.
               </CardDescription>
             </CardHeader>
             <CardContent>

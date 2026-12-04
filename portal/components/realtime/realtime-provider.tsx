@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react"
 
 import { usePortalSession } from "@/components/portal-session-provider"
 import { connectRealtime, disconnectRealtime } from "@/lib/realtime/socket-client"
+import { bindChatSocketListeners, unbindChatSocketListeners } from "@/lib/chat/chat-socket"
 import { bindNotificationSocketListeners, unbindNotificationSocketListeners } from "@/lib/realtime/notification-socket"
 import { RealtimeEvents } from "@/lib/realtime/protocol"
 
@@ -18,6 +19,7 @@ export function PortalRealtimeProvider({ children }: { children: ReactNode }) {
 
     const socket = connectRealtime("portal")
     bindNotificationSocketListeners(socket)
+    bindChatSocketListeners(socket)
 
     const refreshAnnouncements = () => {
       window.dispatchEvent(new CustomEvent("mmk:announcements-changed"))
@@ -32,6 +34,7 @@ export function PortalRealtimeProvider({ children }: { children: ReactNode }) {
     socket.on(RealtimeEvents.connectionReady, reconcileAnnouncements)
 
     return () => {
+      unbindChatSocketListeners(socket)
       unbindNotificationSocketListeners(socket)
       socket.off(RealtimeEvents.announcementNew, refreshAnnouncements)
       socket.off(RealtimeEvents.announcementUpdated, refreshAnnouncements)

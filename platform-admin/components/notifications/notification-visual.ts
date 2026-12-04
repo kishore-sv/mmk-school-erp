@@ -38,6 +38,11 @@ export const NOTIFICATION_ICON_DEFINITIONS = {
     accent: "slate",
     iconClass: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
   },
+  "school-exam": {
+    iconKey: "school-exam",
+    accent: "indigo",
+    iconClass: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+  },
 } as const
 
 export type NotificationIconKey = keyof typeof NOTIFICATION_ICON_DEFINITIONS
@@ -56,6 +61,10 @@ export const NOTIFICATION_TYPE_ICON_KEY: Record<string, NotificationIconKey> = {
   FEE_REMINDER: "wallet",
   ANNOUNCEMENT_PUBLISHED: "megaphone",
   CHAT_MESSAGE_RECEIVED: "message",
+  EXAMINATION_MARKS_ENTRY_OPENED: "school-exam",
+  EXAMINATION_MARKS_SUBMITTED: "school-exam",
+  EXAMINATION_RESULTS_PUBLISHED_STUDENT: "school-exam",
+  EXAMINATION_RESULTS_PUBLISHED_GUARDIAN: "school-exam",
 }
 
 /** Fallback when type/iconKey is unknown. */
@@ -65,6 +74,8 @@ export const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey>
   academics: "calendar",
   fees: "wallet",
   announcements: "megaphone",
+  examination: "school-exam",
+  communication: "message",
 }
 
 export type NotificationVisual = (typeof NOTIFICATION_ICON_DEFINITIONS)[NotificationIconKey]

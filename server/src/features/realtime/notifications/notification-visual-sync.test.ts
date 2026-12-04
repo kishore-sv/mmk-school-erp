@@ -2,7 +2,16 @@ import { expect, test } from "bun:test"
 
 import { notificationRegistry } from "./notification-registry"
 
-const CLIENT_ICON_KEYS = new Set(["bell", "calendar", "calendar-x", "user-check", "wallet", "megaphone", "message"])
+const CLIENT_ICON_KEYS = new Set([
+  "bell",
+  "calendar",
+  "calendar-x",
+  "user-check",
+  "wallet",
+  "megaphone",
+  "message",
+  "school-exam",
+])
 
 const CLIENT_TYPE_ICON_MAP: Record<string, string> = {
   LEGACY_IN_APP: "bell",
@@ -17,6 +26,10 @@ const CLIENT_TYPE_ICON_MAP: Record<string, string> = {
   FEE_REMINDER: "wallet",
   ANNOUNCEMENT_PUBLISHED: "megaphone",
   CHAT_MESSAGE_RECEIVED: "message",
+  EXAMINATION_MARKS_ENTRY_OPENED: "school-exam",
+  EXAMINATION_MARKS_SUBMITTED: "school-exam",
+  EXAMINATION_RESULTS_PUBLISHED_STUDENT: "school-exam",
+  EXAMINATION_RESULTS_PUBLISHED_GUARDIAN: "school-exam",
 }
 
 test("notification registry icons use supported client icon keys", () => {

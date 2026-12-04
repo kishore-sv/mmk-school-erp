@@ -162,6 +162,16 @@ function messageFromCode(code: string | undefined, status: number): string {
   return "Check the form and try again."
 }
 
+/** Stale class/section selection or a mismatched scope triple (usually after filter changes). */
+export function isExaminationScopeNotFoundError(caught: unknown): boolean {
+  const failure = caught as ApiFailure
+  if (failure.status !== 404 || failure.code !== "NOT_FOUND") {
+    return false
+  }
+  const message = failure.message?.toLowerCase() ?? ""
+  return message.includes("section was not found") || message.includes("academic year was not found")
+}
+
 /** User-facing toast description from an API validation or business error. */
 export function formatApiFailureDescription(caught: unknown): string {
   const failure = caught as ApiFailure

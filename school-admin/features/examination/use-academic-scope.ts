@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { api } from "@/lib/api"
 import { notifyApiFailure } from "@/lib/notify"
@@ -12,9 +12,45 @@ export function useAcademicScope() {
   const [grades, setGrades] = useState<Grade[]>([])
   const [sections, setSections] = useState<Section[]>([])
   const [subjects, setSubjects] = useState<Subject[]>([])
-  const [academicYearId, setAcademicYearId] = useState("")
-  const [gradeId, setGradeId] = useState("")
-  const [sectionId, setSectionId] = useState("")
+  const [academicYearId, setAcademicYearIdState] = useState("")
+  const [gradeId, setGradeIdState] = useState("")
+  const [sectionId, setSectionIdState] = useState("")
+
+  const setAcademicYearId = useCallback((value: string) => {
+    setAcademicYearIdState(value)
+    setSectionIdState("")
+  }, [])
+
+  const setGradeId = useCallback((value: string) => {
+    setGradeIdState(value)
+    setSectionIdState("")
+  }, [])
+
+  const setSectionId = useCallback((value: string) => {
+    setSectionIdState(value)
+  }, [])
+
+  const filteredSections = useMemo(
+    () =>
+      sections.filter(
+        (section) =>
+          section.status === "active" &&
+          section.academicYearId === academicYearId &&
+          (!gradeId || section.gradeId === gradeId),
+      ),
+    [sections, academicYearId, gradeId],
+  )
+
+  const scopeReady = useMemo(
+    () =>
+      Boolean(
+        academicYearId &&
+          gradeId &&
+          sectionId &&
+          filteredSections.some((section) => section.id === sectionId),
+      ),
+    [academicYearId, gradeId, sectionId, filteredSections],
+  )
 
   const loadBase = useCallback(async () => {
     try {
@@ -28,7 +64,7 @@ export function useAcademicScope() {
       setSubjects(subjectsRes.subjects.filter((subject) => subject.status === "active"))
       const active = yearsRes.academicYears.find((year) => year.status === "active")
       if (active) {
-        setAcademicYearId((current) => current || active.id)
+        setAcademicYearIdState((current) => current || active.id)
       }
     } catch (error) {
       notifyApiFailure(error, "Could not load academic data.")
@@ -54,21 +90,28 @@ export function useAcademicScope() {
 
   useEffect(() => {
     void loadSections(academicYearId)
-    setSectionId("")
   }, [academicYearId, loadSections])
 
   useEffect(() => {
-    setSectionId("")
-  }, [gradeId])
+    if (!sectionId) {
+      return
+    }
+    const stillValid = filteredSections.some((section) => section.id === sectionId)
+    if (!stillValid) {
+      setSectionIdState("")
+    }
+  }, [filteredSections, sectionId])
 
   return {
     years,
     grades,
     sections,
+    filteredSections,
     subjects,
     academicYearId,
     gradeId,
     sectionId,
+    scopeReady,
     setAcademicYearId,
     setGradeId,
     setSectionId,

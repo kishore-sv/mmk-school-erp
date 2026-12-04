@@ -88,7 +88,7 @@ export function ExaminationsTab() {
   }, [scope.academicYearId, scope.gradeId, scope.sectionId])
 
   const loadStructureEntries = useCallback(async () => {
-    if (!scope.academicYearId || !scope.gradeId || !scope.sectionId) {
+    if (!scope.scopeReady) {
       setStructureEntries([])
       return
     }
@@ -100,7 +100,7 @@ export function ExaminationsTab() {
     } catch {
       setStructureEntries([])
     }
-  }, [scope.academicYearId, scope.gradeId, scope.sectionId])
+  }, [scope.scopeReady, scope.academicYearId, scope.gradeId, scope.sectionId])
 
   useEffect(() => {
     void load()

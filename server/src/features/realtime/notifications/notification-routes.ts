@@ -123,6 +123,50 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
       mobile: "/notifications",
     },
   },
+  "examination.teacher.marks": {
+    actionKey: "examination.teacher.marks",
+    description: "Teacher marks entry queue",
+    routeKey: "examination.teacher.marks",
+    requiredParams: [],
+    supportedRoles: ["portal_teacher"],
+    destinations: {
+      portal: "/teacher/marks",
+      mobile: "/(teacher)/marks",
+    },
+    fallback: {
+      portal: "/notifications",
+      mobile: "/(teacher)/notifications",
+    },
+  },
+  "examination.admin.marks_review": {
+    actionKey: "examination.admin.marks_review",
+    description: "School admin examination marks review",
+    routeKey: "examination.admin.marks_review",
+    requiredParams: ["examinationId"],
+    supportedRoles: ["school_admin"],
+    permissionKey: "examination.examinations",
+    destinations: {
+      school_admin: "/examination-assessment/examinations",
+    },
+    fallback: {
+      school_admin: "/notifications-communication/notifications",
+    },
+  },
+  "examination.portal.results": {
+    actionKey: "examination.portal.results",
+    description: "Student or parent examination results",
+    routeKey: "examination.portal.results",
+    requiredParams: ["examinationId"],
+    supportedRoles: ["portal_student", "portal_parent"],
+    destinations: {
+      portal: "/student/exams",
+      mobile: "/(student)/(tabs)/exams",
+    },
+    fallback: {
+      portal: "/notifications",
+      mobile: "/notifications",
+    },
+  },
 }
 
 export function resolveNotificationActionKey(actionKey: string | null | undefined): NotificationRouteDefinition | null {
@@ -168,6 +212,10 @@ const PORTAL_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_student: "/student/timetable",
     portal_parent: "/parent/timetable",
   },
+  "examination.portal.results": {
+    portal_student: "/student/exams",
+    portal_parent: "/parent/exams",
+  },
 }
 
 const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientKind, string>>>> = {
@@ -188,6 +236,10 @@ const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_teacher: "/(teacher)/(tabs)/timetable",
     portal_student: "/(student)/(tabs)/timetable",
     portal_parent: "/(parent)/(tabs)/timetable",
+  },
+  "examination.portal.results": {
+    portal_student: "/(student)/(tabs)/exams",
+    portal_parent: "/(parent)/(tabs)/exams",
   },
 }
 

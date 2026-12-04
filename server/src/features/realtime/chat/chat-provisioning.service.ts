@@ -205,7 +205,7 @@ export async function reconcileSectionParentGroup(
   } else {
     await db
       .update(chatConversations)
-      .set({ title, messagingEnabled, updatedAt: new Date() })
+      .set({ title, messagingEnabled })
       .where(eq(chatConversations.id, conversationId))
   }
 
@@ -436,7 +436,6 @@ export async function ensurePrivateConversation(input: {
         gradeId: enrollment.gradeId,
         sectionId: enrollment.sectionId,
         messagingEnabled,
-        updatedAt: new Date(),
       })
       .where(eq(chatConversations.id, conversationId))
   }

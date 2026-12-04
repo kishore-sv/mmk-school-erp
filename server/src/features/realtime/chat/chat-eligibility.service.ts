@@ -19,6 +19,7 @@ export type TeacherContactResult = {
   studentName: string
   studentNumber: string | null
   parentAccountId: string
+  parentProfileId: string
   parentName: string
   relationshipType: string | null
   gradeName: string
@@ -92,6 +93,7 @@ export async function searchTeacherEligibleContacts(input: {
       studentName: students.displayName,
       studentNumber: students.studentNumber,
       parentAccountId: parentAccounts.id,
+      parentProfileId: parentProfiles.id,
       parentName: parentProfiles.fullName,
       relationshipType: guardianRelationships.relationshipType,
       gradeName: grades.name,

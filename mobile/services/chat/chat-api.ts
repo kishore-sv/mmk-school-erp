@@ -1,5 +1,6 @@
 import { mobileApi } from "../api/client"
 import { normalizeListItems } from "../../lib/normalize-portal-payloads"
+import type { ConversationAvatar } from "../../types/chat-avatar"
 
 export type ConversationSummary = {
   id: string
@@ -14,6 +15,7 @@ export type ConversationSummary = {
   unreadCount: number
   canSend: boolean
   readOnlyReason: string | null
+  avatar: ConversationAvatar
 }
 
 export type ConversationMeta = {
@@ -23,6 +25,8 @@ export type ConversationMeta = {
   studentId: string | null
   canSend: boolean
   readOnlyReason: string | null
+  peerLastReadAt?: string | null
+  avatar: ConversationAvatar
 }
 
 export async function fetchConversations(schoolCode: string, accessToken: string) {
@@ -69,7 +73,7 @@ export async function fetchMessages(
 ) {
   const before = options?.before?.trim()
   const qs = before ? `?before=${encodeURIComponent(before)}` : ""
-  const payload = await mobileApi<{ items: ChatMessage[]; nextBefore: string | null }>(
+  const payload = await mobileApi<{ items: ChatMessage[]; nextBefore: string | null; peerLastReadAt?: string | null }>(
     `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/messages${qs}`,
     { schoolCode, accessToken },
   )
@@ -110,6 +114,7 @@ export type TeacherChatContact = {
   studentName: string
   studentNumber: string | null
   parentAccountId: string
+  parentProfileId: string
   parentName: string
   relationshipType: string | null
   gradeName: string

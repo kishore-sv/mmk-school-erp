@@ -23,24 +23,17 @@ import {
 import { formatDisplayDate, formatDisplayDateLong } from "../../lib/format-display-date"
 import { formatTime12h } from "../../lib/format-time"
 import { schoolToday } from "../../lib/timetable-dates"
+import {
+  EVENT_CALENDAR_ACCENT,
+  HOLIDAY_CALENDAR_COLOR,
+  eventCardColor,
+} from "../../lib/calendar-display"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import { fetchPortalCalendarMonth } from "../../services/portal/calendar-api"
 import type { PortalCalendarEntry } from "../../types/portal"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ErrorState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
-
-const HOLIDAY_DAY_BG = "#ef4444"
-const EVENT_ACCENT = "#0ea5e9"
-const EVENT_CARD_COLORS = ["#3b82f6", "#22c55e", "#facc15", "#a855f7", "#14b8a6", "#f97316"] as const
-
-function eventCardColor(entryId: string): string {
-  let hash = 0
-  for (let i = 0; i < entryId.length; i++) {
-    hash = (hash * 31 + entryId.charCodeAt(i)) >>> 0
-  }
-  return EVENT_CARD_COLORS[hash % EVENT_CARD_COLORS.length]!
-}
 
 function entryTimeLabel(entry: PortalCalendarEntry): string {
   if (entry.allDay || entry.kind === "holiday") {
@@ -207,11 +200,11 @@ export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean })
 
             <View className="mt-4 flex-row flex-wrap gap-4">
               <View className="flex-row items-center gap-2">
-                <View className="h-3 w-3 rounded-full" style={{ backgroundColor: HOLIDAY_DAY_BG }} />
+                <View className="h-3 w-3 rounded-full" style={{ backgroundColor: HOLIDAY_CALENDAR_COLOR }} />
                 <Text className="text-xs text-muted-foreground">Holiday</Text>
               </View>
               <View className="flex-row items-center gap-2">
-                <View className="h-3 w-3 rounded-full" style={{ backgroundColor: EVENT_ACCENT }} />
+                <View className="h-3 w-3 rounded-full" style={{ backgroundColor: EVENT_CALENDAR_ACCENT }} />
                 <Text className="text-xs text-muted-foreground">Event</Text>
               </View>
               <View className="flex-row items-center gap-2">
@@ -250,10 +243,10 @@ export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean })
                       circleBg = "#16a34a"
                       textColor = "#ffffff"
                     } else if (holiday) {
-                      circleBg = HOLIDAY_DAY_BG
+                      circleBg = HOLIDAY_CALENDAR_COLOR
                       textColor = "#ffffff"
                     } else if (hasEvent) {
-                      circleBg = EVENT_ACCENT
+                      circleBg = EVENT_CALENDAR_ACCENT
                       textColor = "#ffffff"
                     }
 
@@ -295,7 +288,7 @@ export function PortalSchoolCalendarScreen({ showBack }: { showBack?: boolean })
               <View className="mt-4 gap-3">
                 {selectedEntries.map((entry) => {
                   const isHoliday = entry.kind === "holiday"
-                  const bg = isHoliday ? HOLIDAY_DAY_BG : eventCardColor(entry.id)
+                  const bg = isHoliday ? HOLIDAY_CALENDAR_COLOR : eventCardColor(entry.id)
                   const time = entryTimeLabel(entry)
                   return (
                     <Pressable

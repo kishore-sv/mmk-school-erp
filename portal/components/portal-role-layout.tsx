@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip"
+import { cn } from "@/lib/utils"
 
 function portalHelpHref(pathname: string): string | null {
   const role = pathname.split("/").filter(Boolean)[0]
@@ -52,15 +53,22 @@ function PortalHelpHeaderButton() {
   )
 }
 
+function isPortalChatRoute(pathname: string): boolean {
+  return /\/(teacher|parent)\/communication\/?$/.test(pathname)
+}
+
 export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
+  const pathname = usePathname()
+  const chatSurface = isPortalChatRoute(pathname)
+
   return (
     <PortalSessionProvider>
       <PortalRealtimeProvider>
         <SidebarProvider>
           <NavSearchProvider>
             {sidebar}
-            <SidebarInset className="min-h-svh min-w-0 overflow-hidden">
-              <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarInset className="h-svh max-h-svh min-h-0 min-w-0 overflow-hidden">
+              <header className="relative z-50 flex h-14 shrink-0 items-center gap-2 overflow-visible border-b bg-background px-4">
                 <SidebarTrigger className="-ml-1" />
                 <Separator orientation="vertical" className="mr-2 h-4! w-px! shrink-0 self-center! bg-border" />
                 <div className="min-w-0 flex-1 overflow-hidden">
@@ -71,7 +79,12 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
                   <NotificationBell />
                 </div>
               </header>
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 md:p-6">
+              <div
+                className={cn(
+                  "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden p-4 md:p-6",
+                  chatSurface ? "gap-0 overflow-hidden" : "gap-6 overflow-y-auto",
+                )}
+              >
                 {children}
               </div>
             </SidebarInset>

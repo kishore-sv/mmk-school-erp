@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, ne, sql } from "drizzle-orm"
+import { and, count, desc, eq, gt, ne, not, sql } from "drizzle-orm"
 
 import { getDb } from "../../db"
 import {
@@ -13,8 +13,15 @@ import {
 import type { ChatMessageDto } from "../../realtime/protocol"
 import { RealtimeEvents } from "../../realtime/protocol"
 import { ApiError } from "../platform/errors"
-import { emitChatConversation } from "./realtime.emit"
+import { emitChatConversation, emitToRecipient } from "./realtime.emit"
 import type { RecipientKind } from "./recipient"
+import { buildClassGroupColorIndexMap } from "./chat/class-group-color-index"
+import {
+  avatarForConversationMeta,
+  loadAvatarLookupMaps,
+  resolveConversationAvatar,
+  type ConversationAvatarDto,
+} from "./chat/conversation-avatar"
 import { notifyChatMessageRecipients } from "./chat/chat-notifications.service"
 import { canParticipantSendMessage } from "./chat/chat-permissions"
 import { provisionPortalUserConversations } from "./chat/chat-provisioning.service"
@@ -32,6 +39,7 @@ export type ConversationListItem = {
   unreadCount: number
   canSend: boolean
   readOnlyReason: string | null
+  avatar: ConversationAvatarDto
 }
 
 function messageDto(row: typeof chatMessages.$inferSelect): ChatMessageDto {
@@ -44,6 +52,41 @@ function messageDto(row: typeof chatMessages.$inferSelect): ChatMessageDto {
     createdAt: row.createdAt.toISOString(),
     idempotencyKey: row.idempotencyKey,
   }
+}
+
+async function privatePeerLastReadAt(input: {
+  schoolId: string
+  conversationId: string
+  viewerKind: RecipientKind
+  viewerId: string
+}): Promise<string | null> {
+  const db = getDb()
+  const [conversation] = await db
+    .select({ conversationType: chatConversations.conversationType })
+    .from(chatConversations)
+    .where(and(eq(chatConversations.id, input.conversationId), eq(chatConversations.schoolId, input.schoolId)))
+    .limit(1)
+  if (conversation?.conversationType !== "PRIVATE") {
+    return null
+  }
+  const [peer] = await db
+    .select({ lastReadAt: chatConversationParticipants.lastReadAt })
+    .from(chatConversationParticipants)
+    .where(
+      and(
+        eq(chatConversationParticipants.conversationId, input.conversationId),
+        eq(chatConversationParticipants.schoolId, input.schoolId),
+        eq(chatConversationParticipants.membershipStatus, "active"),
+        not(
+          and(
+            eq(chatConversationParticipants.recipientKind, input.viewerKind),
+            eq(chatConversationParticipants.recipientId, input.viewerId),
+          ),
+        ),
+      ),
+    )
+    .limit(1)
+  return peer?.lastReadAt?.toISOString() ?? null
 }
 
 async function getActiveParticipant(
@@ -111,9 +154,12 @@ export async function listConversations(input: {
       title: chatConversations.title,
       conversationType: chatConversations.conversationType,
       studentId: chatConversations.studentId,
+      parentAccountId: chatConversations.parentAccountId,
+      sectionId: chatConversations.sectionId,
       studentName: students.displayName,
       gradeName: grades.name,
       sectionName: sections.name,
+      createdAt: chatConversations.createdAt,
       updatedAt: chatConversations.updatedAt,
       messagingEnabled: chatConversations.messagingEnabled,
       participantRole: chatConversationParticipants.participantRole,
@@ -136,6 +182,17 @@ export async function listConversations(input: {
       ),
     )
     .orderBy(desc(chatConversations.updatedAt))
+
+  const { teacherByConversation, parentByAccount } = await loadAvatarLookupMaps(
+    input.schoolId,
+    rows,
+    input.kind,
+  )
+
+  const hasClassGroups = rows.some((row) => row.conversationType === "CLASS_GROUP")
+  const classGroupColorIndexBySection = hasClassGroups
+    ? await buildClassGroupColorIndexMap(input.schoolId)
+    : undefined
 
   const items: ConversationListItem[] = []
   for (const row of rows) {
@@ -166,6 +223,23 @@ export async function listConversations(input: {
       messagingEnabled: row.messagingEnabled,
     })
 
+    const avatar = resolveConversationAvatar({
+      schoolId: input.schoolId,
+      viewerKind: input.kind,
+      conversation: {
+        id: row.id,
+        title: row.title,
+        conversationType: row.conversationType,
+        parentAccountId: row.parentAccountId,
+        sectionId: row.sectionId,
+      },
+      teacherByConversation,
+      parentByAccount,
+      classGroupColorIndexBySection,
+    })
+
+    const lastActivityAt = lastMessage?.createdAt ?? row.createdAt
+
     items.push({
       id: row.id,
       title: row.title,
@@ -174,13 +248,25 @@ export async function listConversations(input: {
       studentName: row.studentName,
       gradeName: row.gradeName,
       sectionName: row.sectionName,
-      updatedAt: row.updatedAt.toISOString(),
+      updatedAt: lastActivityAt.toISOString(),
       lastMessagePreview: lastMessage?.body ?? null,
       unreadCount: Number(unread?.value ?? 0),
       canSend: sendPolicy.canSend,
       readOnlyReason: sendPolicy.reason,
+      avatar,
     })
   }
+
+  items.sort((a, b) => {
+    const byActivity = Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+    if (byActivity !== 0) {
+      return byActivity
+    }
+    if (b.unreadCount !== a.unreadCount) {
+      return b.unreadCount - a.unreadCount
+    }
+    return a.id.localeCompare(b.id)
+  })
   return items
 }
 
@@ -210,6 +296,14 @@ export async function getConversationMeta(input: {
     participantRole: participant.participantRole,
     messagingEnabled: conversation.messagingEnabled,
   })
+  const avatar = await avatarForConversationMeta(input.schoolId, input.kind, conversation.id)
+  const peerLastReadAt = await privatePeerLastReadAt({
+    schoolId: input.schoolId,
+    conversationId: input.conversationId,
+    viewerKind: input.kind,
+    viewerId: input.recipientId,
+  })
+
   return {
     id: conversation.id,
     title: conversation.title,
@@ -217,6 +311,13 @@ export async function getConversationMeta(input: {
     studentId: conversation.studentId,
     canSend: sendPolicy.canSend,
     readOnlyReason: sendPolicy.reason,
+    peerLastReadAt,
+    avatar: avatar ?? {
+      kind: "class_group",
+      photoUrl: null,
+      seed: conversation.id,
+      displayName: conversation.title?.trim() || "Conversation",
+    },
   }
 }
 
@@ -245,9 +346,16 @@ export async function listMessages(input: {
     .orderBy(desc(chatMessages.createdAt))
     .limit(limit)
   const items = rows.map(messageDto).reverse()
+  const peerLastReadAt = await privatePeerLastReadAt({
+    schoolId: input.schoolId,
+    conversationId: input.conversationId,
+    viewerKind: input.kind,
+    viewerId: input.recipientId,
+  })
   return {
     items,
     nextBefore: rows.length === limit ? rows[rows.length - 1]?.createdAt.toISOString() ?? null : null,
+    peerLastReadAt,
   }
 }
 
@@ -335,6 +443,20 @@ export async function sendMessage(input: {
         eq(chatConversationParticipants.membershipStatus, "active"),
       ),
     )
+
+  for (const recipient of recipients) {
+    if (recipient.kind === input.senderKind && recipient.recipientId === input.senderId) {
+      continue
+    }
+    emitToRecipient({
+      kind: recipient.kind,
+      recipientId: recipient.recipientId,
+      schoolId: input.schoolId,
+      tenantId: input.tenantId,
+      event: RealtimeEvents.chatMessageNew,
+      payload: dto,
+    })
+  }
 
   await notifyChatMessageRecipients({
     schoolId: input.schoolId,
@@ -430,18 +552,32 @@ export async function markMessageRead(input: {
       readAt,
     })
     .onConflictDoNothing()
+  const readPayload = {
+    conversationId: input.conversationId,
+    messageId: input.messageId,
+    readerId: input.readerId,
+    readAt: readAt.toISOString(),
+  }
   emitChatConversation(
     input.schoolId,
     input.conversationId,
     RealtimeEvents.chatReadUpdate,
-    {
-      conversationId: input.conversationId,
-      messageId: input.messageId,
-      readerId: input.readerId,
-      readAt: readAt.toISOString(),
-    },
+    readPayload,
     input.tenantId,
   )
+  const senderKind = message.senderKind as RecipientKind
+  if (
+    !(senderKind === input.readerKind && message.senderId === input.readerId)
+  ) {
+    emitToRecipient({
+      kind: senderKind,
+      recipientId: message.senderId,
+      schoolId: input.schoolId,
+      tenantId: input.tenantId,
+      event: RealtimeEvents.chatReadUpdate,
+      payload: readPayload,
+    })
+  }
   return { readAt: readAt.toISOString() }
 }
 

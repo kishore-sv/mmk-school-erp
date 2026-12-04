@@ -17,7 +17,9 @@ import {
 } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
+import { notifyExaminationResultsPublished } from "../academic-notifications/examination-notifications.service"
 import { insertSchoolAudit } from "../audit"
+import { log } from "../../../utils/logger"
 import { gradeLabelForPercentage, loadGradingForSchool, resultStatusFromPercentage } from "./grading-calc"
 
 export async function listPublishedExaminations(
@@ -284,5 +286,13 @@ export async function publishExaminationResults(
       correlationId: meta.correlationId,
     })
   })
-  return publicationPreview(school, examinationId)
+  const previewAfterPublish = await publicationPreview(school, examinationId)
+  void notifyExaminationResultsPublished(school, examinationId).catch((error) => {
+    log("error", "examination results published notifications failed", {
+      examinationId,
+      schoolId: school.id,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  })
+  return previewAfterPublish
 }

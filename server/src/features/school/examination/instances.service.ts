@@ -24,6 +24,7 @@ import type {
   ExaminationUpdate,
   MarksWindowBody,
 } from "./examination.schemas"
+import { notifyExaminationMarksEntryOpened } from "../academic-notifications/examination-notifications.service"
 import { ensureMarksAssignmentsForExamination } from "./marks.service"
 
 type ExamRow = typeof examinations.$inferSelect
@@ -413,7 +414,8 @@ export async function updateExamination(
   if (!row) {
     throw new ApiError(404, "NOT_FOUND", "The examination was not found.")
   }
-  if (row.status === "marks_entry_open" && current.status !== "marks_entry_open") {
+  const marksEntryJustOpened = row.status === "marks_entry_open" && current.status !== "marks_entry_open"
+  if (marksEntryJustOpened) {
     await ensureMarksAssignmentsForExamination(school, row.id)
   }
   await insertSchoolAudit(db, {
@@ -428,6 +430,9 @@ export async function updateExamination(
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
+  if (marksEntryJustOpened) {
+    await notifyExaminationMarksEntryOpened(school, examinationId, row.updatedAt)
+  }
   return getExaminationDetail(school, examinationId)
 }
 

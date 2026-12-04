@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router"
 
-import { TabBarIcon } from "../../../components/navigation/tab-bar-icon"
+import { TabBarFontAwesomeIcon, TabBarIcon } from "../../../components/navigation/tab-bar-icon"
 import { stackFade } from "../../../lib/stack-screen-options"
 
 export default function ParentTabsLayout() {
@@ -10,14 +10,16 @@ export default function ParentTabsLayout() {
         name="index"
         options={{
           title: "Dashboard",
-          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="home-outline" filled="home" />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabBarIcon focused={focused} color={color} outline="home-outline" filled="home" />
+          ),
         }}
       />
       <Tabs.Screen
         name="timetable"
         options={{
           title: "Timetable",
-          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="calendar-outline" filled="calendar" />,
+          tabBarIcon: ({ color }) => <TabBarFontAwesomeIcon name="calendar" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -25,7 +27,9 @@ export default function ParentTabsLayout() {
         options={{
           ...stackFade,
           title: "Attendance",
-          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="checkbox-outline" filled="checkbox" />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabBarIcon focused={focused} color={color} outline="checkbox-outline" filled="checkbox" />
+          ),
         }}
       />
       <Tabs.Screen
@@ -33,14 +37,18 @@ export default function ParentTabsLayout() {
         options={{
           ...stackFade,
           title: "Fees",
-          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="card-outline" filled="card" />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabBarIcon focused={focused} color={color} outline="card-outline" filled="card" />
+          ),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: "Settings",
-          tabBarIcon: ({ focused }) => <TabBarIcon focused={focused} outline="settings-outline" filled="settings" />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabBarIcon focused={focused} color={color} outline="settings-outline" filled="settings" />
+          ),
         }}
       />
     </Tabs>

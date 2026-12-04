@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react"
 import {
   ActivityIndicator,
   Pressable,
@@ -41,6 +41,28 @@ const SUSPEND_LABELS: Record<string, string> = {
 }
 
 const AVATAR_BACKGROUNDS = ["#e9d5ff", "#fbcfe8", "#fed7aa", "#bfdbfe", "#bbf7d0", "#fde68a", "#ddd6fe"] as const
+
+/** Matches min-w-[4.5rem] day chips + horizontal gap in the week strip. */
+const DAY_CHIP_WIDTH = 72
+const DAY_CHIP_GAP = 8
+const DAY_STRIP_PADDING = 4
+
+function scrollOffsetForDayIndex(index: number, dayCount: number, stripWidth: number): number {
+  if (index < 0 || stripWidth <= 0 || dayCount === 0) return 0
+  const stride = DAY_CHIP_WIDTH + DAY_CHIP_GAP
+  const contentWidth = DAY_STRIP_PADDING * 2 + dayCount * DAY_CHIP_WIDTH + (dayCount - 1) * DAY_CHIP_GAP
+  const itemStart = DAY_STRIP_PADDING + index * stride
+  const itemEnd = itemStart + DAY_CHIP_WIDTH
+  let scrollX = itemStart - (stripWidth - DAY_CHIP_WIDTH) / 2
+  const maxScroll = Math.max(0, contentWidth - stripWidth)
+  if (itemEnd - scrollX > stripWidth) {
+    scrollX = itemEnd - stripWidth
+  }
+  if (itemStart < scrollX) {
+    scrollX = itemStart
+  }
+  return Math.max(0, Math.min(maxScroll, scrollX))
+}
 
 function hashString(value: string): number {
   let hash = 0
@@ -259,7 +281,10 @@ export function TimetableScreen({
 }) {
   const insets = useSafeAreaInsets()
   const detailSheetRef = useRef<BottomSheetModal>(null)
-  const detailSnapPoints = useMemo(() => ["42%", "62%"], [])
+  const dayStripRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const dayStripScrollAnimated = useRef(false)
+  const [dayStripWidth, setDayStripWidth] = useState(0)
+  const detailSnapPoints = useMemo(() => ["70%"], [])
   const { user, getAccessToken, ready } = useAuth()
   const [weekStart, setWeekStart] = useState(() => startOfWeek(schoolToday()))
   const [selectedDate, setSelectedDate] = useState(() => schoolToday())
@@ -335,6 +360,40 @@ export function TimetableScreen({
   const contextSubtitle =
     role === "parent" && data?.contextLabel ? data.contextLabel : subtitle
 
+  const scrollSelectedDayIntoView = useCallback(
+    (animated: boolean) => {
+      const index = days.findIndex((day) => day.date === selectedDate)
+      if (index < 0 || dayStripWidth <= 0 || days.length === 0) return
+      const x = scrollOffsetForDayIndex(index, days.length, dayStripWidth)
+      dayStripRef.current?.scrollTo({ x, animated })
+    },
+    [days, selectedDate, dayStripWidth],
+  )
+
+  const runDayStripScroll = useCallback(
+    (animated: boolean) => {
+      scrollSelectedDayIntoView(animated)
+      requestAnimationFrame(() => scrollSelectedDayIntoView(false))
+    },
+    [scrollSelectedDayIntoView],
+  )
+
+  useLayoutEffect(() => {
+    const animated = dayStripScrollAnimated.current
+    dayStripScrollAnimated.current = false
+    runDayStripScroll(animated)
+  }, [runDayStripScroll])
+
+  useEffect(() => {
+    if (loading || days.length === 0 || dayStripWidth <= 0) return
+    runDayStripScroll(false)
+  }, [loading, days.length, dayStripWidth, selectedDate, runDayStripScroll])
+
+  function selectDay(date: string, animatedScroll = true) {
+    dayStripScrollAnimated.current = animatedScroll
+    setSelectedDate(date)
+  }
+
   function shiftWeek(delta: number) {
     const nextStart = addDays(weekStart, delta)
     setWeekStart(nextStart)
@@ -346,6 +405,7 @@ export function TimetableScreen({
 
   function goToday() {
     const today = schoolToday()
+    dayStripScrollAnimated.current = true
     setWeekStart(startOfWeek(today))
     setSelectedDate(today)
   }
@@ -365,13 +425,23 @@ export function TimetableScreen({
         >
           <Ionicons name="chevron-back" size={20} color="#1447e6" />
         </Pressable>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
+        <View
+          className="flex-1"
+          onLayout={(event) => setDayStripWidth(event.nativeEvent.layout.width)}
+        >
+          <ScrollView
+            ref={dayStripRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: DAY_CHIP_GAP, paddingHorizontal: DAY_STRIP_PADDING }}
+            onContentSizeChange={() => runDayStripScroll(false)}
+          >
           {days.map((day) => {
             const selected = day.date === selectedDay?.date
             return (
               <Pressable
                 key={day.date}
-                onPress={() => setSelectedDate(day.date)}
+                onPress={() => selectDay(day.date, true)}
                 className={`min-w-[4.5rem] items-center rounded-xl px-3 py-2 ${selected ? "bg-primary" : "bg-transparent"}`}
               >
                 <Text className={`text-[10px] font-semibold ${selected ? "text-primary-foreground" : "text-muted-foreground"}`}>
@@ -386,7 +456,8 @@ export function TimetableScreen({
               </Pressable>
             )
           })}
-        </ScrollView>
+          </ScrollView>
+        </View>
         <Pressable
           accessibilityLabel="Next week"
           onPress={() => shiftWeek(7)}
