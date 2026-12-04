@@ -142,6 +142,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
           }}
           offset={composerHeight}
           extraContentPadding={extraContentPadding}
+          className="mb-20"
         />
       )
     },
@@ -469,34 +470,34 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
 
   return (
     <View className="flex-1" style={{ flex: 1, backgroundColor: CHAT_WALLPAPER }}>
-      <View style={{ paddingTop: insets.top }} className="border-b border-primary/30 bg-primary px-3 pb-4">
+      <View style={{ paddingTop: insets.top }} className="border-b border-primary/30 bg-primary-foreground px-3 pb-4">
         <View className="min-h-14 flex-row items-center gap-2">
           <Pressable
             accessibilityLabel="Go back"
             onPress={() => router.back()}
             className="h-11 w-11 items-center justify-center"
           >
-            <Ionicons name="chevron-back" size={26} color="#fff" />
+            <Ionicons name="chevron-back" size={26} color="#000" />
           </Pressable>
           <View
-            className="h-12 w-12 items-center justify-center overflow-hidden rounded-full"
+            className="h-12 w-12 items-center -ml-2 mt-2 justify-center overflow-hidden rounded-full"
             style={{
               borderWidth: 2,
               borderColor: "rgba(255,255,255,0.35)",
-              backgroundColor: threadAvatar ? "transparent" : "rgba(255,255,255,0.2)",
+              backgroundColor: threadAvatar ? "transparent" : "rgba(0,0,0,0.2)",
             }}
           >
             {threadAvatar ? (
               <ChatConversationAvatar avatar={threadAvatar} size={44} />
             ) : (
-              <Text className="text-base font-semibold text-white">{headerTitle.slice(0, 1).toUpperCase()}</Text>
+              <Text className="text-base font-semibold text-black">{headerTitle.slice(0, 1).toUpperCase()}</Text>
             )}
           </View>
-          <View className="min-w-0 flex-1">
-            <Text className="text-xl font-semibold text-white" numberOfLines={1}>
+          <View className="min-w-0 flex-1 mt-1">
+            <Text className="text-xl font-semibold text-black" numberOfLines={1}>
               {headerTitle}
             </Text>
-            <Text className="mt-0.5 text-sm text-white/85">Parent–teacher chat</Text>
+            <Text className="mt-0.5 text-sm text-black/85">Parent–teacher chat</Text>
           </View>
         </View>
       </View>
