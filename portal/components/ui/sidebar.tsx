@@ -109,10 +109,19 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile
-      ? setOpenMobileWithPath((open) => !open)
-      : setOpen((open) => !open)
-  }, [isMobile, setOpen, setOpenMobileWithPath])
+    if (isMobile) {
+      setMobileMenu((prev) => {
+        const visible = prev.open && prev.path === pathname
+        const nextOpen = !visible
+        return {
+          open: nextOpen,
+          path: nextOpen ? pathname : prev.path,
+        }
+      })
+      return
+    }
+    return setOpen((open) => !open)
+  }, [isMobile, pathname, setOpen])
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -307,7 +316,11 @@ function SidebarTrigger({
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, isMobile } = useSidebar()
+
+  if (isMobile) {
+    return null
+  }
 
   return (
     <button

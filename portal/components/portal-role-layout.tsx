@@ -63,8 +63,10 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
               <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
                 <SidebarTrigger className="-ml-1" />
                 <Separator orientation="vertical" className="mr-2 h-4! w-px! shrink-0 self-center! bg-border" />
-                <AppCrumbs />
-                <div className="ml-auto flex items-center gap-1">
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <AppCrumbs />
+                </div>
+                <div className="ml-auto flex shrink-0 items-center gap-1">
                   <PortalHelpHeaderButton />
                   <NotificationBell />
                 </div>

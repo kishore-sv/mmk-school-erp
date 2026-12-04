@@ -28,13 +28,15 @@ export function DashboardShell({
         <SidebarInset className="min-h-svh min-w-0 overflow-hidden">
           <BreadcrumbProvider>
             <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-              <SidebarTrigger />
+              <SidebarTrigger className="-ml-1" />
               <Separator
                 orientation="vertical"
                 className="mr-2 h-4! w-px! shrink-0 self-center! bg-border"
               />
-              <HeaderCrumbs />
-              <div className="ml-auto">
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <HeaderCrumbs />
+              </div>
+              <div className="ml-auto shrink-0">
                 <NotificationBell />
               </div>
             </header>
