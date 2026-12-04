@@ -13,6 +13,7 @@ import { NavSearchProvider } from "@/components/sidebar-search"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -31,10 +32,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               />
               <HeaderCrumbs />
               <div className="ml-auto flex items-center gap-1">
-                <Button variant="ghost" size="icon" nativeButton={false} render={<Link href="/help" />}>
-                  <IconHeadset />
-                  <span className="sr-only">Help</span>
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button variant="ghost" size="icon" nativeButton={false} render={<Link href="/help" />} />
+                    }
+                  >
+                    <IconHeadset />
+                    <span className="sr-only">Help</span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Get help with your school</p>
+                  </TooltipContent>
+                </Tooltip>
                 <NotificationBell />
               </div>
             </header>

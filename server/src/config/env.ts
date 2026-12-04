@@ -14,8 +14,8 @@ const envSchema = z.object({
   STORAGE_ENDPOINT: z.string().default(""),
   STORAGE_REGION: z.string().min(1).default("us-east-1"),
   STORAGE_BUCKET: z.string().min(1),
-  STORAGE_ACCESS_KEY_ID: z.string().min(1),
-  STORAGE_SECRET_ACCESS_KEY: z.string().min(1),
+  STORAGE_ACCESS_KEY_ID: z.string().default(""),
+  STORAGE_SECRET_ACCESS_KEY: z.string().default(""),
   STORAGE_FORCE_PATH_STYLE: z
     .enum(["true", "false"])
     .default("true")

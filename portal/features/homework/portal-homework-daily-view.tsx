@@ -86,7 +86,7 @@ export function PortalHomeworkDailyView({ showChildContext = false }: { showChil
       ) : !payload || payload.items.length === 0 ? (
         <PortalEmptyState
           title="No homework for this day"
-          description="Your teachers have not published homework for the selected date."
+          description="Teachers have not published homework for the selected date."
         />
       ) : (
         <div className="grid gap-4">

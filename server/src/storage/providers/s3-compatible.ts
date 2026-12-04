@@ -83,10 +83,14 @@ export abstract class S3CompatibleStorageProvider implements StorageProvider {
     const clientOptions = {
       region: settings.region,
       forcePathStyle: settings.forcePathStyle,
-      credentials: {
-        accessKeyId: settings.accessKeyId,
-        secretAccessKey: settings.secretAccessKey,
-      },
+      ...(settings.accessKeyId && settings.secretAccessKey
+        ? {
+            credentials: {
+              accessKeyId: settings.accessKeyId,
+              secretAccessKey: settings.secretAccessKey,
+            },
+          }
+        : {}),
     }
     this.client = new S3Client({
       ...clientOptions,
