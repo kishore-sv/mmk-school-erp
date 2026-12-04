@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Text,
   View,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet"
 import { Ionicons } from "@expo/vector-icons"
 
 import { useAuth } from "../../hooks/use-auth"
@@ -188,26 +193,59 @@ function ScheduleRowView({
   )
 }
 
-function showScheduleDetail(row: ScheduleRow, role: PortalRole) {
-  if (row.kind === "period_suspended") {
-    Alert.alert(row.period.label, "This teaching period is suspended for the day.")
-    return
-  }
-  const { card, period } = row
-  const lines = [
-    card.subjectName,
-    `Code: ${card.subjectCode}`,
-    role === "teacher" ? `Class: ${card.classLabel}` : `Teacher: ${card.teacherName}`,
-    role !== "teacher" ? `Class: ${card.classLabel}` : null,
-    `Time: ${card.startTime} – ${card.endTime}`,
-    periodHourLabel(period),
-    card.roomName ? `Room: ${card.roomName}` : null,
-    card.suspended
-      ? `Status: Suspended${card.suspensionReason ? ` (${SUSPEND_LABELS[card.suspensionReason] ?? card.suspensionReason})` : ""}`
-      : null,
-  ].filter(Boolean) as string[]
+type ScheduleDetailSelection = {
+  row: ScheduleRow
+  role: PortalRole
+}
 
-  Alert.alert(card.subjectName, lines.join("\n"))
+function DetailRow({ label, value }: { label: string; value: string }) {
+  if (!value.trim()) return null
+  return (
+    <View className="gap-1">
+      <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</Text>
+      <Text className="text-base text-foreground">{value}</Text>
+    </View>
+  )
+}
+
+function SchedulePeriodDetail({ selection }: { selection: ScheduleDetailSelection }) {
+  const { row, role } = selection
+  const period = row.period
+
+  if (row.kind === "period_suspended") {
+    return (
+      <View className="gap-4">
+        <Text className="text-sm text-muted-foreground">This teaching period is suspended for the day.</Text>
+        <DetailRow label="Period" value={period.label} />
+        <DetailRow label="Scheduled time" value={`${period.startTime} – ${period.endTime}`} />
+      </View>
+    )
+  }
+
+  const { card } = row
+  const suspensionLabel = card.suspended
+    ? card.suspensionReason
+      ? (SUSPEND_LABELS[card.suspensionReason] ?? card.suspensionReason)
+      : "Suspended"
+    : "Scheduled"
+
+  return (
+    <View className="gap-4">
+      <DetailRow label="Subject code" value={card.subjectCode} />
+      {role === "teacher" ? (
+        <DetailRow label="Class" value={card.classLabel ?? ""} />
+      ) : (
+        <>
+          <DetailRow label="Teacher" value={card.teacherName ?? ""} />
+          <DetailRow label="Class" value={card.classLabel ?? ""} />
+        </>
+      )}
+      <DetailRow label="Time" value={`${card.startTime} – ${card.endTime}`} />
+      <DetailRow label="Period" value={periodHourLabel(period)} />
+      {card.roomName ? <DetailRow label="Room" value={card.roomName} /> : null}
+      <DetailRow label="Status" value={suspensionLabel} />
+    </View>
+  )
 }
 
 export function TimetableScreen({
@@ -220,6 +258,8 @@ export function TimetableScreen({
   subtitle?: string
 }) {
   const insets = useSafeAreaInsets()
+  const detailSheetRef = useRef<BottomSheetModal>(null)
+  const detailSnapPoints = useMemo(() => ["42%", "62%"], [])
   const { user, getAccessToken, ready } = useAuth()
   const [weekStart, setWeekStart] = useState(() => startOfWeek(schoolToday()))
   const [selectedDate, setSelectedDate] = useState(() => schoolToday())
@@ -227,6 +267,19 @@ export function TimetableScreen({
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState("")
+  const [detailSelection, setDetailSelection] = useState<ScheduleDetailSelection | null>(null)
+
+  const renderDetailBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
+    ),
+    [],
+  )
+
+  const openScheduleDetail = useCallback((row: ScheduleRow, role: PortalRole) => {
+    setDetailSelection({ row, role })
+    detailSheetRef.current?.present()
+  }, [])
 
   const load = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -391,12 +444,56 @@ export function TimetableScreen({
                 key={row.key}
                 row={row}
                 role={role}
-                onPress={() => showScheduleDetail(row, role)}
+                onPress={() => openScheduleDetail(row, role)}
               />
             ))
           )}
         </ScrollView>
       )}
+
+      <BottomSheetModal
+        ref={detailSheetRef}
+        index={0}
+        snapPoints={detailSnapPoints}
+        enableDynamicSizing={false}
+        enablePanDownToClose
+        backdropComponent={renderDetailBackdrop}
+        backgroundStyle={{ backgroundColor: "#ffffff" }}
+        handleIndicatorStyle={{ backgroundColor: "rgba(115, 115, 115, 0.4)" }}
+        onDismiss={() => setDetailSelection(null)}
+      >
+        <View className="border-b border-border px-4 pb-4">
+          <View className="flex-row items-start justify-between gap-3">
+            <View className="min-w-0 flex-1">
+              <Text className="text-lg font-semibold text-foreground" numberOfLines={2}>
+                {detailSelection?.row.kind === "class"
+                  ? detailSelection.row.card.subjectName
+                  : (detailSelection?.row.period.label ?? "Period")}
+              </Text>
+              <Text className="mt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {detailSelection?.row.kind === "period_suspended"
+                  ? "Suspended period"
+                  : detailSelection?.row.card.suspended
+                    ? "Class suspended"
+                    : "Class period"}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={() => detailSheetRef.current?.dismiss()}
+              className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted"
+            >
+              <Ionicons name="close" size={19} color="#737373" />
+            </Pressable>
+          </View>
+        </View>
+        <BottomSheetScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: insets.bottom + 24 }}
+        >
+          {detailSelection ? <SchedulePeriodDetail selection={detailSelection} /> : null}
+        </BottomSheetScrollView>
+      </BottomSheetModal>
     </View>
   )
 }

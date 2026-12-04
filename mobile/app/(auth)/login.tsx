@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native"
+import { Image, Pressable, Text, View } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { Redirect, router } from "expo-router"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { AuthFormScroll } from "../../components/auth/auth-form-scroll"
 import { RoleSelect } from "../../components/auth/role-select"
 import { PrimaryButton } from "../../components/ui/primary-button"
 import { TextField } from "../../components/ui/text-field"
@@ -14,7 +14,6 @@ import { homeRouteForRole, REQUIRED_PASSWORD_CHANGE_ROUTE } from "../../lib/port
 import type { PortalRole, PublicSchool } from "../../types/portal"
 
 export default function LoginScreen() {
-  const insets = useSafeAreaInsets()
   const { ready, user, login, logout } = useAuth()
 
   const [schoolCode, setSchoolCode] = useState("")
@@ -108,20 +107,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={insets.top}
-    >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: insets.top + 16,
-          paddingBottom: insets.bottom + 24,
-          paddingHorizontal: 24,
-          gap: 20,
-        }}
-      >
+    <AuthFormScroll>
         <View className="items-center gap-2">
           <Text className="text-2xl font-semibold text-foreground">MMK School</Text>
           {resolvedSchool ? (
@@ -203,7 +189,6 @@ export default function LoginScreen() {
         ) : null}
 
         <PrimaryButton label="Login" onPress={() => void onSubmit()} loading={pending} disabled={pending} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </AuthFormScroll>
   )
 }
