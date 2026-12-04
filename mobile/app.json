@@ -18,6 +18,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/android/adaptive-foreground.png",
         "backgroundImage": "./assets/android/adaptive-background.png",
+        "backgroundColor": "#FFFFFF",
         "monochromeImage": "./assets/launcher/monochrome.png"
       },
       "predictiveBackGestureEnabled": false
