@@ -19,6 +19,7 @@ import {
   portalTimetableWeekSchema,
 } from "./schemas"
 import * as portalTransport from "../transport/portal-transport.service"
+import * as portalTeacherClasses from "./teacher-classes.service"
 
 function meta(req: Parameters<RequestHandler>[0]) {
   return {
@@ -106,6 +107,20 @@ export const attendanceMonth: RequestHandler = async (req, res, next) => {
         query.month,
       ),
     )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const teacherClasses: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Only teachers can view class assignments.")
+    }
+    res.status(200).json(await portalTeacherClasses.portalTeacherClasses(req.school, req.portalUser.entityId))
   } catch (error) {
     next(error)
   }
