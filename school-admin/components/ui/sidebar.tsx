@@ -225,7 +225,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className="!max-w-[min(var(--sidebar-width),100vw)] !w-(--sidebar-width) border-r bg-sidebar p-0 text-sidebar-foreground shadow-xl [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
