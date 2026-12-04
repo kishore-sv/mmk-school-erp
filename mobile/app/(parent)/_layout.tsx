@@ -11,6 +11,7 @@ export default function ParentLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" options={stackFade} />
+          <Stack.Screen name="change-password" options={stackFade} />
           <Stack.Screen name="diary-homework" options={stackFade} />
           <Stack.Screen name="exams" options={stackFade} />
           <Stack.Screen name="leave" options={stackFade} />

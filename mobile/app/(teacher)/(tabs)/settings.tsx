@@ -7,6 +7,7 @@ import { useSettingsLinksWithAnnouncementBadge } from "../../../components/setti
 
 const TEACHER_SETTINGS_LINKS = [
   { title: "Profile", href: "/(teacher)/profile", icon: "person-outline" as const },
+  { title: "Password", href: "/(teacher)/change-password", icon: "lock-closed-outline" as const },
   { title: "Announcements", href: "/(teacher)/announcements", icon: "megaphone-outline" as const },
   { title: "Notifications", href: "/(teacher)/notifications", icon: "notifications-outline" as const },
   { title: "School calendar", href: "/(teacher)/calendar", icon: "calendar-outline" as const },

@@ -9,6 +9,7 @@ export default function StudentLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" options={stackFade} />
+        <Stack.Screen name="change-password" options={stackFade} />
         <Stack.Screen name="diary-homework" options={stackFade} />
         <Stack.Screen name="calendar" options={stackFade} />
         <Stack.Screen name="notifications" options={stackFade} />

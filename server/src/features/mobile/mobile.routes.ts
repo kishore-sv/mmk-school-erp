@@ -27,6 +27,18 @@ portalAuth.post("/logout", controller.mobileLogout)
 portalAuth.get("/me", requireMobileSchoolFromHeader, requireSchoolAvailable(), requireMobilePortalUser, controller.mobileMe)
 
 portalAuth.post(
+  "/change-password",
+  requireMobileSchoolFromHeader,
+  requireSchoolAvailable(),
+  requireMobilePortalUser,
+  controller.mobileChangePassword,
+)
+
+portalAuth.post("/teacher/forgot-password", controller.mobileForgotTeacherPassword)
+portalAuth.post("/teacher/verify-reset-otp", controller.mobileVerifyTeacherResetOtp)
+portalAuth.post("/teacher/reset-password", controller.mobileResetTeacherPassword)
+
+portalAuth.post(
   "/select-child",
   requireMobileSchoolFromHeader,
   requireSchoolAvailable(),

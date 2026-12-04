@@ -22,7 +22,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <SidebarProvider>
       <NavSearchProvider>
         <AppSidebar />
-        <SidebarInset>
+        <SidebarInset className="min-h-svh min-w-0 overflow-hidden">
           <BreadcrumbProvider>
             <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
               <SidebarTrigger />
@@ -48,7 +48,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <NotificationBell />
               </div>
             </header>
-            <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 md:p-6">
               <RouteAccessGate>{children}</RouteAccessGate>
             </div>
           </BreadcrumbProvider>

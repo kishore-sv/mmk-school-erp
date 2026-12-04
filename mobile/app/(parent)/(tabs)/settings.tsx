@@ -7,6 +7,7 @@ import { useSettingsLinksWithAnnouncementBadge } from "../../../components/setti
 
 const PARENT_SETTINGS_LINKS = [
   { title: "Child profile", href: "/(parent)/profile", icon: "people-outline" as const },
+  { title: "Password", href: "/(parent)/change-password", icon: "lock-closed-outline" as const },
   { title: "Announcements", href: "/(parent)/announcements", icon: "megaphone-outline" as const },
   { title: "Diary & homework", href: "/(parent)/diary-homework", icon: "book-outline" as const },
   { title: "School calendar", href: "/(parent)/calendar", icon: "calendar-outline" as const },

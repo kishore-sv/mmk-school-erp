@@ -28,6 +28,7 @@ import {
 import { deactivatePushTokenOnServer, getNativeDevicePushToken } from "../services/notifications/push-token"
 import { notificationService } from "../services/notifications/notification-service"
 import { setupNotificationDeepLinks } from "../services/notifications/notification-deep-link"
+import { homeRouteForRole, REQUIRED_PASSWORD_CHANGE_ROUTE } from "../lib/portal-navigation"
 
 export type AuthStatus = "initializing" | "authenticated" | "unauthenticated" | "refreshing"
 
@@ -40,16 +41,11 @@ type AuthState = {
   logout: () => Promise<void>
   restore: () => Promise<void>
   selectChild: (studentId: string) => Promise<void>
+  replaceSession: (user: PortalUser, session: MobileSession) => Promise<void>
   getAccessToken: () => string | null
 }
 
 const AuthContext = createContext<AuthState | null>(null)
-
-function homeRouteForRole(role: PortalRole): string {
-  if (role === "teacher") return "/(teacher)"
-  if (role === "student") return "/(student)"
-  return "/(parent)"
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
@@ -285,7 +281,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("The username or password is incorrect.")
       }
       await applyAuth(result.user, result.session)
-      router.replace(homeRouteForRole(result.user.role))
+      if (result.user.mustChangePassword) {
+        router.replace(REQUIRED_PASSWORD_CHANGE_ROUTE)
+      } else {
+        router.replace(homeRouteForRole(result.user.role))
+      }
     },
     [applyAuth],
   )
@@ -340,9 +340,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       restore,
       selectChild,
+      replaceSession: applyAuth,
       getAccessToken: () => session?.accessToken ?? null,
     }),
-    [login, logout, ready, restore, selectChild, session, status, user],
+    [applyAuth, login, logout, ready, restore, selectChild, session, status, user],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

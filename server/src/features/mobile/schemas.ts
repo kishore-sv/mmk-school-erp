@@ -1,6 +1,13 @@
 import { z } from "zod"
 
-import { loginSchema, selectChildSchema } from "../school/portal-auth/schemas"
+import {
+  changePasswordSchema,
+  loginSchema,
+  resetPasswordSchema,
+  selectChildSchema,
+  teacherForgotSchema,
+  verifyOtpSchema,
+} from "../school/portal-auth/schemas"
 
 export const schoolCodeSchema = z
   .string()
@@ -25,4 +32,19 @@ export const mobileLogoutSchema = z.object({
 
 export const mobileSelectChildSchema = selectChildSchema.extend({
   schoolCode: schoolCodeSchema,
+})
+
+export const mobileChangePasswordSchema = changePasswordSchema
+
+export const mobileTeacherForgotSchema = teacherForgotSchema.extend({
+  schoolCode: schoolCodeSchema,
+})
+
+export const mobileVerifyOtpSchema = verifyOtpSchema.extend({
+  schoolCode: schoolCodeSchema,
+})
+
+export const mobileResetPasswordSchema = resetPasswordSchema.extend({
+  schoolCode: schoolCodeSchema,
+  resetToken: z.string().min(1),
 })

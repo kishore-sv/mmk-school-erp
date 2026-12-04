@@ -55,6 +55,54 @@ export async function selectChild(
   })
 }
 
+export async function changePortalPassword(
+  schoolCode: string,
+  accessToken: string,
+  input: { currentPassword?: string; newPassword: string; confirmPassword?: string },
+): Promise<{ user: PortalUser; session: MobileSession }> {
+  return mobileApi("/v1/mobile/portal/auth/change-password", {
+    method: "POST",
+    schoolCode,
+    accessToken,
+    body: JSON.stringify(input),
+  })
+}
+
+export async function forgotTeacherPassword(schoolCode: string, email: string): Promise<{ message: string }> {
+  return mobileApi("/v1/mobile/portal/auth/teacher/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ schoolCode: schoolCode.trim().toLowerCase(), email }),
+  })
+}
+
+export async function verifyTeacherResetOtp(
+  schoolCode: string,
+  email: string,
+  otp: string,
+): Promise<{ resetToken: string }> {
+  return mobileApi("/v1/mobile/portal/auth/teacher/verify-reset-otp", {
+    method: "POST",
+    body: JSON.stringify({ schoolCode: schoolCode.trim().toLowerCase(), email, otp }),
+  })
+}
+
+export async function resetTeacherPassword(input: {
+  schoolCode: string
+  resetToken: string
+  newPassword: string
+  confirmPassword: string
+}): Promise<{ user: PortalUser; session: MobileSession }> {
+  return mobileApi("/v1/mobile/portal/auth/teacher/reset-password", {
+    method: "POST",
+    body: JSON.stringify({
+      schoolCode: input.schoolCode.trim().toLowerCase(),
+      resetToken: input.resetToken,
+      newPassword: input.newPassword,
+      confirmPassword: input.confirmPassword,
+    }),
+  })
+}
+
 export async function requestPaymentHandoff(
   schoolCode: string,
   accessToken: string,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
-import { Redirect } from "expo-router"
+import { Redirect, router } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { RoleSelect } from "../../components/auth/role-select"
@@ -10,13 +10,8 @@ import { TextField } from "../../components/ui/text-field"
 import { lookupSchool } from "../../services/auth/auth-api"
 import { loadLastSchoolCode } from "../../services/auth/session-store"
 import { useAuth } from "../../hooks/use-auth"
+import { homeRouteForRole, REQUIRED_PASSWORD_CHANGE_ROUTE } from "../../lib/portal-navigation"
 import type { PortalRole, PublicSchool } from "../../types/portal"
-
-function homeForRole(role: PortalRole): string {
-  if (role === "teacher") return "/(teacher)/(tabs)"
-  if (role === "student") return "/(student)/(tabs)"
-  return "/(parent)/(tabs)"
-}
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets()
@@ -73,7 +68,10 @@ export default function LoginScreen() {
   }, [schoolCode, resolveSchool])
 
   if (ready && user) {
-    return <Redirect href={homeForRole(user.role)} />
+    if (user.mustChangePassword) {
+      return <Redirect href={REQUIRED_PASSWORD_CHANGE_ROUTE} />
+    }
+    return <Redirect href={homeRouteForRole(user.role)} />
   }
 
   async function onSubmit() {
@@ -183,6 +181,26 @@ export default function LoginScreen() {
         />
 
         {formError ? <Text className="text-sm text-destructive">{formError}</Text> : null}
+
+        {role === "teacher" ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() =>
+              router.push({
+                pathname: "/(auth)/forgot-password",
+                params: {
+                  schoolCode: schoolCode.trim().toLowerCase(),
+                  email: username.trim(),
+                },
+              })
+            }
+            className="self-start"
+          >
+            <Text className="text-sm text-foreground underline">Forgot password?</Text>
+          </Pressable>
+        ) : role === "student" || role === "parent" ? (
+          <Text className="text-sm text-muted-foreground">Contact your school office if you are locked out.</Text>
+        ) : null}
 
         <PrimaryButton label="Login" onPress={() => void onSubmit()} loading={pending} disabled={pending} />
       </ScrollView>

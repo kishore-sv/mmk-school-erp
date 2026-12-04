@@ -6,10 +6,14 @@ import { loginSchema, selectChildSchema } from "../school/portal-auth/schemas"
 import { accessTokenTtlSeconds } from "../../auth/session-policy"
 import { attachSchoolByCode, publicSchoolByCode } from "./school-lookup"
 import {
+  mobileChangePasswordSchema,
   mobileLoginSchema,
   mobileLogoutSchema,
   mobileRefreshSchema,
+  mobileResetPasswordSchema,
   mobileSelectChildSchema,
+  mobileTeacherForgotSchema,
+  mobileVerifyOtpSchema,
   schoolCodeSchema,
 } from "./schemas"
 import { createPortalPaymentHandoff } from "./portal-payment-handoff"
@@ -79,6 +83,48 @@ export async function mobileSelectChild(req: Request, res: Response) {
     req.portalUser.accountId,
     req.portalSessionId,
     selectChildSchema.parse(body).studentId,
+    meta(req),
+  )
+  res.json({ user: issued.user, session: sessionPayload(issued) })
+}
+
+export async function mobileChangePassword(req: Request, res: Response) {
+  if (!req.school || !req.portalUser || !req.portalSessionId) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+  }
+  const body = mobileChangePasswordSchema.parse(req.body)
+  const issued = await portalService.changePassword(
+    req.school,
+    req.portalUser.accountId,
+    req.portalSessionId,
+    body,
+    meta(req),
+  )
+  res.json({ user: issued.user, session: sessionPayload(issued) })
+}
+
+export async function mobileForgotTeacherPassword(req: Request, res: Response) {
+  const body = mobileTeacherForgotSchema.parse(req.body)
+  const school = await attachSchoolByCode(body.schoolCode)
+  await portalService.forgotTeacherPassword(school, body.email, meta(req))
+  res.json({ message: portalService.neutralResetMessage() })
+}
+
+export async function mobileVerifyTeacherResetOtp(req: Request, res: Response) {
+  const body = mobileVerifyOtpSchema.parse(req.body)
+  const school = await attachSchoolByCode(body.schoolCode)
+  const resetToken = await portalService.verifyTeacherResetOtp(school, body.email, body.otp)
+  res.json({ resetToken })
+}
+
+export async function mobileResetTeacherPassword(req: Request, res: Response) {
+  const body = mobileResetPasswordSchema.parse(req.body)
+  const school = await attachSchoolByCode(body.schoolCode)
+  const issued = await portalService.resetTeacherPassword(
+    school,
+    body.resetToken,
+    body.newPassword,
+    body.confirmPassword,
     meta(req),
   )
   res.json({ user: issued.user, session: sessionPayload(issued) })

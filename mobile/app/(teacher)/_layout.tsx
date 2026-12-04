@@ -12,6 +12,7 @@ export default function TeacherLayout() {
         <Stack.Screen name="marks" options={stackFade} />
         <Stack.Screen name="communication" options={stackFade} />
         <Stack.Screen name="profile" options={stackFade} />
+        <Stack.Screen name="change-password" options={stackFade} />
         <Stack.Screen name="announcements" options={stackFade} />
         <Stack.Screen name="notifications" options={stackFade} />
           <Stack.Screen name="calendar" options={stackFade} />

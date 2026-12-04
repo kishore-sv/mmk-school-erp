@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { usePathname } from "next/navigation"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -67,7 +68,25 @@ function SidebarProvider({
   onOpenChange?: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
-  const [openMobile, setOpenMobile] = React.useState(false)
+  const pathname = usePathname()
+  const [mobileMenu, setMobileMenu] = React.useState({ open: false, path: "" })
+
+  const setOpenMobileWithPath = React.useCallback(
+    (value: boolean | ((open: boolean) => boolean)) => {
+      setMobileMenu((prev) => {
+        const nextOpen =
+          typeof value === "function" ? value(prev.open) : value
+        return {
+          open: nextOpen,
+          path: nextOpen ? pathname : prev.path,
+        }
+      })
+    },
+    [pathname],
+  )
+
+  const openMobileSheet =
+    isMobile && mobileMenu.open && mobileMenu.path === pathname
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -90,8 +109,10 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
-  }, [isMobile, setOpen, setOpenMobile])
+    return isMobile
+      ? setOpenMobileWithPath((open) => !open)
+      : setOpen((open) => !open)
+  }, [isMobile, setOpen, setOpenMobileWithPath])
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -119,11 +140,19 @@ function SidebarProvider({
       open,
       setOpen,
       isMobile,
-      openMobile,
-      setOpenMobile,
+      openMobile: openMobileSheet,
+      setOpenMobile: setOpenMobileWithPath,
       toggleSidebar,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobileSheet,
+      setOpenMobileWithPath,
+      toggleSidebar,
+    ]
   )
 
   return (
@@ -264,7 +293,7 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
+      className={cn("shrink-0", className)}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()

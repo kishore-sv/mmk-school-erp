@@ -2,13 +2,7 @@ import { Redirect } from "expo-router"
 
 import { LoadingState } from "../components/states/screen-state"
 import { useAuth } from "../hooks/use-auth"
-import type { PortalRole } from "../types/portal"
-
-function homeForRole(role: PortalRole): string {
-  if (role === "teacher") return "/(teacher)/(tabs)"
-  if (role === "student") return "/(student)/(tabs)"
-  return "/(parent)/(tabs)"
-}
+import { homeRouteForRole, REQUIRED_PASSWORD_CHANGE_ROUTE } from "../lib/portal-navigation"
 
 export default function Index() {
   const { ready, user } = useAuth()
@@ -18,5 +12,8 @@ export default function Index() {
   if (!user) {
     return <Redirect href="/(auth)/login" />
   }
-  return <Redirect href={homeForRole(user.role)} />
+  if (user.mustChangePassword) {
+    return <Redirect href={REQUIRED_PASSWORD_CHANGE_ROUTE} />
+  }
+  return <Redirect href={homeRouteForRole(user.role)} />
 }
