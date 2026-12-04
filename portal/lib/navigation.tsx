@@ -31,7 +31,7 @@ export const teacherNavigation: PortalNavItem[] = [
   { title: "My timetable", url: "/teacher/timetable", icon: <IconCalendar /> },
   { title: "My classes", url: "/teacher/classes", icon: <IconSchool /> },
   { title: "Attendance", url: "/teacher/attendance", icon: <IconClipboardCheck /> },
-  { title: "Diary & homework", url: "/teacher/diary-homework", icon: <IconBook /> },
+  { title: "Homework", url: "/teacher/homework", icon: <IconBook /> },
   { title: "Marks & progress", url: "/teacher/marks", icon: <IconChalkboard /> },
   { title: "School calendar", url: "/teacher/calendar", icon: <IconCalendar /> },
   { title: "Transport routes", url: "/teacher/transport/routes", icon: <IconBus /> },

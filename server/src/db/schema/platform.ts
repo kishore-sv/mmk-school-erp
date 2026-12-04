@@ -90,6 +90,7 @@ export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "parent_photo",
   "announcement_attachment",
   "announcement_footer_image",
+  "homework_attachment",
 ])
 
 export const studentStatus = pgEnum("student_status", ["active", "inactive", "archived"])
@@ -133,7 +134,7 @@ export const storageUploadStatus = pgEnum("storage_upload_status", [
   "failed",
 ])
 
-export const actorKind = pgEnum("actor_kind", ["platform_admin", "school_admin"])
+export const actorKind = pgEnum("actor_kind", ["platform_admin", "school_admin", "portal_teacher"])
 
 export const academicYearStatus = pgEnum("academic_year_status", [
   "draft",

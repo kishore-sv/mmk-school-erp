@@ -1,5 +1,5 @@
-import { PortalFeatureScreen } from "../../components/screens/portal-feature-screen"
+import { HomeworkDailyScreen } from "../../components/homework/homework-daily-screen"
 
 export default function Page() {
-  return <PortalFeatureScreen title="Diary & homework" description="Assignments and diary entries will appear here." showBack />
+  return <HomeworkDailyScreen showBack role="student" />
 }

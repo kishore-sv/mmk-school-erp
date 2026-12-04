@@ -8,8 +8,9 @@ import {
   requireMobilePortalUser,
   requireMobileSchoolFromHeader,
 } from "./middleware"
-import { requirePortalPasswordChanged } from "../school/portal-auth/middleware"
+import { requirePortalCsrf, requirePortalOrigin, requirePortalPasswordChanged } from "../school/portal-auth/middleware"
 import * as portalFeaturesController from "../school/portal-features/controller"
+import * as homework from "../homework/portal-homework.controller"
 import { mobileRealtimeRouter } from "../realtime/realtime.routes"
 
 export const mobileRouter = Router()
@@ -64,5 +65,38 @@ portalFeatures.get("/marks/queue", portalFeaturesController.teacherMarksQueue)
 portalFeatures.get("/marks/submissions/:submissionId", portalFeaturesController.teacherMarksSubmission)
 portalFeatures.put("/marks/submissions/:submissionId/draft", portalFeaturesController.teacherMarksSaveDraft)
 portalFeatures.post("/marks/submissions/:submissionId/submit", portalFeaturesController.teacherMarksSubmit)
+portalFeatures.get("/homework/daily", homework.portalDailyHomework)
+portalFeatures.get(
+  "/homework/attachments/:homeworkId/:attachmentId/download",
+  homework.portalHomeworkAttachmentDownload,
+)
+portalFeatures.get("/homework/teacher/active-year", homework.portalTeacherActiveYear)
+portalFeatures.get("/homework/teacher/scopes", homework.portalTeacherScopes)
+portalFeatures.get("/homework/teacher/daily", homework.portalTeacherDailyHomework)
+portalFeatures.post("/homework/teacher", requirePortalOrigin, requirePortalCsrf, homework.portalTeacherCreateHomework)
+portalFeatures.patch(
+  "/homework/teacher/:id",
+  requirePortalOrigin,
+  requirePortalCsrf,
+  homework.portalTeacherUpdateHomework,
+)
+portalFeatures.post(
+  "/homework/teacher/:id/publish",
+  requirePortalOrigin,
+  requirePortalCsrf,
+  homework.portalTeacherPublishHomework,
+)
+portalFeatures.post(
+  "/homework/teacher/:id/attachments/intent",
+  requirePortalOrigin,
+  requirePortalCsrf,
+  homework.portalTeacherAttachmentIntent,
+)
+portalFeatures.post(
+  "/homework/teacher/:id/attachments/uploads/:uploadId/complete",
+  requirePortalOrigin,
+  requirePortalCsrf,
+  homework.portalTeacherCompleteAttachment,
+)
 portalFeatures.use("/realtime", mobileRealtimeRouter)
 mobileRouter.use("/portal", portalFeatures)

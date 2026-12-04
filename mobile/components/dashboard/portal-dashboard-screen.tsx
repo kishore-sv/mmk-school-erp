@@ -14,29 +14,8 @@ import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
 import { DashboardProfileCard, profileRouteForRole } from "./dashboard-profile-card"
-
-type QuickLink = { title: string; href: string; description: string }
-
-const QUICK_LINKS: Record<PortalRole, QuickLink[]> = {
-  teacher: [
-    { title: "School calendar", href: "/(teacher)/calendar", description: "Holidays and school events." },
-    { title: "My timetable", href: "/(teacher)/(tabs)/timetable", description: "This week's teaching schedule." },
-    { title: "Announcements", href: "/(teacher)/announcements", description: "School and platform messages." },
-    { title: "My profile", href: "/(teacher)/profile", description: "Your staff profile details." },
-  ],
-  student: [
-    { title: "School calendar", href: "/(student)/calendar", description: "Holidays and published events." },
-    { title: "Timetable", href: "/(student)/(tabs)/timetable", description: "Your class periods for the week." },
-    { title: "Announcements", href: "/(student)/announcements", description: "School and platform messages." },
-    { title: "Profile", href: "/(student)/profile", description: "Your student record summary." },
-  ],
-  parent: [
-    { title: "School calendar", href: "/(parent)/calendar", description: "Holidays and school events." },
-    { title: "Timetable", href: "/(parent)/(tabs)/timetable", description: "Schedule for the selected child." },
-    { title: "Announcements", href: "/(parent)/announcements", description: "School and platform messages." },
-    { title: "Child profile", href: "/(parent)/profile", description: "Class and enrollment details." },
-  ],
-}
+import { DashboardQuickAccess } from "./dashboard-quick-access"
+import { DashboardSchoolCard } from "./dashboard-school-card"
 
 function KindBadge({ kind, label }: { kind: PortalCalendarEntry["kind"]; label: string }) {
   const isHoliday = kind === "holiday"
@@ -133,7 +112,7 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
           contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 20 }}
           refreshControl={<PortalRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <Text className="text-sm text-muted-foreground">{user.schoolName}</Text>
+          <DashboardSchoolCard schoolName={user.schoolName} schoolLogoUrl={user.schoolLogoUrl} />
 
           <DashboardProfileCard
             card={dashboard.profileCard}
@@ -170,22 +149,7 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
             </View>
           </View>
 
-          <View className="gap-3">
-            <Text className="text-sm font-medium text-foreground">Quick links</Text>
-            <View className="gap-2">
-              {QUICK_LINKS[role].map((link) => (
-                <Pressable
-                  key={link.href}
-                  accessibilityRole="button"
-                  onPress={() => router.push(link.href as never)}
-                  className="rounded-xl border border-border bg-background p-4 active:bg-accent"
-                >
-                  <Text className="font-medium text-foreground">{link.title}</Text>
-                  <Text className="mt-1 text-sm text-muted-foreground">{link.description}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+          <DashboardQuickAccess role={role} />
 
           <View className="gap-3">
             <Text className="text-sm font-medium text-foreground">Upcoming on the school calendar</Text>

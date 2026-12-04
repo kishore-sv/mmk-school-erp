@@ -239,6 +239,13 @@
       "when": 1798296000000,
       "tag": "0033_parent_teacher_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798382400000,
+      "tag": "0034_homework_management",
+      "breakpoints": true
     }
   ]
 }

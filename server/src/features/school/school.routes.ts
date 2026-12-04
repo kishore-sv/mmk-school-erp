@@ -29,6 +29,7 @@ import * as attendance from "./attendance/attendance.controller"
 import * as examination from "./examination/examination.controller"
 import * as fees from "./fees/fee.controller"
 import * as transport from "./transport/transport.controller"
+import * as homework from "../homework/homework.controller"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
 import { schoolAdminRealtimeRouter } from "../realtime/realtime.routes"
@@ -501,6 +502,14 @@ protectedRouter.get("/transport/routes/:id", transport.getRoute)
 protectedRouter.post("/transport/routes", ...transportWrite, transport.createRoute)
 protectedRouter.patch("/transport/routes/:id", ...transportWrite, transport.updateRoute)
 protectedRouter.post("/transport/routes/:id/archive", ...transportWrite, transport.archiveRoute)
+protectedRouter.get("/homework", homework.listHomework)
+protectedRouter.get("/homework/section-subjects", homework.listSectionSubjects)
+protectedRouter.post("/homework", ...adminWrite, homework.createHomework)
+protectedRouter.patch("/homework/:id", ...adminWrite, homework.updateHomework)
+protectedRouter.post("/homework/:id/archive", ...adminWrite, homework.archiveHomework)
+protectedRouter.post("/homework/:id/publish", ...adminWrite, homework.publishHomework)
+protectedRouter.post("/homework/:id/attachments/intent", ...adminWrite, homework.attachmentIntent)
+protectedRouter.post("/homework/:id/attachments/uploads/:uploadId/complete", ...adminWrite, homework.completeAttachment)
 
 schoolRouter.post(
   "/fees/webhooks/paytm/callback",
