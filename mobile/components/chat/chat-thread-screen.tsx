@@ -19,9 +19,7 @@ import {
 import { useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
-import { useIsFocused } from "@react-navigation/native"
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router"
-import { StatusBar } from "expo-status-bar"
 
 import { useAuth } from "../../hooks/use-auth"
 import { mergePeerLastReadAt } from "../../lib/chat/message-read-receipt"
@@ -67,7 +65,6 @@ function newIdempotencyKey(): string {
 }
 
 export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
-  const isFocused = useIsFocused()
   const insets = useSafeAreaInsets()
   const { conversationId, title } = useLocalSearchParams<{ conversationId: string; title?: string }>()
   const { user, ready, getAccessToken } = useAuth()
@@ -472,11 +469,8 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
 
   return (
     <View className="flex-1" style={{ flex: 1, backgroundColor: CHAT_WALLPAPER }}>
-      {isFocused ? <StatusBar style="light" /> : null}
-      <View className="bg-primary">
-        <View style={{ height: insets.top }} />
-        <View className="border-b border-primary/30 px-3 pb-4">
-          <View className="min-h-14 flex-row items-center gap-2">
+      <View style={{ paddingTop: insets.top }} className="border-b border-primary/30 bg-primary px-3 pb-4">
+        <View className="min-h-14 flex-row items-center gap-2">
           <Pressable
             accessibilityLabel="Go back"
             onPress={() => router.back()}
@@ -504,7 +498,6 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
             </Text>
             <Text className="mt-0.5 text-sm text-white/85">Parent–teacher chat</Text>
           </View>
-          </View>
         </View>
       </View>
 
@@ -525,7 +518,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
           </View>
         ) : null}
         {!loading && !error && messages.length === 0 ? (
-          <View className="flex-1 items-center justify-center gap-3 px-8 pb-24">
+          <View className="flex-1 items-center justify-center gap-3 px-8">
             <Image
               source={require("../../assets/illustrations/no-content.png")}
               accessibilityIgnoresInvertColors
