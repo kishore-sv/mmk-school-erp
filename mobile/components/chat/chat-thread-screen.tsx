@@ -56,6 +56,8 @@ const CHAT_INPUT_PLACEHOLDER = "#8696a0"
 const CHAT_INPUT_NATIVE_ID = "chat-thread-input"
 const COMPOSER_ROW_MIN_HEIGHT = 48
 const COMPOSER_MARGIN = 8
+/** Input row + composer top padding (`pt-2`); used for keyboard gesture hit area. */
+const COMPOSER_CHROME_HEIGHT = COMPOSER_ROW_MIN_HEIGHT + 8
 
 function newIdempotencyKey(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -124,6 +126,11 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
     [extraContentPadding],
   )
 
+  const chatScrollBottomOffset = useMemo(
+    () => Math.max(insets.bottom - COMPOSER_MARGIN, 0),
+    [insets.bottom],
+  )
+
   const renderScrollComponent = useCallback(
     (props: ScrollViewProps) => {
       const { ref: flatListScrollRef, ...scrollProps } = props as ScrollViewProps & {
@@ -140,13 +147,12 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
               flatListScrollRef.current = node
             }
           }}
-          offset={composerHeight}
+          offset={chatScrollBottomOffset}
           extraContentPadding={extraContentPadding}
-          className="mb-20"
         />
       )
     },
-    [composerHeight, extraContentPadding],
+    [chatScrollBottomOffset, extraContentPadding],
   )
 
   const stickyComposerOffset = useMemo(
@@ -470,7 +476,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
 
   return (
     <View className="flex-1" style={{ flex: 1, backgroundColor: CHAT_WALLPAPER }}>
-      <View style={{ paddingTop: insets.top }} className="border-b border-primary/30 bg-primary-foreground px-3 pb-4">
+      <View className="border-b border-primary/30 bg-primary-foreground px-3 pb-4 pt-2">
         <View className="min-h-14 flex-row items-center gap-2">
           <Pressable
             accessibilityLabel="Go back"
@@ -535,6 +541,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
         {!loading && messages.length > 0 ? (
           <KeyboardGestureArea
             interpolator="ios"
+            offset={COMPOSER_CHROME_HEIGHT}
             style={{ flex: 1, minHeight: 0 }}
             textInputNativeID={CHAT_INPUT_NATIVE_ID}
           >

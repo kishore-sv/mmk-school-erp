@@ -2,13 +2,13 @@ import { Stack } from "expo-router"
 
 import { RoleGuard } from "../../components/navigation/role-guard"
 import { ChildSwitcherProvider } from "../../components/parent/child-switcher"
-import { stackFade } from "../../lib/stack-screen-options"
+import { portalStackScreenOptions, stackFade } from "../../lib/stack-screen-options"
 
 export default function ParentLayout() {
   return (
     <RoleGuard role="parent">
       <ChildSwitcherProvider>
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack screenOptions={portalStackScreenOptions}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" options={stackFade} />
           <Stack.Screen name="change-password" options={stackFade} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../lib/use-scroll-bottom-padding"
 import { router } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
@@ -56,7 +56,7 @@ function TodayCalendarChip({
 }
 
 export function PortalDashboardScreen({ role }: { role: PortalRole }) {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding()
   const { user, getAccessToken, ready } = useAuth()
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -105,7 +105,7 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
   const weekStart = dashboard?.weekRange?.split(" – ")[0]
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="bg-background" style={{ flex: 1 }}>
       <ScreenHeader
         title="Dashboard"
         right={
@@ -135,8 +135,9 @@ export function PortalDashboardScreen({ role }: { role: PortalRole }) {
         />
       ) : (
         <ScrollView
-          className="flex-1 px-4"
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 20 }}
+          className="px-4"
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: scrollBottomPadding, gap: 20 }}
           refreshControl={<PortalRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <DashboardSchoolCard schoolName={user.schoolName} schoolLogoUrl={user.schoolLogoUrl} />

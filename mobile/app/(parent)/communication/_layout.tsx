@@ -1,12 +1,15 @@
 import { Stack } from "expo-router"
 
+import { KeyboardRouteProvider } from "../../../components/layout/keyboard-route-provider"
 import { stackFade } from "../../../lib/stack-screen-options"
 
 export default function ParentCommunicationLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="[conversationId]" options={stackFade} />
-    </Stack>
+    <KeyboardRouteProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="[conversationId]" options={stackFade} />
+      </Stack>
+    </KeyboardRouteProvider>
   )
 }

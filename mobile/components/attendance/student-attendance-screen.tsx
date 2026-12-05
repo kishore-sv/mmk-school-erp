@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../lib/use-scroll-bottom-padding"
 import { Ionicons } from "@expo/vector-icons"
 
 import { useAuth } from "../../hooks/use-auth"
@@ -52,7 +52,7 @@ export function StudentAttendanceScreen({
   role: Extract<PortalRole, "parent" | "student">
   subtitle?: string
 }) {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding()
   const { user, getAccessToken, ready } = useAuth()
   const [cursor, setCursor] = useState(monthCursorFromToday)
   const [data, setData] = useState<Awaited<ReturnType<typeof fetchPortalAttendanceMonth>> | null>(null)
@@ -116,7 +116,7 @@ export function StudentAttendanceScreen({
         <ErrorState message={error} onRetry={() => void load()} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
           refreshControl={
             <PortalRefreshControl
               refreshing={refreshing}

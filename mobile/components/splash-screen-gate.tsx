@@ -3,6 +3,7 @@ import { View } from "react-native"
 import * as SplashScreen from "expo-splash-screen"
 
 import { useAuth } from "../hooks/use-auth"
+import { AppShell } from "./layout/app-shell"
 import { MmkSplashView, SchoolSplashView } from "./splash/splash-views"
 import { useSplashSequence } from "./splash/use-splash-sequence"
 
@@ -17,13 +18,15 @@ export function SplashScreenGate({ children }: { children: ReactNode }) {
 
   if (!showApp) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        {phase === "school" && schoolBrand ? <SchoolSplashView school={schoolBrand} /> : <MmkSplashView />}
-      </View>
+      <AppShell>
+        <View className="flex-1 items-center justify-center bg-background">
+          {phase === "school" && schoolBrand ? <SchoolSplashView school={schoolBrand} /> : <MmkSplashView />}
+        </View>
+      </AppShell>
     )
   }
 
-  return children
+  return <AppShell>{children}</AppShell>
 }
 
 /** Used for minimal debug bootstraps that skip `AuthProvider`. */
@@ -31,5 +34,5 @@ export function SplashScreenHideOnMount({ children }: { children: ReactNode }) {
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => {})
   }, [])
-  return children
+  return <AppShell>{children}</AppShell>
 }

@@ -6,7 +6,7 @@ import {
   Text,
   View,
 } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../lib/use-scroll-bottom-padding"
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -279,7 +279,7 @@ export function TimetableScreen({
   role: PortalRole
   subtitle?: string
 }) {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding()
   const detailSheetRef = useRef<BottomSheetModal>(null)
   const dayStripRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const dayStripScrollAnimated = useRef(false)
@@ -492,7 +492,7 @@ export function TimetableScreen({
       ) : (
         <ScrollView
           className="flex-1 px-4"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
           refreshControl={<PortalRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <Text className="mb-2 text-2xl font-bold text-foreground">Schedules</Text>
@@ -560,7 +560,7 @@ export function TimetableScreen({
           </View>
         </View>
         <BottomSheetScrollView
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: scrollBottomPadding }}
         >
           {detailSelection ? <SchedulePeriodDetail selection={detailSelection} /> : null}
         </BottomSheetScrollView>

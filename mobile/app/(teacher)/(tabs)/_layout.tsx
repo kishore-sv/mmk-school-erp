@@ -1,16 +1,18 @@
 import { Tabs } from "expo-router"
 
 import { TabBarFontAwesomeIcon, TabBarIcon } from "../../../components/navigation/tab-bar-icon"
-import { stackFade } from "../../../lib/stack-screen-options"
+import { portalTabScreenOptions, stackFade } from "../../../lib/stack-screen-options"
+import { usePortalTabBarStyle } from "../../../lib/portal-tab-bar-style"
 
 export default function TeacherTabsLayout() {
+  const { tabBarStyle } = usePortalTabBarStyle()
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
+        ...portalTabScreenOptions,
         tabBarActiveTintColor: "#625DF2",
         tabBarInactiveTintColor: "#737373",
-        tabBarStyle: { borderTopColor: "#EBEBEB" },
+        tabBarStyle: { ...tabBarStyle, borderTopColor: "#EBEBEB" },
       }}
     >
       <Tabs.Screen

@@ -1,17 +1,17 @@
 import { Text, View } from "react-native"
 import { router } from "expo-router"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../../../lib/use-scroll-bottom-padding"
 
 import { ScreenHeader } from "../../../../components/navigation/screen-header"
 import { PrimaryButton } from "../../../../components/ui/primary-button"
 import { ScreenState } from "../../../../components/states/screen-state"
 
 export default function ParentFeesScreen() {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding(16)
   return (
-    <View className="flex-1 bg-background">
+    <View className="bg-background" style={{ flex: 1 }}>
       <ScreenHeader title="Fees" />
-      <View className="flex-1 px-4" style={{ paddingBottom: insets.bottom + 16 }}>
+      <View className="flex-1 px-4" style={{ paddingBottom: scrollBottomPadding }}>
         <ScreenState
           illustration={require("../../../../assets/illustrations/no-content.png")}
           title="Fee overview"

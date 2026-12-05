@@ -9,11 +9,12 @@ import {
 export type ChatKeyboardScrollViewProps = ScrollViewProps & KeyboardChatScrollViewProps
 
 /**
- * FlatList scroll shell used by chat threads (Telegram / WhatsApp-style keyboard lift).
+ * FlatList scroll shell for chat threads (lifts latest messages with the keyboard).
+ * Auth forms use `KeyboardAwareScrollView`; chat lists need `KeyboardChatScrollView` lift behavior.
  * @see https://kirillzyusko.github.io/react-native-keyboard-controller/docs/guides/building-chat-app
  */
 export const ChatKeyboardScrollView = forwardRef<KeyboardChatScrollViewRef, ChatKeyboardScrollViewProps>(
-  ({ inverted, ...props }, ref) => (
+  ({ inverted, style, ...props }, ref) => (
     <KeyboardChatScrollView
       ref={ref}
       inverted={inverted}
@@ -21,6 +22,7 @@ export const ChatKeyboardScrollView = forwardRef<KeyboardChatScrollViewRef, Chat
       contentInsetAdjustmentBehavior="never"
       keyboardDismissMode="interactive"
       keyboardLiftBehavior="always"
+      style={[{ flex: 1, backgroundColor: "transparent" }, style]}
       {...props}
     />
   ),

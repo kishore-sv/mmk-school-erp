@@ -50,7 +50,9 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "verify:layout": "bash scripts/verify-layout-contract.sh",
+    "verify:layout:loop": "bash -c 'for i in 1 2 3 4 5; do echo \"== layout check $i ==\"; bash scripts/verify-layout-contract.sh && bun run typecheck || exit 1; done && echo layout loop OK'"
   },
   "private": true
 }

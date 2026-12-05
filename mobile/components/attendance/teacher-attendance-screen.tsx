@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../lib/use-scroll-bottom-padding"
 import { Picker } from "@react-native-picker/picker"
 import { Ionicons } from "@expo/vector-icons"
 
@@ -37,7 +37,7 @@ import { PrimaryButton } from "../ui/primary-button"
 import { AttendanceStatusBadge } from "./attendance-status-badge"
 
 export function TeacherAttendanceScreen() {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding()
   const { user, getAccessToken, ready } = useAuth()
 
   const [meta, setMeta] = useState<ClassTeacherSectionsResponse | null>(null)
@@ -172,7 +172,7 @@ export function TeacherAttendanceScreen() {
         <ErrorState message={error} onRetry={() => void loadMeta()} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
           refreshControl={
             <PortalRefreshControl
               refreshing={refreshing}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../lib/use-scroll-bottom-padding"
 import { Ionicons } from "@expo/vector-icons"
 import { useRouter } from "expo-router"
 
@@ -13,7 +13,7 @@ import { ErrorState, ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
 
 export function TeacherClassesScreen() {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding()
   const router = useRouter()
   const { user, getAccessToken, ready } = useAuth()
   const [data, setData] = useState<TeacherClassesResponse | null>(null)
@@ -56,7 +56,7 @@ export function TeacherClassesScreen() {
 
   if (!ready || (loading && !data && !error)) {
     return (
-      <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+      <View className="bg-background" style={{ flex: 1 }}>
         <ScreenHeader title="My classes" />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={PRIMARY_COLOR} />
@@ -67,7 +67,7 @@ export function TeacherClassesScreen() {
 
   if (error && !data) {
     return (
-      <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+      <View className="bg-background" style={{ flex: 1 }}>
         <ScreenHeader title="My classes" />
         <ErrorState message={error} onRetry={() => void load()} />
       </View>
@@ -77,11 +77,11 @@ export function TeacherClassesScreen() {
   const classes = data?.classes ?? []
 
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+    <View className="bg-background" style={{ flex: 1 }}>
       <ScreenHeader title="My classes" />
       <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-4 px-4 pb-6"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingBottom: scrollBottomPadding }}
         refreshControl={
           <PortalRefreshControl refreshing={refreshing} onRefresh={() => {
             setRefreshing(true)

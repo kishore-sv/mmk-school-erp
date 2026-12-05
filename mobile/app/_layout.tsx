@@ -1,12 +1,12 @@
 import "react-native-gesture-handler";
 import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useEffect } from "react";
 import {
   SplashScreenGate,
   SplashScreenHideOnMount,
@@ -15,7 +15,7 @@ import { AuthProvider } from "../hooks/use-auth";
 import { PortalInboxProvider } from "../hooks/use-portal-inbox";
 import { PortalToastHost } from "../components/notifications/portal-notification-toast";
 import { ensurePushNotificationsBootstrapped } from "../services/notifications/push-bootstrap";
-import { stackFade } from "../lib/stack-screen-options";
+import { portalStackScreenOptions, stackFade } from "../lib/stack-screen-options";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 void ensurePushNotificationsBootstrapped().catch(() => {});
@@ -36,6 +36,10 @@ if (!MINIMAL) {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync("#ffffff");
+  }, []);
+
   if (MINIMAL_BARE) {
     return (
       <SplashScreenHideOnMount>
@@ -59,30 +63,26 @@ export default function RootLayout() {
   if (MINIMAL_LIGHT) {
     return (
       <SplashScreenHideOnMount>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#ffffff" }}>
           <BottomSheetModalProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="(auth)" />
             </Stack>
           </BottomSheetModalProvider>
-        </SafeAreaProvider>
       </GestureHandlerRootView>
       </SplashScreenHideOnMount>
     );
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
-      <SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#ffffff" }}>
         <BottomSheetModalProvider>
           <AuthProvider>
             <PortalInboxProvider>
               <SplashScreenGate>
                 <StatusBar style="dark" />
-                <Stack screenOptions={{ headerShown: false }}>
+                <Stack screenOptions={portalStackScreenOptions}>
                   <Stack.Screen name="index" />
                   <Stack.Screen name="(auth)" />
                   <Stack.Screen name="account" />
@@ -100,8 +100,6 @@ export default function RootLayout() {
             </PortalInboxProvider>
           </AuthProvider>
         </BottomSheetModalProvider>
-      </SafeAreaProvider>
-      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

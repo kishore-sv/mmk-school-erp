@@ -1,5 +1,5 @@
 import { ScrollView, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useScrollBottomPadding } from "../../../lib/use-scroll-bottom-padding"
 
 import { ScreenHeader } from "../../../components/navigation/screen-header"
 import { SettingsHub } from "../../../components/settings/settings-hub"
@@ -18,12 +18,12 @@ const STUDENT_SETTINGS_LINKS = [
 ]
 
 export default function StudentSettings() {
-  const insets = useSafeAreaInsets()
+  const scrollBottomPadding = useScrollBottomPadding()
   const links = useSettingsLinksWithAnnouncementBadge(STUDENT_SETTINGS_LINKS)
   return (
-    <View className="flex-1 bg-background">
+    <View className="bg-background" style={{ flex: 1 }}>
       <ScreenHeader title="Settings" />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: scrollBottomPadding }}>
         <SettingsHub links={links} />
       </ScrollView>
     </View>
