@@ -178,7 +178,7 @@ export function PlatformQueuesPage() {
             </CardHeader>
             <CardContent>
               {data.recentFailures.length === 0 ? (
-                <ListEmptyState message="No failed or dead jobs." />
+                <ListEmptyState title="No failed or dead jobs." />
               ) : (
                 <Table>
                   <TableHeader>
