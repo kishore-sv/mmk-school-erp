@@ -15,7 +15,7 @@
 - Android: configure FCM in EAS / `google-services.json`. iOS: enable push capability and APNs.
 - Stable `deviceId` from `expo-secure-store` is sent on Socket.IO `auth.deviceId` and push registration.
 - `AuthProvider` registers push tokens on login and deactivates on logout; realtime client sends `presence:heartbeat` and `notification:delivered` acks on `notification:new`.
-- Push notification title/body on the lock screen may be generic for sensitive school alerts (attendance, fees, etc.); announcements and other non-sensitive types show rendered copy from `notification-registry.ts`.
+- Push title/body for registry action notifications (attendance, fees, timetable, exams, etc.) match the in-app inbox (`notification-registry.ts` rendered copy). Ad-hoc `CUSTOM` notifications still use generic lock-screen copy unless server-approved as non-sensitive.
 - Tapping a push notification uses FCM `data` (`mobileActionHref`, `actionKey`, `actionParams`) and `mobile/lib/notification-action-templates.ts` for routing (same action keys as the web registry).
 
 ## Native build checklist

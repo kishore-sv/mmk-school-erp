@@ -3,19 +3,20 @@ import { expect, test } from "bun:test"
 import { getNotificationDefinition } from "./notification-registry"
 import { customNotificationCopyLooksSensitive, pushContentForNotificationType } from "./push-privacy"
 
-test("sensitive attendance push hides student name", () => {
+test("registry attendance push matches in-app title and body", () => {
   const definition = getNotificationDefinition("STUDENT_MARKED_ABSENT")
   const content = pushContentForNotificationType(definition, definition.title, "Ada Lovelace was marked absent.")
-  expect(content.body).not.toContain("Ada")
-  expect(content.body).not.toContain("Lovelace")
-  expect(content.lockScreenSafe).toBe(true)
+  expect(content.title).toBe("Student Marked Absent")
+  expect(content.body).toBe("Ada Lovelace was marked absent.")
+  expect(content.lockScreenSafe).toBe(false)
 })
 
-test("sensitive fee push hides student name", () => {
+test("registry fee push matches in-app title and body", () => {
   const definition = getNotificationDefinition("FEE_REMINDER")
   const content = pushContentForNotificationType(definition, "Fee Reminder", "A fee payment is due for Jane Doe.")
-  expect(content.body).not.toContain("Jane")
-  expect(content.lockScreenSafe).toBe(true)
+  expect(content.title).toBe("Fee Reminder")
+  expect(content.body).toBe("A fee payment is due for Jane Doe.")
+  expect(content.lockScreenSafe).toBe(false)
 })
 
 test("custom notification with student name uses generic push copy", () => {
@@ -53,16 +54,14 @@ test("explicitly approved non-sensitive custom notification may use detailed cop
   expect(content.body).toBe("Portal downtime tonight.")
 })
 
-test("examination push hides detailed marks copy on lock screen", () => {
+test("registry examination push matches in-app title and body", () => {
   const definition = getNotificationDefinition("EXAMINATION_RESULTS_PUBLISHED_GUARDIAN")
-  const content = pushContentForNotificationType(
-    definition,
-    definition.title,
-    "Term exam results are available for Ananya Kumar. Open Exams & results to view the report card.",
-  )
-  expect(content.body).not.toContain("Ananya")
-  expect(content.title).toBe("Examination update")
-  expect(content.lockScreenSafe).toBe(true)
+  const renderedBody =
+    "Term exam results are available for Ananya Kumar. Open Exams & results to view the report card."
+  const content = pushContentForNotificationType(definition, definition.title, renderedBody)
+  expect(content.title).toBe("Exam results published")
+  expect(content.body).toBe(renderedBody)
+  expect(content.lockScreenSafe).toBe(false)
 })
 
 test("announcement push uses rendered title and body", () => {

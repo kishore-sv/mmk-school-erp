@@ -91,13 +91,6 @@ export function resolvePushSurfacePolicyFromMetadata(
   return raw === "approved_non_sensitive" ? "approved_non_sensitive" : "generic"
 }
 
-function genericCopyFor(definition: NotificationTypeDefinition): { title: string; body: string } {
-  if (definition.type === "CUSTOM") {
-    return GENERIC_PUSH_COPY.custom ?? GENERIC_PUSH_COPY.default
-  }
-  return GENERIC_PUSH_COPY[definition.category as keyof typeof GENERIC_PUSH_COPY] ?? GENERIC_PUSH_COPY.default
-}
-
 export function pushContentForNotificationType(
   definition: NotificationTypeDefinition,
   renderedTitle: string,
@@ -113,16 +106,21 @@ export function pushContentForNotificationType(
     if (policy === "approved_non_sensitive") {
       return { title: renderedTitle, body: renderedBody, lockScreenSafe: true }
     }
-    const copy = GENERIC_PUSH_COPY.custom ?? GENERIC_PUSH_COPY.default
+    const copy =
+      GENERIC_PUSH_COPY.custom ??
+      GENERIC_PUSH_COPY.default ?? {
+        title: "New notification",
+        body: "Open MMK School ERP to view details.",
+      }
     return { title: copy.title, body: copy.body, lockScreenSafe: true }
   }
 
-  if (!typeIsSensitive(definition)) {
-    return { title: renderedTitle, body: renderedBody, lockScreenSafe: true }
+  // Registry action notifications use the same rendered copy as the in-app inbox.
+  return {
+    title: renderedTitle,
+    body: renderedBody,
+    lockScreenSafe: !typeIsSensitive(definition),
   }
-
-  const copy = genericCopyFor(definition)
-  return { title: copy.title, body: copy.body, lockScreenSafe: true }
 }
 
 export function isSensitiveNotificationType(definition: NotificationTypeDefinition): boolean {
