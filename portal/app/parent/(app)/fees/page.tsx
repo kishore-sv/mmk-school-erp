@@ -1,10 +1,11 @@
-import { PortalPageIntro } from "@/components/portal-page-intro"
+import { PortalFeesView } from "@/features/fees/portal-fees-view"
 
 export default function Page() {
   return (
-    <PortalPageIntro
+    <PortalFeesView
+      role="parent"
       title="Fees"
-      description="Fee balances and payments. This page is a placeholder until the feature ships."
+      description="View balances and pay school fees online for the child you are viewing."
     />
   )
 }

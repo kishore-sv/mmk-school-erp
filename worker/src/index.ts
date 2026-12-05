@@ -4,6 +4,7 @@ import { loadEnv } from "./config/env"
 import { log } from "./logger"
 import { runEmailWorker } from "./queue/email-worker"
 import { runPushWorker } from "./queue/push-worker"
+import { runWorkerHeartbeat } from "./worker-heartbeat"
 
 const env = loadEnv()
 const redis = new RedisClient(env.REDIS_URL)
@@ -53,6 +54,12 @@ await Promise.all([
     concurrency: env.WORKER_CONCURRENCY,
     leaseMs: env.PUSH_JOB_LEASE_MS,
     reconcileIntervalMs: env.PUSH_RECONCILE_INTERVAL_MS,
+    stopping: () => stopping,
+  }),
+  runWorkerHeartbeat({
+    redisUrl: env.REDIS_URL,
+    emailProvider: env.EMAIL_PROVIDER,
+    pushProvider: env.PUSH_PROVIDER,
     stopping: () => stopping,
   }),
 ])

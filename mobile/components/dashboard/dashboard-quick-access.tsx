@@ -24,6 +24,7 @@ const TILE_PALETTE = {
   homework: { iconColor: "#0D9488", tileBackground: "#CCFBF1" },
   communication: { iconColor: "#0891B2", tileBackground: "#ECFEFF" },
   exams: { iconColor: "#DB2777", tileBackground: "#FEE2E2" },
+  transport: { iconColor: "#ca8a04", tileBackground: "#fef9c3" },
 } as const
 
 const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
@@ -70,6 +71,13 @@ const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
       icon: "chatbubbles-outline",
       ...TILE_PALETTE.communication,
     },
+    {
+      title:"Transport routes",
+      href: "/(teacher)/transport-routes",
+      iconSet: "ionicons",
+      icon: "bus-outline",
+      ...TILE_PALETTE.transport,
+    }
   ],
   student: [
     {
@@ -107,6 +115,13 @@ const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
       icon: "book-outline",
       ...TILE_PALETTE.diary,
     },
+    {
+      title:"Transport routes",
+      href: "/(student)/transport-routes",
+      iconSet: "ionicons",
+      icon: "bus-outline",
+      ...TILE_PALETTE.transport,
+    }
   ],
   parent: [
     {
@@ -157,6 +172,13 @@ const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
       iconSet: "ionicons",
       icon: "document-text-outline",
       ...TILE_PALETTE.exams,
+    },
+    {
+      title:"Transport routes",
+      href: "/(parent)/transport-routes",
+      iconSet: "ionicons",
+      icon: "bus-outline",
+      ...TILE_PALETTE.transport,
     }
   ],
 }

@@ -160,7 +160,7 @@ export function ReportCatalogue() {
       </div>
 
       <Tabs value={category} onValueChange={setCategory} className="min-w-0 gap-4">
-        <TabsList className="h-auto w-full flex-wrap justify-start">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 [&_[data-slot=tabs-trigger]]:md:h-auto [&_[data-slot=tabs-trigger]]:md:flex-none">
           <TabsTrigger value={TAB_ALL}>All ({REPORT_CATALOGUE.length})</TabsTrigger>
           {REPORT_CATEGORIES.map((cat) => {
             const n = REPORT_CATALOGUE.filter((r) => r.categoryKey === cat.key).length

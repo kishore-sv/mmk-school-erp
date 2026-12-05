@@ -54,7 +54,7 @@ export const notificationActionTemplates: Record<string, NotificationActionTempl
   "fees.student-payment": {
     resolveHref({ role }) {
       if (role === "parent") return "/(parent)/(tabs)/fees"
-      if (role === "student") return "/(parent)/(tabs)/fees"
+      if (role === "student") return "/(student)/(tabs)/fees"
       return null
     },
   },
@@ -84,7 +84,7 @@ const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
   "/parent/communication": "/(parent)/communication",
   "/parent/announcements": "/(parent)/announcements",
   "/parent/calendar": "/(parent)/calendar",
-  "/student/fees": "/(parent)/(tabs)/fees",
+  "/student/fees": "/(student)/(tabs)/fees",
   "/student/notifications": "/(student)/notifications",
   "/student/timetable": "/(student)/(tabs)/timetable",
   "/student/attendance": "/(student)/(tabs)/attendance",

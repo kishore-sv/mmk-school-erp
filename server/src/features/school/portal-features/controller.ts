@@ -19,6 +19,9 @@ import {
   portalTimetableWeekSchema,
 } from "./schemas"
 import * as portalTransport from "../transport/portal-transport.service"
+import * as portalFees from "../fees/portal-fees.service"
+import { onlinePaymentCreateSchema } from "../fees/fee.schemas"
+import { resolveFeePaymentCallbackBase } from "../fees/payment-callback-base"
 import * as portalTeacherClasses from "./teacher-classes.service"
 
 function meta(req: Parameters<RequestHandler>[0]) {
@@ -30,7 +33,10 @@ function meta(req: Parameters<RequestHandler>[0]) {
 }
 
 function sessionSlice(req: Parameters<RequestHandler>[0]) {
-  return { selectedStudentId: req.portalSession?.selectedStudentId ?? null }
+  return {
+    selectedStudentId:
+      req.portalSession?.selectedStudentId ?? req.portalUser?.selectedStudent?.studentId ?? null,
+  }
 }
 
 function portalActor(req: Parameters<RequestHandler>[0]): PortalFeaturesUser {
@@ -168,6 +174,77 @@ export const classTeacherSaveRegister: RequestHandler = async (req, res, next) =
     const body = saveStudentRegisterSchema.parse(req.body)
     res.status(200).json(
       await portalAttendance.portalClassTeacherSave(req.school, req.portalUser.entityId, body, meta(req)),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const feesObligations: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to fee balances.")
+    }
+    res.status(200).json(await portalFees.listPortalFeeObligations(req.school, portalActor(req), sessionSlice(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const feesCreateOnlinePayment: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to online fee payments.")
+    }
+    const body = onlinePaymentCreateSchema.parse(req.body)
+    res.status(201).json(
+      await portalFees.createPortalOnlinePayment(
+        req.school,
+        portalActor(req),
+        sessionSlice(req),
+        body,
+        resolveFeePaymentCallbackBase(req),
+      ),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const feesPayments: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to fee payments.")
+    }
+    res.status(200).json(await portalFees.listPortalFeePayments(req.school, portalActor(req), sessionSlice(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const feesReceipt: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to fee receipts.")
+    }
+    const receiptId = String(req.params.receiptId ?? "").trim()
+    if (!receiptId) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Receipt id is required.")
+    }
+    res.status(200).json(
+      await portalFees.getPortalFeeReceipt(req.school, portalActor(req), sessionSlice(req), receiptId),
     )
   } catch (error) {
     next(error)

@@ -162,6 +162,7 @@ export async function listFeePayments(school: ResolvedSchool, query: PaymentList
       studentLastName: students.lastName,
       studentNumber: students.studentNumber,
       receiptNumber: feeReceipts.receiptNumber,
+      receiptId: feeReceipts.id,
     })
     .from(feePayments)
     .innerJoin(students, eq(students.id, feePayments.studentId))
@@ -171,8 +172,9 @@ export async function listFeePayments(school: ResolvedSchool, query: PaymentList
     .limit(query.pageSize)
     .offset(offset)
   return {
-    payments: rows.map(({ payment, studentFirstName, studentLastName, studentNumber, receiptNumber }) => ({
+    payments: rows.map(({ payment, studentFirstName, studentLastName, studentNumber, receiptNumber, receiptId }) => ({
       id: payment.id,
+      receiptId,
       receiptNumber,
       studentId: payment.studentId,
       studentName: `${studentFirstName} ${studentLastName}`.trim(),

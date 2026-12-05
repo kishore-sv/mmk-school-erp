@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
-import { notifyApiFailure, notifySuccess } from "@/lib/notify"
+import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
 import type { FeeProviderConfig } from "./fee-types"
 
@@ -49,7 +49,11 @@ export function PaymentProvidersTab() {
   }, [loadProviders])
 
   async function savePaytm() {
-    if (!form.merchantId.trim() || !form.merchantKey.trim()) {
+    if (!form.merchantId.trim()) {
+      return
+    }
+    if (!form.merchantKey.trim() && !paytm) {
+      notifyError("Merchant key required", "Enter the merchant key the first time you save Paytm credentials.")
       return
     }
     setPending(true)
@@ -58,7 +62,7 @@ export function PaymentProvidersTab() {
         method: "POST",
         body: JSON.stringify({
           merchantId: form.merchantId.trim(),
-          merchantKey: form.merchantKey.trim(),
+          ...(form.merchantKey.trim() ? { merchantKey: form.merchantKey.trim() } : {}),
           websiteName: form.websiteName.trim() || undefined,
           environment: form.environment,
         }),

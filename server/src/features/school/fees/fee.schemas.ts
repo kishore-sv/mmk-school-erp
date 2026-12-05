@@ -184,7 +184,7 @@ export const feeSummaryQuerySchema = z.object({
 
 export const paytmProviderConfigSchema = z.object({
   merchantId: z.string().trim().min(1).max(120),
-  merchantKey: z.string().trim().min(1).max(256),
+  merchantKey: z.string().trim().min(1).max(256).optional(),
   websiteName: z.string().trim().max(80).optional(),
   environment: z.enum(["staging", "production"]).default("staging"),
 })

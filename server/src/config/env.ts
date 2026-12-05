@@ -27,6 +27,14 @@ const envSchema = z.object({
   SCHOOL_PORTAL_LOCAL_BASE_DOMAIN: z.string().min(1).default("localhost"),
   SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admin.mmkerp.com"),
   SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("mmkerp.com"),
+  /** When set (e.g. mmkerp.com), mobile fee handoff links use https://{school-code}.{this} even in development. */
+  SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN: z
+    .string()
+    .optional()
+    .transform((value) => {
+      const trimmed = value?.trim()
+      return trimmed ? trimmed : undefined
+    }),
   SCHOOL_ADMIN_LOCAL_PORT: z.coerce.number().int().positive().default(3001),
   SCHOOL_PORTAL_LOCAL_PORT: z.coerce.number().int().positive().default(3002),
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
@@ -69,6 +77,10 @@ const envSchema = z.object({
   NOTIFICATION_PRESENCE_TTL_SECONDS: z.coerce.number().int().positive().default(120),
   NOTIFICATION_DELIVERY_ACK_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
   PUSH_JOB_LEASE_MS: z.coerce.number().int().positive().default(120_000),
+  /** 32-byte key (64-char hex or base64) for encrypting Paytm and other provider secrets. Required in production. */
+  FEE_CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  /** Public API origin returned to mobile for fee payment WebView (defaults to request host). */
+  MOBILE_API_PUBLIC_BASE_URL: z.string().optional(),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -82,5 +94,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .join("; ")
     throw new Error(`Invalid server environment: ${details}`)
   }
-  return parsed.data
+  const env = parsed.data
+  if (env.NODE_ENV === "production" && !source.FEE_CREDENTIAL_ENCRYPTION_KEY?.trim()) {
+    throw new Error(
+      "Invalid server environment: FEE_CREDENTIAL_ENCRYPTION_KEY is required in production for fee payment providers.",
+    )
+  }
+  return env
 }

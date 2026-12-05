@@ -32,6 +32,13 @@ School and dashboard routes also reject a session that still has `mustChangePass
 
 ## Dashboard
 
-`GET /dashboard` returns school counts, recent schools, recent audit actions, and health for PostgreSQL and object storage. Student counts, teacher counts, and outstanding payments are `null` with `available: false`. The queue status is `not_configured`.
+`GET /dashboard` returns school counts, recent schools, recent audit actions, and health for PostgreSQL, object storage, and Redis. Student counts, teacher counts, and outstanding payments are `null` with `available: false`.
 
 List responses include `studentCount: null` until a reliable aggregate exists.
+
+## Monitoring
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/monitoring/health` | PostgreSQL, storage, Redis, and worker heartbeat (`ready` / `stopped`); overall `ok` or `degraded` |
+| GET | `/monitoring/queues` | Job counts by status, Redis queue depths, recent failed or dead jobs |

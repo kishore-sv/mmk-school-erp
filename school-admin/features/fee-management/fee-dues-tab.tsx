@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { AcademicScopeFilters } from "@/features/examination/academic-scope-filters"
+import { FeeReceiptDialog } from "@/features/fee-management/fee-receipt-dialog"
 import { useAcademicScope } from "@/features/examination/use-academic-scope"
 import { api } from "@/lib/api"
 import { formatInr } from "@/lib/money"
@@ -57,7 +58,8 @@ export function FeeDuesTab() {
     paymentReference: "",
     remarks: "",
   })
-  const [lastReceipt, setLastReceipt] = useState<{ receiptNumber: string; snapshot: unknown } | null>(null)
+  const [lastReceipt, setLastReceipt] = useState<{ id?: string; receiptNumber: string } | null>(null)
+  const [receiptPreviewId, setReceiptPreviewId] = useState<string | null>(null)
 
   const scopeReady = Boolean(scope.academicYearId && scope.gradeId && scope.sectionId)
 
@@ -109,7 +111,7 @@ export function FeeDuesTab() {
     setPending(true)
     try {
       const res = await api<{
-        receipt: { receiptNumber: string; snapshot: unknown }
+        receipt: { id?: string; receiptNumber: string; snapshot: unknown }
       }>("/fees/collections/offline", {
         method: "POST",
         body: JSON.stringify({
@@ -267,13 +269,26 @@ export function FeeDuesTab() {
               {pending ? "Recording..." : "Record payment"}
             </Button>
             {lastReceipt ? (
-              <p className="text-muted-foreground text-sm">
-                Receipt <span className="font-medium text-foreground">{lastReceipt.receiptNumber}</span> generated.
-              </p>
+              <div className="space-y-2">
+                <p className="text-muted-foreground text-sm">
+                  Receipt <span className="font-medium text-foreground">{lastReceipt.receiptNumber}</span> generated.
+                </p>
+                {lastReceipt.id ? (
+                  <Button type="button" variant="outline" className="w-full" onClick={() => setReceiptPreviewId(lastReceipt.id!)}>
+                    Download receipt
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
           </div>
         </SheetContent>
       </Sheet>
+
+      <FeeReceiptDialog
+        receiptId={receiptPreviewId}
+        open={receiptPreviewId !== null}
+        onOpenChange={(open) => !open && setReceiptPreviewId(null)}
+      />
     </div>
   )
 }

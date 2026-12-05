@@ -9,28 +9,32 @@ import { ApiError } from "../../../platform/errors"
 import { getFeeAssignment } from "../fee.context"
 import type { onlinePaymentCreateSchema } from "../fee.schemas"
 import { parseAmountToPaise } from "../fee.schemas"
-import { getActiveProviderConfig } from "./payment-providers.service"
+import { getActiveProviderConfig, requireActivePaytmConfig } from "./payment-providers.service"
 import { getPaymentProviderAdapter } from "./provider.registry"
 import { applyVerifiedPaymentSuccess } from "./payment-success"
 
 type OnlinePaymentCreate = z.infer<typeof onlinePaymentCreateSchema>
 
+export type OnlinePaymentActor = {
+  recordedByAdminId?: string | null
+  payerParentId?: string | null
+}
+
 export async function createOnlinePaymentOrder(
   school: ResolvedSchool,
-  actorId: string,
+  actor: OnlinePaymentActor | string,
   body: OnlinePaymentCreate,
   callbackBaseUrl: string,
 ) {
+  const paymentActor: OnlinePaymentActor =
+    typeof actor === "string" ? { recordedByAdminId: actor, payerParentId: null } : actor
   const assignment = await getFeeAssignment(school, body.assignmentId)
   const balance = assignment.payableTotalPaise - assignment.paidTotalPaise
   const amountPaise = body.amountRupees ? parseAmountToPaise(body.amountRupees) : balance
   if (amountPaise <= 0 || amountPaise > balance) {
     throw new ApiError(400, "VALIDATION_ERROR", "Invalid payment amount.")
   }
-  const config = await getActiveProviderConfig(school.id, "paytm")
-  if (!config) {
-    throw new ApiError(400, "PROVIDER_INACTIVE", "Paytm is not configured or active for this school.")
-  }
+  const config = await requireActivePaytmConfig(school.id)
   const internalOrderId = `ONL-${randomUUID()}`
   const db = getDb()
   if (body.idempotencyKey) {
@@ -45,7 +49,16 @@ export async function createOnlinePaymentOrder(
       )
       .limit(1)
     if (existing) {
-      return { payment: existing, reused: true }
+      return {
+        payment: {
+          id: existing.id,
+          internalOrderId: existing.internalOrderId,
+          amountPaise: existing.amountPaise,
+          status: existing.status,
+        },
+        reused: true,
+        checkout: null,
+      }
     }
   }
   const adapter = getPaymentProviderAdapter("paytm")
@@ -75,12 +88,30 @@ export async function createOnlinePaymentOrder(
       providerOrderId: initiate.providerOrderId,
       idempotencyKey: body.idempotencyKey ?? null,
       metadata: initiate.raw,
-      recordedByAdminId: actorId,
+      payerParentId: paymentActor.payerParentId ?? null,
+      recordedByAdminId: paymentActor.recordedByAdminId ?? null,
     })
     .returning()
+  const amountInr = (amountPaise / 100).toFixed(2)
   return {
-    payment,
+    payment: {
+      id: payment!.id,
+      internalOrderId: payment!.internalOrderId,
+      amountPaise: payment!.amountPaise,
+      status: payment!.status,
+    },
     reused: false,
+    checkout:
+      initiate.providerTransactionToken && config.row.merchantId
+        ? {
+            provider: "paytm" as const,
+            mid: config.row.merchantId,
+            orderId: internalOrderId,
+            txnToken: initiate.providerTransactionToken,
+            amountInr,
+            environment: config.row.environment as "staging" | "production",
+          }
+        : null,
     txnToken: initiate.providerTransactionToken,
     providerRaw: initiate.raw,
   }

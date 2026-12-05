@@ -16,7 +16,15 @@ import {
   mobileVerifyOtpSchema,
   schoolCodeSchema,
 } from "./schemas"
-import { createPortalPaymentHandoff } from "./portal-payment-handoff"
+import {
+  createPortalPaymentHandoff,
+  portalPaymentHandoffConsumeUrl,
+  readPortalPaymentHandoff,
+} from "./portal-payment-handoff"
+import { resolveSchoolByCode } from "../../middleware/tenant-host"
+import { getDb } from "../../db"
+import { schools } from "../../db/schema"
+import { eq } from "drizzle-orm"
 
 function meta(req: Request) {
   return {
@@ -131,12 +139,48 @@ export async function mobileResetTeacherPassword(req: Request, res: Response) {
 }
 
 export async function mobilePaymentHandoff(req: Request, res: Response) {
-  if (!req.school || !req.portalUser || req.portalRole !== "parent" || !req.portalSessionId) {
+  if (!req.school || !req.portalUser || !req.portalSessionId) {
     throw new ApiError(403, "FORBIDDEN", "You do not have access to this area.")
+  }
+  if (!["parent", "student"].includes(req.portalUser.role)) {
+    throw new ApiError(403, "FORBIDDEN", "Online fee payments are only available to students and parents.")
   }
   if (req.portalUser.mustChangePassword) {
     throw new ApiError(403, "PASSWORD_CHANGE_REQUIRED", "Change the initial password before continuing.")
   }
   const handoff = await createPortalPaymentHandoff(req.school, req.portalSessionId)
-  res.json(handoff)
+  res.json({ url: handoff.url, expiresAt: handoff.expiresAt })
+}
+
+export async function mobilePaymentHandoffRedirect(req: Request, res: Response) {
+  const rawToken = req.params.token
+  const token = (Array.isArray(rawToken) ? rawToken[0] : rawToken)?.trim()
+  if (!token) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "The payment link is not valid." } })
+    return
+  }
+
+  const payload = await readPortalPaymentHandoff(token)
+  if (!payload) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "This payment link expired. Open Pay fees again." } })
+    return
+  }
+
+  const [school] = await getDb()
+    .select()
+    .from(schools)
+    .where(eq(schools.id, payload.schoolId))
+    .limit(1)
+  if (!school) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "The payment link is not valid." } })
+    return
+  }
+
+  const resolved = await resolveSchoolByCode(school.schoolCode)
+  if (!resolved) {
+    res.status(400).json({ error: { code: "INVALID_HANDOFF", message: "The payment link is not valid." } })
+    return
+  }
+
+  res.redirect(302, portalPaymentHandoffConsumeUrl(resolved, token))
 }

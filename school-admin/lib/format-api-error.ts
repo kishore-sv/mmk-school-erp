@@ -17,6 +17,11 @@ const CODE_MESSAGES: Record<string, string> = {
   PERIOD_IN_USE: "This period or room is still used by scheduled classes.",
   INTERNAL_ERROR:
     "Something went wrong on our side. Try again in a moment, or contact support if it keeps happening.",
+  FEE_CREDENTIALS_NOT_CONFIGURED:
+    "The server is not configured to store payment gateway secrets. Ask your platform team to set FEE_CREDENTIAL_ENCRYPTION_KEY and redeploy.",
+  PROVIDER_NOT_CONFIGURED: "Payment gateway credentials are incomplete. Re-save Paytm settings in Fee Management.",
+  PROVIDER_INACTIVE:
+    "Online payments are not enabled yet. In Fee Management → Collections → Payment providers, activate Paytm for online payments.",
 }
 
 const FIELD_LABELS: Record<string, string> = {

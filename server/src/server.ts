@@ -16,7 +16,13 @@ if (env.NODE_ENV !== "production") {
 const app = createApp()
 
 const server = app.listen(env.PORT, "127.0.0.1", async () => {
-  log("info", "server listening", { port: env.PORT })
+  log("info", "server listening", {
+    port: env.PORT,
+    schoolPortalPublicBaseDomain:
+      process.env.SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN?.trim() ||
+      env.SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN ||
+      null,
+  })
   try {
     await initRealtime(server)
     startNotificationOutboxRunner()

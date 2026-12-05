@@ -48,6 +48,7 @@ export const studentNavigation: PortalNavItem[] = [
   { title: "Timetable", url: "/student/timetable", icon: <IconCalendar /> },
   { title: "Attendance", url: "/student/attendance", icon: <IconClipboardCheck /> },
   { title: "Diary & homework", url: "/student/diary-homework", icon: <IconBook /> },
+  { title: "Fees", url: "/student/fees", icon: <IconCash /> },
   { title: "Exams & results", url: "/student/exams", icon: <IconChalkboard /> },
   { title: "Calendar", url: "/student/calendar", icon: <IconCalendar /> },
   { title: "Transport routes", url: "/student/transport/routes", icon: <IconBus /> },

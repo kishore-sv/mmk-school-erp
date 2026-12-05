@@ -32,7 +32,8 @@
 
 ## Production requirements
 
-- Set `FEE_CREDENTIAL_ENCRYPTION_KEY` (32-byte hex or base64) in server environment **outside** PostgreSQL.
+- Set `FEE_CREDENTIAL_ENCRYPTION_KEY` (32-byte hex or base64) in server environment **outside** PostgreSQL. Server refuses to start in production without it; saves return `503 FEE_CREDENTIALS_NOT_CONFIGURED` if the key is missing.
+- Parent mobile: `GET /v1/mobile/portal/fees/obligations` returns active-year fee balances for the selected child.
 - Complete Paytm merchant onboarding and verify staging/production credentials per school.
 - Configure callback URL to `https://{school-admin-host}/v1/school/fees/webhooks/paytm/callback`.
 

@@ -1,17 +1,22 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 
+import { FeeCredentialConfigError } from "./fee-credential-config-error"
+
 const ALGORITHM = "aes-256-gcm"
 const IV_BYTES = 12
 const KEY_VERSION = "v1"
 
+const DEV_TEST_FALLBACK_KEY =
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
 function encryptionKeyFromEnv(): Buffer {
   let raw = process.env.FEE_CREDENTIAL_ENCRYPTION_KEY?.trim()
-  if (!raw && process.env.NODE_ENV === "test") {
-    raw = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  if (!raw && (process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development")) {
+    raw = DEV_TEST_FALLBACK_KEY
   }
   if (!raw) {
-    throw new Error(
-      "FEE_CREDENTIAL_ENCRYPTION_KEY is required to store payment provider secrets. Use a 32-byte base64 or hex key outside the database.",
+    throw new FeeCredentialConfigError(
+      "Payment provider credentials cannot be stored until FEE_CREDENTIAL_ENCRYPTION_KEY is set on the server (32-byte hex or base64).",
     )
   }
   if (/^[0-9a-fA-F]{64}$/.test(raw)) {
@@ -19,7 +24,7 @@ function encryptionKeyFromEnv(): Buffer {
   }
   const decoded = Buffer.from(raw, "base64")
   if (decoded.length !== 32) {
-    throw new Error("FEE_CREDENTIAL_ENCRYPTION_KEY must decode to exactly 32 bytes.")
+    throw new FeeCredentialConfigError("FEE_CREDENTIAL_ENCRYPTION_KEY must decode to exactly 32 bytes.")
   }
   return decoded
 }

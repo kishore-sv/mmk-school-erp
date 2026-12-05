@@ -8,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { ScreenHeader } from "../../components/navigation/screen-header"
 import { requestPaymentHandoff } from "../../services/auth/auth-api"
 import { useAuth } from "../../hooks/use-auth"
-import { isAllowedPaymentUrl } from "../../utils/payment-url"
+import { assertHandoffUrlMatchesSchool, isAllowedPaymentUrl } from "../../utils/payment-url"
 
 export default function FeePaymentModal() {
   const insets = useSafeAreaInsets()
@@ -28,6 +28,7 @@ export default function FeePaymentModal() {
     }
     try {
       const handoff = await requestPaymentHandoff(user.schoolCode, token)
+      assertHandoffUrlMatchesSchool(handoff.url, user.schoolCode)
       if (!isAllowedPaymentUrl(handoff.url)) {
         setError("This payment link is not allowed.")
         return

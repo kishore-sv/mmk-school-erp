@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { ListEmptyState } from "@/components/list-empty-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -90,6 +91,14 @@ export function FeeAssignmentsTab() {
     [students],
   )
 
+  const allEnrollmentIds = useMemo(
+    () => enrollableStudents.map((student) => student.placement!.enrollmentId),
+    [enrollableStudents],
+  )
+
+  const allStudentsSelected =
+    allEnrollmentIds.length > 0 && allEnrollmentIds.every((id) => selectedEnrollmentIds.includes(id))
+
   const loadStructures = useCallback(async () => {
     if (!scopeReady) {
       setStructures([])
@@ -157,6 +166,10 @@ export function FeeAssignmentsTab() {
     setSelectedEnrollmentIds((current) =>
       current.includes(enrollmentId) ? current.filter((id) => id !== enrollmentId) : [...current, enrollmentId],
     )
+  }
+
+  function toggleAllStudents() {
+    setSelectedEnrollmentIds(allStudentsSelected ? [] : allEnrollmentIds)
   }
 
   async function runPreview() {
@@ -295,7 +308,12 @@ export function FeeAssignmentsTab() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10" />
+                    <TableHead className="w-28">
+                      <div className="flex items-center gap-2">
+                        <Checkbox checked={allStudentsSelected} onCheckedChange={() => toggleAllStudents()} />
+                        <span>Select</span>
+                      </div>
+                    </TableHead>
                     <TableHead>Student</TableHead>
                     <TableHead>Roll</TableHead>
                   </TableRow>
@@ -306,10 +324,9 @@ export function FeeAssignmentsTab() {
                     return (
                       <TableRow key={student.id}>
                         <TableCell>
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={selectedEnrollmentIds.includes(enrollmentId)}
-                            onChange={() => toggleEnrollment(enrollmentId)}
+                            onCheckedChange={() => toggleEnrollment(enrollmentId)}
                           />
                         </TableCell>
                         <TableCell className="font-medium">{student.displayName}</TableCell>

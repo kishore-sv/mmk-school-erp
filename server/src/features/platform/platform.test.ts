@@ -288,6 +288,45 @@ test("first login must change password before school access", async () => {
   expect(body.error.code).toBe("PASSWORD_REUSE")
 })
 
+test("monitoring health and queues require a changed password", async () => {
+  const first = await login()
+  const blocked = await authed("/v1/platform/monitoring/health", {}, first.cookie)
+  expect(blocked.status).toBe(403)
+  const changed = await authed(
+    "/v1/platform/auth/change-password",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        currentPassword: password,
+        newPassword: "Replacement-password-12",
+      }),
+    },
+    first.cookie,
+  )
+  expect(changed.status).toBe(200)
+  const cookie = cookiesFrom(changed)
+  const health = await authed("/v1/platform/monitoring/health", {}, cookie)
+  expect(health.status).toBe(200)
+  const healthBody = (await health.json()) as {
+    status: string
+    dependencies: { postgres: string; storage: string; redis: string }
+    worker: { status: string }
+  }
+  expect(["ok", "degraded"]).toContain(healthBody.status)
+  expect(healthBody.dependencies.postgres).toBe("up")
+  expect(["ready", "stopped"]).toContain(healthBody.worker.status)
+
+  const queues = await authed("/v1/platform/monitoring/queues", {}, cookie)
+  expect(queues.status).toBe(200)
+  const queuesBody = (await queues.json()) as {
+    postgres: { email: Record<string, number> }
+    recentFailures: unknown[]
+  }
+  expect(queuesBody.postgres.email).toBeTruthy()
+  expect(Array.isArray(queuesBody.recentFailures)).toBe(true)
+})
+
 test("there is no public signup route", async () => {
   const response = await fetch(`${baseUrl}/v1/platform/auth/signup`, {
     method: "POST",

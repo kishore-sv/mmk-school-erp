@@ -2,7 +2,7 @@
 
 ## Boundary
 
-No Student or Parent portal UI is built in this milestone.
+Parent and student portal web (`/parent/fees`, `/student/fees`) and mobile (native balances + WebView checkout) use the APIs below. Teachers do not access fee payments in the portal.
 
 ## Prepared backend patterns
 
@@ -17,6 +17,12 @@ No Student or Parent portal UI is built in this milestone.
 
 See `portal-fees.contract.ts` in the server fees feature for documented request/response shapes.
 
-## Online payment initiation (future)
+## Portal APIs
 
-`POST /fees/payments/online` (school admin today; same service for portal with different auth middleware later) accepts `assignmentId` and optional partial `amountRupees`.
+| Method | Path | Auth |
+| --- | --- | --- |
+| `GET` | `/v1/school/portal/fees/obligations` | Portal session (student/parent) |
+| `POST` | `/v1/school/portal/fees/payments/online` | Portal session + CSRF (web) |
+| `GET` | `/v1/mobile/portal/fees/obligations` | Mobile bearer (student/parent) |
+
+`POST /fees/payments/online` accepts `assignmentId` and optional partial `amountRupees`; amount is validated server-side against assignment balance.

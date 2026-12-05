@@ -1,4 +1,5 @@
 import { ApiError } from "../features/platform/errors"
+import { FeeCredentialConfigError } from "./fee-credential-config-error"
 
 type PgLikeError = {
   code?: string
@@ -109,6 +110,10 @@ function mapUniqueViolation(combined: string, constraint?: string): ApiError {
 
 /** Map database and ad-hoc errors to stable API responses. */
 export function mapKnownRequestError(error: unknown): ApiError | null {
+  if (error instanceof FeeCredentialConfigError) {
+    return new ApiError(503, error.code, error.message)
+  }
+
   if (!(error instanceof Error)) {
     return null
   }

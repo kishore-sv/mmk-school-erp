@@ -59,8 +59,31 @@ export async function savePaytmProviderConfig(
   body: PaytmConfigBody,
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
 ) {
-  const encryptedKey = encryptSecret(body.merchantKey)
   const db = getDb()
+  const [existing] = await db
+    .select()
+    .from(feePaymentProviderConfigs)
+    .where(
+      and(eq(feePaymentProviderConfigs.schoolId, school.id), eq(feePaymentProviderConfigs.provider, "paytm")),
+    )
+    .limit(1)
+
+  let encryptedKey: ReturnType<typeof encryptSecret>
+  let maskedKeyForAudit: string
+  if (body.merchantKey) {
+    encryptedKey = encryptSecret(body.merchantKey)
+    maskedKeyForAudit = maskSecret(body.merchantKey)
+  } else if (existing?.encryptedSecrets && loadSecrets(existing)?.merchantKey) {
+    const prior = existing.encryptedSecrets as { merchantKey?: EncryptedSecretPayload }
+    if (!prior.merchantKey) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Merchant key is required when configuring Paytm for the first time.")
+    }
+    encryptedKey = prior.merchantKey
+    maskedKeyForAudit = "••••••••"
+  } else {
+    throw new ApiError(400, "VALIDATION_ERROR", "Merchant key is required when configuring Paytm for the first time.")
+  }
+
   const [row] = await db
     .insert(feePaymentProviderConfigs)
     .values({
@@ -90,13 +113,14 @@ export async function savePaytmProviderConfig(
     action: "fees.paytm_config_saved",
     entityType: "fee_payment_provider_config",
     entityId: row?.id,
-    afterData: { merchantId: body.merchantId, environment: body.environment, maskedKey: maskSecret(body.merchantKey) },
+    afterData: { merchantId: body.merchantId, environment: body.environment, maskedKey: maskedKeyForAudit },
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
+  const displayMask = body.merchantKey ? maskSecret(body.merchantKey) : "••••••••"
   return {
-    provider: configPublic(row!, maskSecret(body.merchantKey)),
+    provider: configPublic(row!, displayMask),
   }
 }
 
@@ -172,6 +196,43 @@ export async function verifyPaymentProvider(school: ResolvedSchool, provider: Pa
       .returning()
     return { provider: configPublic(updated!), verified: false }
   }
+}
+
+export async function requireActivePaytmConfig(schoolId: string) {
+  const [row] = await getDb()
+    .select()
+    .from(feePaymentProviderConfigs)
+    .where(and(eq(feePaymentProviderConfigs.schoolId, schoolId), eq(feePaymentProviderConfigs.provider, "paytm")))
+    .limit(1)
+
+  if (!row) {
+    throw new ApiError(
+      400,
+      "PROVIDER_NOT_CONFIGURED",
+      "Paytm is not configured for this school. Ask an administrator to add merchant credentials in Fee Management.",
+    )
+  }
+  if (row.status !== "active") {
+    throw new ApiError(
+      400,
+      "PROVIDER_INACTIVE",
+      row.status === "verified"
+        ? "Paytm is verified but not activated yet. In Fee Management → Collections → Payment providers, click “Activate for online payments”."
+        : "Paytm is not active for online payments. Activate it from Fee Management → Collections → Payment providers.",
+    )
+  }
+  if (!row.merchantId) {
+    throw new ApiError(400, "PROVIDER_NOT_CONFIGURED", "Paytm merchant ID is missing. Re-save the provider configuration.")
+  }
+  const secrets = loadSecrets(row)
+  if (!secrets) {
+    throw new ApiError(
+      400,
+      "PROVIDER_NOT_CONFIGURED",
+      "Paytm merchant key could not be read. Re-enter the merchant key and save, then activate the provider again.",
+    )
+  }
+  return { row, secrets }
 }
 
 export async function getActiveProviderConfig(schoolId: string, provider: PaymentProviderId) {

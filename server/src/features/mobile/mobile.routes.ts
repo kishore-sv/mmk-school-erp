@@ -15,6 +15,9 @@ import { mobileRealtimeRouter } from "../realtime/realtime.routes"
 
 export const mobileRouter = Router()
 
+/** Opened in the system WebView without mobile client headers. */
+mobileRouter.get("/portal/auth/payment-handoff/:token", controller.mobilePaymentHandoffRedirect)
+
 mobileRouter.use(requireMobileClient)
 
 mobileRouter.get("/schools/:schoolCode", controller.lookupSchool)
@@ -51,11 +54,10 @@ portalAuth.post(
   "/payment-handoff",
   requireMobileSchoolFromHeader,
   requireSchoolAvailable(),
-  requireMobileParentPortalUser,
+  requireMobilePortalUser,
   requirePortalPasswordChanged,
   controller.mobilePaymentHandoff,
 )
-
 mobileRouter.use("/portal/auth", portalAuth)
 
 const portalFeatures = Router()
@@ -70,6 +72,10 @@ portalFeatures.get("/attendance/class-teacher/sections", portalFeaturesControlle
 portalFeatures.get("/attendance/class-teacher/register", portalFeaturesController.classTeacherRegister)
 portalFeatures.put("/attendance/class-teacher/register", portalFeaturesController.classTeacherSaveRegister)
 portalFeatures.post("/attendance/class-teacher/register/submit", portalFeaturesController.classTeacherSubmitRegister)
+portalFeatures.get("/fees/obligations", portalFeaturesController.feesObligations)
+portalFeatures.get("/fees/payments", portalFeaturesController.feesPayments)
+portalFeatures.get("/fees/receipts/:receiptId", portalFeaturesController.feesReceipt)
+portalFeatures.post("/fees/payments/online", portalFeaturesController.feesCreateOnlinePayment)
 portalFeatures.get("/transport/routes", portalFeaturesController.transportRoutes)
 portalFeatures.get("/transport/routes/:routeId", portalFeaturesController.transportRoute)
 portalFeatures.get("/exams/results", portalFeaturesController.examResults)

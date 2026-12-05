@@ -476,7 +476,10 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
 
   return (
     <View className="flex-1" style={{ flex: 1, backgroundColor: CHAT_WALLPAPER }}>
-      <View className="border-b border-primary/30 bg-primary-foreground px-3 pb-4 pt-2">
+      <View
+        className="border-b border-primary/30 bg-primary-foreground px-3 pb-4"
+        style={{ paddingTop: insets.top + 8 }}
+      >
         <View className="min-h-14 flex-row items-center gap-2">
           <Pressable
             accessibilityLabel="Go back"

@@ -63,10 +63,15 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (pathname.startsWith("/api/")) {
+    const tenantHostOverride = request.nextUrl.searchParams.get("mmk_school_host")?.trim()
+    const headers = new Headers(request.headers)
+    if (tenantHostOverride) {
+      headers.set("x-mmk-school-host", tenantHostOverride)
+      return NextResponse.next({ request: { headers } })
+    }
     if (!parsed) {
       return NextResponse.json({ error: { code: "NOT_FOUND", message: "Not found." } }, { status: 404 })
     }
-    const headers = new Headers(request.headers)
     headers.set("x-mmk-school-host", host)
     return NextResponse.next({ request: { headers } })
   }

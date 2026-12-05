@@ -20,6 +20,8 @@ Theme colors are mapped from `portal/app/globals.css` into `mobile/global.css`.
 
 Set `EXPO_PUBLIC_API_BASE_URL` in `mobile/.env` (see `mobile/.env.example`). Expo inlines `EXPO_PUBLIC_*` at bundle time. Restart Metro after changing `.env`.
 
+For local development, point mobile at the **same API** as the portal web proxy (`portal` → `API_PROXY_TARGET`, usually `http://127.0.0.1:4000`). If mobile still uses `https://api.mmkerp.com` while you test `bharath-school.localhost:3002`, fee API calls can fail until production is deployed or you align the URL.
+
 All mobile calls send `x-mmk-client: mobile`. Authenticated calls also send `Authorization: Bearer <accessToken>` and `x-mmk-school-code: <code>`.
 
 ## Backend endpoints (mobile)
@@ -32,8 +34,10 @@ All mobile calls send `x-mmk-client: mobile`. Authenticated calls also send `Aut
 | `POST` | `/v1/mobile/portal/auth/logout` | Revoke refresh token |
 | `GET` | `/v1/mobile/portal/auth/me` | Current user |
 | `POST` | `/v1/mobile/portal/auth/select-child` | Parent child switch |
-| `POST` | `/v1/mobile/portal/auth/payment-handoff` | One-time URL for fee WebView |
-| `GET` | `/v1/school/portal/auth/mobile-handoff/:token` | Portal host only; sets cookies → `/parent/fees` |
+| `POST` | `/v1/mobile/portal/auth/payment-handoff` | Returns a one-time URL on the **public API** host |
+| `GET` | `/v1/mobile/portal/auth/payment-handoff/:token` | WebView entry; HTTP redirect to `{school-code}` portal handoff |
+| `GET` | `/v1/mobile/portal/fees/obligations` | Fee balances for selected child (parent) or signed-in student |
+| `GET` | `/v1/school/portal/auth/mobile-handoff/:token` | Portal host; sets cookies → `/parent/fees` or `/student/fees` |
 
 School codes match web tenant subdomains (`vphs.localhost:3002` → code `vphs`).
 
@@ -54,10 +58,8 @@ Default navigation headers are hidden; screen titles are set in custom headers.
 ## Role navigation (mirrors `portal/lib/navigation.tsx`)
 
 - **Teacher tabs:** Dashboard, Timetable, Classes, Attendance, Settings (+ diary, marks, communication via Settings)
-- **Student tabs:** Dashboard, Timetable, Attendance, Exams, Settings (+ profile, diary, calendar, notifications)
+- **Student tabs:** Dashboard, Timetable, Attendance, Fees, Settings (+ exams, profile, diary, calendar, notifications via stack)
 - **Parent tabs:** Dashboard, Timetable, Attendance, Fees, Settings (+ child profile, exams, leave, etc.)
-
-Feature screens are placeholders aligned with the web Portal until each module’s API is wired.
 
 ## Parent child switching
 
@@ -65,9 +67,13 @@ Feature screens are placeholders aligned with the web Portal until each module�
 
 ## Fee payments
 
-Native fields never collect payment credentials. **Pay fees** requests a short-lived handoff URL, opens it in a modal WebView on the school’s portal origin, then refreshes mobile session on close.
+Native fields never collect payment credentials. **Pay fees** calls `POST /v1/mobile/portal/auth/payment-handoff`; the JSON `url` is the school portal handoff (e.g. `https://bharath-school.mmkerp.com/api/v1/school/portal/auth/mobile-handoff/:token`). The WebView loads that host; the portal sets cookies and redirects to `/parent/fees` or `/student/fees`. The app never configures per-school hostnames—only `EXPO_PUBLIC_API_BASE_URL` for API calls.
 
-Fee balances require `GET /portal/fees/obligations` (not implemented yet - see `server/src/features/school/fees/portal-fees.contract.ts`).
+An optional API redirect exists at `GET /v1/mobile/portal/auth/payment-handoff/:token` (same token) for bookmarks; production fees flow uses the portal URL from POST.
+
+**Local API + physical device:** default dev handoff uses `http://{school}.localhost:3002`, which phones cannot reach. On the **server**, set `SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN=mmkerp.com` (same suffix as `SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN`) so handoff links use `https://bharath-school.mmkerp.com/...` while `EXPO_PUBLIC_API_BASE_URL` stays ngrok/LAN.
+
+The **Fees** tab loads obligations from `GET /v1/mobile/portal/fees/obligations`. Checkout runs on the web portal (`POST /fees/payments/online` + Paytm CheckoutJS).
 
 ## Notifications
 

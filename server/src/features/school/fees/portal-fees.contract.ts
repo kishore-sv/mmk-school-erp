@@ -10,6 +10,7 @@ export type PortalFeeObligation = {
   payableTotalPaise: number
   paidTotalPaise: number
   balancePaise: number
+  paymentStatus: "paid" | "partially_paid" | "unpaid" | "waived"
   installments: Array<{
     id: string
     name: string
@@ -24,10 +25,54 @@ export type PortalListObligationsResponse = {
   obligations: PortalFeeObligation[]
 }
 
-/** Reserved route: GET /portal/fees/obligations - not yet implemented in admin router. */
-export function portalListObligationsNotImplemented(): never {
-  const error = new Error("Portal fee obligations are not implemented.") as Error & { status?: number; code?: string }
-  error.status = 501
-  error.code = "NOT_IMPLEMENTED"
-  throw error
+export type PortalFeePaymentRow = {
+  id: string
+  receiptId: string | null
+  receiptNumber: string | null
+  assignmentId: string | null
+  structureName: string | null
+  amountPaise: number
+  paymentMethod: string
+  provider: string | null
+  paymentReference: string | null
+  paymentDate: string
 }
+
+export type PortalListFeePaymentsResponse = {
+  payments: PortalFeePaymentRow[]
+}
+
+export type FeeReceiptSnapshot = {
+  school: { id: string; name: string; code: string; logoUrl?: string | null }
+  receiptNumber: string
+  generatedAt: string
+  student: { id: string; name: string } | null
+  assignment: {
+    id: string
+    structureName: string
+    payableTotalPaise: number
+    paidTotalPaise: number
+  } | null
+  payment: {
+    id: string
+    amountPaise: number
+    amountFormatted: string
+    method: string
+    reference: string | null
+    date: string
+  }
+  allocations: Array<{ amountPaise: number; amountFormatted: string; installmentObligationId: string | null }>
+  lineItems: Array<{ code: string; name: string; amountPaise: number }>
+}
+
+export type PortalFeeReceiptResponse = {
+  receipt: {
+    id: string
+    receiptNumber: string
+    amountPaise: number
+    snapshot: FeeReceiptSnapshot
+    generatedAt: string
+  }
+}
+
+/** GET /v1/mobile/portal/fees/obligations */

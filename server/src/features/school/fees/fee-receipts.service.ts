@@ -13,7 +13,15 @@ import {
 } from "../../../db/schema"
 import { formatInr } from "../../../lib/money"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
+import { assetUrl } from "../../../storage/asset-url"
 import { ApiError } from "../../platform/errors"
+
+export type FeeReceiptSnapshotSchool = {
+  id: string
+  name: string
+  code: string
+  logoUrl?: string | null
+}
 
 async function nextReceiptNumber(tx: FeeDbExecutor, schoolId: string): Promise<string> {
   const [existing] = await tx
@@ -94,7 +102,12 @@ export async function generateFeeReceipt(
     : []
   const receiptNumber = await nextReceiptNumber(db, school.id)
   const snapshot = {
-    school: { id: school.id, name: school.name, code: school.schoolCode },
+    school: {
+      id: school.id,
+      name: school.name,
+      code: school.schoolCode,
+      logoStorageKey: school.logoStorageKey,
+    },
     receiptNumber,
     generatedAt: new Date().toISOString(),
     student: student
@@ -150,6 +163,14 @@ export async function generateFeeReceipt(
   }
 }
 
+function snapshotSchoolLogoKey(snapshot: unknown): string | null {
+  if (!snapshot || typeof snapshot !== "object" || !("school" in snapshot)) {
+    return null
+  }
+  const school = (snapshot as { school?: { logoStorageKey?: string | null } }).school
+  return school?.logoStorageKey ?? null
+}
+
 export async function getFeeReceipt(school: ResolvedSchool, receiptId: string) {
   const [row] = await getDb()
     .select()
@@ -159,12 +180,29 @@ export async function getFeeReceipt(school: ResolvedSchool, receiptId: string) {
   if (!row) {
     throw new ApiError(404, "NOT_FOUND", "The receipt was not found.")
   }
+  const logoKey = snapshotSchoolLogoKey(row.snapshot) ?? school.logoStorageKey
+  const logoUrl = await assetUrl(logoKey)
+  const snapshot =
+    row.snapshot && typeof row.snapshot === "object"
+      ? {
+          ...(row.snapshot as Record<string, unknown>),
+          school: {
+            ...((row.snapshot as { school?: FeeReceiptSnapshotSchool }).school ?? {
+              id: school.id,
+              name: school.name,
+              code: school.schoolCode,
+            }),
+            logoUrl,
+          },
+        }
+      : row.snapshot
+
   return {
     receipt: {
       id: row.id,
       receiptNumber: row.receiptNumber,
       amountPaise: row.amountPaise,
-      snapshot: row.snapshot,
+      snapshot,
       generatedAt: row.generatedAt.toISOString(),
     },
   }

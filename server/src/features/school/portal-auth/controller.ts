@@ -115,7 +115,7 @@ export async function consumeMobileHandoff(req: Request, res: Response) {
     { accessToken: session.accessToken, refreshToken: session.refreshToken, csrfToken: session.csrfToken },
     { absoluteExpiresAt: session.absoluteExpiresAt },
   )
-  const redirectPath = "/parent/fees"
+  const redirectPath = session.user.role === "student" ? "/student/fees" : "/parent/fees"
   if (req.header("accept")?.includes("application/json")) {
     res.json({ redirectTo: redirectPath })
     return

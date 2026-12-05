@@ -29,6 +29,7 @@ import {
 } from "./fee.schemas"
 import * as paymentProviders from "./payment-providers/payment-providers.service"
 import * as onlinePayments from "./payment-providers/payments-online.service"
+import { resolveFeePaymentCallbackBase } from "./payment-callback-base"
 
 function meta(req: Parameters<RequestHandler>[0]) {
   return {
@@ -297,8 +298,6 @@ export const verifyPaymentProvider: RequestHandler = async (req, res, next) => {
 export const createOnlinePayment: RequestHandler = async (req, res, next) => {
   try {
     const { school, actorId } = requireActor(req)
-    const protocol = req.protocol
-    const hostHeader = req.get("host") ?? "localhost"
     res
       .status(201)
       .json(
@@ -306,7 +305,7 @@ export const createOnlinePayment: RequestHandler = async (req, res, next) => {
           school,
           actorId,
           onlinePaymentCreateSchema.parse(req.body),
-          `${protocol}://${hostHeader}`,
+          resolveFeePaymentCallbackBase(req),
         ),
       )
   } catch (error) {

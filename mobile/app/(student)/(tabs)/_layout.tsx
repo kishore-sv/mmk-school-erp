@@ -42,9 +42,20 @@ export default function StudentTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="fees"
+        options={{
+          ...stackFade,
+          title: "Fees",
+          tabBarIcon: ({ focused, color }) => (
+            <TabBarIcon focused={focused} color={color} outline="card-outline" filled="card" />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="exams"
         options={{
           title: "Exams",
+          href: null,
           tabBarIcon: ({ focused, color }) => (
             <TabBarIcon focused={focused} color={color} outline="reader-outline" filled="reader" />
           ),

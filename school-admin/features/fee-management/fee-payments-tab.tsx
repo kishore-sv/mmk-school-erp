@@ -20,8 +20,11 @@ import { api } from "@/lib/api"
 import { formatInr } from "@/lib/money"
 import { notifyApiFailure } from "@/lib/notify"
 
+import { FeeReceiptDialog } from "./fee-receipt-dialog"
+
 type PaymentRow = {
   id: string
+  receiptId: string | null
   receiptNumber: string | null
   studentName: string
   studentNumber: string
@@ -38,6 +41,7 @@ export function FeePaymentsTab() {
   const [payments, setPayments] = useState<PaymentRow[]>([])
   const [loading, setLoading] = useState(false)
   const [methodFilter, setMethodFilter] = useState("")
+  const [receiptId, setReceiptId] = useState<string | null>(null)
 
   const loadPayments = useCallback(async () => {
     setLoading(true)
@@ -105,6 +109,7 @@ export function FeePaymentsTab() {
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Method</TableHead>
                   <TableHead>Receipt</TableHead>
+                  <TableHead className="text-right">Download</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -124,6 +129,19 @@ export function FeePaymentsTab() {
                       {row.provider ? ` (${row.provider})` : ""}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{row.receiptNumber ?? "-"}</TableCell>
+                    <TableCell className="text-right">
+                      {row.receiptId ? (
+                        <button
+                          type="button"
+                          className="text-primary text-sm font-medium hover:underline"
+                          onClick={() => setReceiptId(row.receiptId)}
+                        >
+                          Receipt
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <StatusBadge value={row.status} />
                     </TableCell>
@@ -134,6 +152,8 @@ export function FeePaymentsTab() {
           )}
         </CardContent>
       </Card>
+
+      <FeeReceiptDialog receiptId={receiptId} open={receiptId !== null} onOpenChange={(open) => !open && setReceiptId(null)} />
     </div>
   )
 }
