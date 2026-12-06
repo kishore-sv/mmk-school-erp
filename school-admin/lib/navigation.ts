@@ -17,6 +17,7 @@ import {
   IconPresentation,
   IconShieldLock,
   IconHeadset,
+  IconGlobe,
 } from "@tabler/icons-react"
 
 export type NavItem = { title: string; href: string; description: string }
@@ -91,7 +92,7 @@ export const navigation: NavSection[] = [
       {
         title: "Enrollment",
         href: "/student-management/enrollment",
-        description: "Enrollment moves and class placement history are planned for a future release and are not available yet.",
+        description: "Review accepted admission applications and enroll students through the existing student-management workflow.",
       },
     ],
   },
@@ -102,7 +103,8 @@ export const navigation: NavSection[] = [
     description: "Enquiries and applications from first contact through review and student creation.",
     items: [
       { title: "Applications", href: "/admission-management/applications", description: "Application review will be managed here." },
-      { title: "Enquiries", href: "/admission-management/enquiries", description: "Admission enquiries will be managed here." },
+      { title: "Enquiries", href: "/admission-management/enquiries", description: "Manage parent queries and public contact enquiries." },
+      { title: "Admissions Portal", href: "/admission-management/admissions-portal", description: "Design, configure, preview, and publish the public admissions website." },
     ],
   },
   {
