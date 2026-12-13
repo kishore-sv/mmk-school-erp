@@ -27,6 +27,7 @@ const envSchema = z.object({
   SCHOOL_PORTAL_LOCAL_BASE_DOMAIN: z.string().min(1).default("localhost"),
   SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admin.mmkerp.com"),
   SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("mmkerp.com"),
+  SCHOOL_ADMISSIONS_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admissions.mmkerp.com"),
   /** When set (e.g. mmkerp.com), mobile fee handoff links use https://{school-code}.{this} even in development. */
   SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN: z
     .string()
@@ -37,6 +38,7 @@ const envSchema = z.object({
     }),
   SCHOOL_ADMIN_LOCAL_PORT: z.coerce.number().int().positive().default(3001),
   SCHOOL_PORTAL_LOCAL_PORT: z.coerce.number().int().positive().default(3002),
+  SCHOOL_ADMISSIONS_LOCAL_PORT: z.coerce.number().int().positive().default(3003),
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(60),

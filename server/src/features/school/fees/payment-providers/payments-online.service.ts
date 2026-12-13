@@ -74,6 +74,18 @@ export async function createOnlinePaymentOrder(
       callbackUrl: `${callbackBaseUrl}/v1/school/fees/webhooks/paytm/callback`,
     },
   )
+  if (!initiate.providerTransactionToken) {
+    const raw = initiate.raw as { body?: { resultInfo?: { resultMsg?: string; resultCode?: string } } }
+    const paytmMsg = raw.body?.resultInfo?.resultMsg
+    const paytmCode = raw.body?.resultInfo?.resultCode
+    const detail =
+      paytmMsg && paytmCode ? `Paytm returned ${paytmCode}: ${paytmMsg}.` : "Paytm did not return a transaction token."
+    throw new ApiError(
+      502,
+      "PAYMENT_INIT_FAILED",
+      `${detail} Confirm the staging merchant ID, merchant key, and website name (WEBSTAGING) in Fee Management, then try again.`,
+    )
+  }
   const [payment] = await db
     .insert(feePayments)
     .values({
@@ -93,6 +105,37 @@ export async function createOnlinePaymentOrder(
     })
     .returning()
   const amountInr = (amountPaise / 100).toFixed(2)
+  // #region agent log
+  fetch("http://127.0.0.1:7583/ingest/64e822e7-5ab6-4c30-9c15-e35a88406adc", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d0cc37" },
+    body: JSON.stringify({
+      sessionId: "d0cc37",
+      runId: "pre-fix",
+      hypothesisId: "D,E",
+      location: "payments-online.service.ts:createOnlinePaymentOrder",
+      message: "Online payment order initiate result",
+      data: {
+        hasTxnToken: Boolean(initiate.providerTransactionToken),
+        providerConfigStatus: config.row.status,
+        environment: config.row.environment,
+        callbackHost: (() => {
+          try {
+            return new URL(`${callbackBaseUrl}/v1/school/fees/webhooks/paytm/callback`).host
+          } catch {
+            return "invalid"
+          }
+        })(),
+        rawError: typeof initiate.raw === "object" && initiate.raw && "error" in initiate.raw ? initiate.raw.error : null,
+        rawStatus:
+          typeof initiate.raw === "object" && initiate.raw && "status" in initiate.raw
+            ? initiate.raw.status
+            : null,
+      },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
   return {
     payment: {
       id: payment!.id,

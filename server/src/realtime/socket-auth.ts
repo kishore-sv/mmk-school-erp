@@ -99,8 +99,10 @@ function tenantHostConfig() {
     schoolPortalLocalBaseDomain: env.SCHOOL_PORTAL_LOCAL_BASE_DOMAIN,
     schoolAdminProductionBaseDomain: env.SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN,
     schoolPortalProductionBaseDomain: env.SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN,
+    schoolAdmissionsProductionBaseDomain: env.SCHOOL_ADMISSIONS_PRODUCTION_BASE_DOMAIN,
     schoolAdminLocalPort: env.SCHOOL_ADMIN_LOCAL_PORT,
     portalLocalPort: env.SCHOOL_PORTAL_LOCAL_PORT,
+    admissionsLocalPort: env.SCHOOL_ADMISSIONS_LOCAL_PORT,
   }
 }
 

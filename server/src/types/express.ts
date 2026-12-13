@@ -54,7 +54,8 @@ declare global {
       portalClaims?: import("../features/school/portal-auth/token").PortalAccessClaims
       portalAccount?: import("../features/school/portal-auth/account-lookup").ResolvedPortalAccount
       portalSession?: import("../features/school/portal-auth/repository").PortalSession
-      tenantApp?: "school-admin" | "portal"
+      admissionApplicantId?: string
+      tenantApp?: import("../tenant/host").TenantApp
       school?: {
         id: string
         tenantId: string

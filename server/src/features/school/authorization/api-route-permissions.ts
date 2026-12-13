@@ -117,6 +117,11 @@ const PREFIX_RULES: PrefixRule[] = [
   { prefix: "/transport/vehicles", resource: "transport.vehicles" },
   { prefix: "/audit-events", resource: "settings.audit" },
   { prefix: "/homework", resource: "learning.homework" },
+  { prefix: "/admission-portal-builder", resource: "admission.portal" },
+  { prefix: "/admission-dashboard", resource: "admission.applications" },
+  { prefix: "/admission-applications", resource: "admission.applications" },
+  { prefix: "/admission-enquiries", resource: "admission.enquiries" },
+  { prefix: "/admission-enrollments", resource: "student.enrollment" },
   {
     prefix: "/realtime/announcements",
     resource: "communication.announcements",

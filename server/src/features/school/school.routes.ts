@@ -1,6 +1,11 @@
 import { Router } from "express"
 
-import { requireSchoolAvailable, requireSchoolHost, requireTenantHost } from "../../middleware/tenant-host"
+import {
+  requireAdmissionsTenant,
+  requireSchoolAvailable,
+  requireSchoolHost,
+  requireTenantHost,
+} from "../../middleware/tenant-host"
 import { ApiError } from "../platform/errors"
 import { schoolAuthRouter } from "./auth/auth.routes"
 import { portalAuthRouter } from "./portal-auth/routes"
@@ -30,6 +35,13 @@ import * as examination from "./examination/examination.controller"
 import * as fees from "./fees/fee.controller"
 import * as transport from "./transport/transport.controller"
 import * as homework from "../homework/homework.controller"
+import * as admissionEnquiries from "./admissions/admission-enquiries.controller"
+import * as admissions from "./admissions/admissions.controller"
+import * as admissionApplicant from "./admissions/admission-applicant.controller"
+import * as admissionPublic from "./admissions/admission-public.controller"
+import * as admissionPortalBuilder from "./admissions/admission-portal-builder.controller"
+import * as admissionDashboard from "./admissions/admission-dashboard.controller"
+import { requireAdmissionApplicant } from "./admissions/admission-applicant.middleware"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
 import { schoolAdminRealtimeRouter } from "../realtime/realtime.routes"
@@ -40,6 +52,79 @@ schoolRouter.get("/tenant/context", requireTenantHost(), tenantContext)
 schoolRouter.use("/auth", schoolAuthRouter)
 schoolRouter.use("/portal/auth", portalAuthRouter)
 schoolRouter.use("/portal", portalFeaturesRouter)
+
+const admissionPublicRouter = Router()
+admissionPublicRouter.use(requireAdmissionsTenant(), requireSchoolAvailable())
+admissionPublicRouter.get("/website", admissionPublic.publishedWebsite)
+admissionPublicRouter.get("/context", admissionPublic.portalContext)
+admissionPublicRouter.post("/contact/uploads/intent", admissionPublic.publicContactUploadIntent)
+admissionPublicRouter.post("/contact/uploads/complete", admissionPublic.publicContactUploadComplete)
+admissionPublicRouter.post("/contact", admissionPublic.submitPublicContact)
+schoolRouter.use("/admissions/public", admissionPublicRouter)
+
+const admissionApplicantRouter = Router()
+admissionApplicantRouter.use(requireAdmissionsTenant(), requireSchoolAvailable())
+admissionApplicantRouter.post("/auth/signup/request-otp", admissionApplicant.requestSignupOtp)
+admissionApplicantRouter.post("/auth/register", admissionApplicant.register)
+admissionApplicantRouter.post("/auth/login", admissionApplicant.login)
+admissionApplicantRouter.get("/me", requireAdmissionApplicant, admissionApplicant.me)
+admissionApplicantRouter.get("/applications", requireAdmissionApplicant, admissionApplicant.listApplications)
+admissionApplicantRouter.get("/applications/:id", requireAdmissionApplicant, admissionApplicant.getApplication)
+admissionApplicantRouter.post("/applications", requireAdmissionApplicant, admissionApplicant.createApplication)
+admissionApplicantRouter.patch("/applications/:id", requireAdmissionApplicant, admissionApplicant.updateApplication)
+admissionApplicantRouter.post(
+  "/applications/:id/submit",
+  requireAdmissionApplicant,
+  admissionApplicant.submitApplication,
+)
+admissionApplicantRouter.post(
+  "/applications/:id/resubmit-corrections",
+  requireAdmissionApplicant,
+  admissionApplicant.resubmitCorrections,
+)
+admissionApplicantRouter.get(
+  "/applications/:id/pdf",
+  requireAdmissionApplicant,
+  admissionApplicant.applicationPdf,
+)
+admissionApplicantRouter.post(
+  "/applications/:id/documents/intent",
+  requireAdmissionApplicant,
+  admissionApplicant.documentUploadIntent,
+)
+admissionApplicantRouter.post(
+  "/applications/:id/documents/complete",
+  requireAdmissionApplicant,
+  admissionApplicant.documentUploadComplete,
+)
+admissionApplicantRouter.get(
+  "/applications/:id/documents/:documentId/download",
+  requireAdmissionApplicant,
+  admissionApplicant.downloadDocument,
+)
+admissionApplicantRouter.get("/payments", requireAdmissionApplicant, admissionApplicant.listPayments)
+admissionApplicantRouter.post(
+  "/applications/:id/payments/initiate",
+  requireAdmissionApplicant,
+  admissionApplicant.initiatePayment,
+)
+admissionApplicantRouter.post("/payments/webhooks/paytm/callback", admissionApplicant.paytmWebhook)
+admissionApplicantRouter.get("/enquiries", requireAdmissionApplicant, admissionApplicant.listEnquiries)
+admissionApplicantRouter.get("/enquiries/:id", requireAdmissionApplicant, admissionApplicant.getEnquiry)
+admissionApplicantRouter.post("/enquiries", requireAdmissionApplicant, admissionApplicant.createEnquiry)
+admissionApplicantRouter.post("/enquiries/:id/replies", requireAdmissionApplicant, admissionApplicant.replyEnquiry)
+admissionApplicantRouter.post("/enquiries/uploads/intent", requireAdmissionApplicant, admissionApplicant.enquiryUploadIntent)
+admissionApplicantRouter.post(
+  "/enquiries/uploads/complete",
+  requireAdmissionApplicant,
+  admissionApplicant.enquiryUploadComplete,
+)
+admissionApplicantRouter.get(
+  "/enquiries/:id/messages/:messageId/download",
+  requireAdmissionApplicant,
+  admissionApplicant.downloadEnquiryAttachment,
+)
+schoolRouter.use("/admissions/applicant", admissionApplicantRouter)
 
 const protectedRouter = Router()
 protectedRouter.use(
@@ -510,6 +595,60 @@ protectedRouter.post("/homework/:id/archive", ...adminWrite, homework.archiveHom
 protectedRouter.post("/homework/:id/publish", ...adminWrite, homework.publishHomework)
 protectedRouter.post("/homework/:id/attachments/intent", ...adminWrite, homework.attachmentIntent)
 protectedRouter.post("/homework/:id/attachments/uploads/:uploadId/complete", ...adminWrite, homework.completeAttachment)
+protectedRouter.get("/admission-portal-builder", admissionPortalBuilder.getState)
+protectedRouter.patch("/admission-portal-builder/draft", ...adminWrite, admissionPortalBuilder.patchDraft)
+protectedRouter.post("/admission-portal-builder/publish", ...adminWrite, admissionPortalBuilder.publish)
+protectedRouter.put("/admission-portal-builder/cycles", ...adminWrite, admissionPortalBuilder.upsertCycle)
+protectedRouter.post("/admission-portal-builder/domains", ...adminWrite, admissionPortalBuilder.createDomain)
+protectedRouter.post("/admission-portal-builder/domains/:id/verify", ...adminWrite, admissionPortalBuilder.verifyDomain)
+protectedRouter.post("/admission-portal-builder/domains/:id/primary", ...adminWrite, admissionPortalBuilder.makeDomainPrimary)
+protectedRouter.delete("/admission-portal-builder/domains/:id", ...adminWrite, admissionPortalBuilder.deleteDomain)
+protectedRouter.get("/admission-enquiries", admissionEnquiries.listEnquiries)
+protectedRouter.get("/admission-enquiries/:id", admissionEnquiries.getEnquiry)
+protectedRouter.post("/admission-enquiries/:id/replies", ...adminWrite, admissionEnquiries.replyToEnquiry)
+protectedRouter.post("/admission-enquiries/:id/status", ...adminWrite, admissionEnquiries.updateEnquiryStatus)
+protectedRouter.post("/admission-enquiries/:id/notes", ...adminWrite, admissionEnquiries.addInternalNote)
+protectedRouter.post("/admission-enquiries/:id/follow-up", ...adminWrite, admissionEnquiries.recordPublicFollowUp)
+protectedRouter.get(
+  "/admission-enquiries/:id/messages/:messageId/download",
+  admissionEnquiries.downloadMessageAttachment,
+)
+protectedRouter.get("/admission-dashboard", admissionDashboard.getDashboard)
+protectedRouter.get("/admission-dashboard/activity", admissionDashboard.listActivity)
+protectedRouter.get("/admission-applications", admissions.listApplications)
+protectedRouter.get("/admission-applications/:id", admissions.getApplication)
+protectedRouter.post(
+  "/admission-applications/:id/start-review",
+  ...adminWrite,
+  admissions.startReview,
+)
+protectedRouter.post("/admission-applications/:id/accept", ...adminWrite, admissions.acceptApplication)
+protectedRouter.post("/admission-applications/:id/reject", ...adminWrite, admissions.rejectApplication)
+protectedRouter.post("/admission-applications/:id/reopen", ...adminWrite, admissions.reopenApplication)
+protectedRouter.post(
+  "/admission-applications/:id/request-corrections",
+  ...adminWrite,
+  admissions.requestCorrections,
+)
+protectedRouter.post("/admission-applications/:id/notes", ...adminWrite, admissions.addNote)
+protectedRouter.get(
+  "/admission-applications/:id/documents/:documentId/download",
+  admissions.downloadDocument,
+)
+protectedRouter.patch(
+  "/admission-applications/:id/documents/:documentId/verification",
+  ...adminWrite,
+  admissions.verifyDocument,
+)
+protectedRouter.get("/admission-enrollments/pending", admissions.listPendingEnrollment)
+protectedRouter.get("/admission-enrollments/enrolled", admissions.listEnrolledFromAdmissions)
+protectedRouter.get("/admission-enrollments/activity", admissions.listEnrollmentActivity)
+protectedRouter.get("/admission-enrollments/section-placement", admissions.getEnrollmentSectionPlacement)
+protectedRouter.post(
+  "/admission-enrollments/:applicationId/enroll",
+  ...adminWrite,
+  admissions.enrollApplication,
+)
 
 schoolRouter.post(
   "/fees/webhooks/paytm/callback",

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { ModuleScreen } from "@/components/module-screen"
 import { ParentProfile } from "@/features/parent-management/parent-profile"
 import { TeacherProfile } from "@/features/teacher-management/teacher-profile"
+import { ApplicationProfile } from "@/features/admission-management/application-profile"
 import { StudentProfile } from "@/features/student-management/student-profile"
 import { navigation } from "@/lib/navigation"
 
@@ -10,6 +11,7 @@ const profileRoutes = new Set([
   "student-management/directory",
   "teacher-management/directory",
   "parent-management/directory",
+  "admission-management/applications",
 ])
 
 export default async function SectionDetailPage({
@@ -29,11 +31,13 @@ export default async function SectionDetailPage({
   }
 
   const title =
-    module === "teacher-management"
-      ? "Teacher profile"
-      : module === "parent-management"
-        ? "Parent profile"
-        : "Student profile"
+    module === "admission-management"
+      ? "Application details"
+      : module === "teacher-management"
+        ? "Teacher profile"
+        : module === "parent-management"
+          ? "Parent profile"
+          : "Student profile"
 
   const description =
     module === "teacher-management"
@@ -53,6 +57,7 @@ export default async function SectionDetailPage({
         { label: "Profile" },
       ]}
     >
+      {module === "admission-management" ? <ApplicationProfile applicationId={id} /> : null}
       {module === "student-management" ? <StudentProfile studentId={id} /> : null}
       {module === "teacher-management" ? <TeacherProfile teacherId={id} /> : null}
       {module === "parent-management" ? <ParentProfile parentId={id} /> : null}

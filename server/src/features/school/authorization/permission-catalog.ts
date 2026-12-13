@@ -26,6 +26,7 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
   { key: "student.enrollment", label: "Enrollment", group: "Student Management", href: "/student-management/enrollment" },
   { key: "admission.applications", label: "Applications", group: "Admission Management", href: "/admission-management/applications" },
   { key: "admission.enquiries", label: "Enquiries", group: "Admission Management", href: "/admission-management/enquiries" },
+  { key: "admission.portal", label: "Admissions portal", group: "Admission Management", href: "/admission-management/admissions-portal" },
   { key: "teacher.directory", label: "Teachers directory", group: "Teacher Management", href: "/teacher-management/directory" },
   { key: "teacher.departments", label: "Departments", group: "Teacher Management", href: "/teacher-management/departments" },
   { key: "parent.directory", label: "Parent directory", group: "Parent Management", href: "/parent-management/directory" },

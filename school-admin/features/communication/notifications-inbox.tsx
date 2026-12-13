@@ -7,6 +7,7 @@ import { IconRefresh } from "@tabler/icons-react"
 import { NotificationListItem } from "@/components/notifications/notification-list-item"
 import { ListEmptyState } from "@/components/list-empty-state"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNotificationRead } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
 
@@ -15,12 +16,15 @@ function notificationActionHref(item: NotificationDto): string | null {
   return typeof href === "string" && href.startsWith("/") ? href : null
 }
 
+type InboxFilter = "all" | "unread" | "read"
+
 export function NotificationsInbox() {
   const router = useRouter()
   const [items, setItems] = useState<NotificationDto[]>([])
   const [count, setCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<InboxFilter>("all")
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -108,33 +112,26 @@ export function NotificationsInbox() {
     )
   }
 
-  if (items.length === 0) {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">{count} unread</p>
-          {inboxActions}
-        </div>
-        <div className="rounded-lg border border-dashed bg-card">
-          <ListEmptyState
-            size="md"
-            title="No notifications yet"
-            description="In-app alerts from the platform, announcements, and other school activity will appear here."
-            illustrationSrc="/illustrations/notifications_empty.svg"
-          />
-        </div>
-      </div>
-    )
-  }
+  const filtered =
+    filter === "unread" ? items.filter((item) => !item.readAt) : filter === "read" ? items.filter((item) => item.readAt) : items
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{count} unread</p>
-        {inboxActions}
+  const list =
+    filtered.length === 0 ? (
+      <div className="rounded-lg border border-dashed bg-card">
+        <ListEmptyState
+          size="md"
+          title={items.length === 0 ? "No notifications yet" : "No notifications in this filter"}
+          description={
+            items.length === 0
+              ? "In-app alerts from admissions, announcements, attendance, fees, and other school activity will appear here."
+              : "Try another filter or refresh the list."
+          }
+          illustrationSrc="/illustrations/notifications_empty.svg"
+        />
       </div>
+    ) : (
       <ul className="divide-y rounded-lg border">
-        {items.map((item) => (
+        {filtered.map((item) => (
           <li key={item.id}>
             <NotificationListItem
               className="px-4 py-3"
@@ -165,6 +162,24 @@ export function NotificationsInbox() {
           </li>
         ))}
       </ul>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{count} unread</p>
+        {inboxActions}
+      </div>
+      <Tabs value={filter} onValueChange={(v) => setFilter(v as InboxFilter)} className="gap-4">
+        <TabsList>
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="unread">Unread</TabsTrigger>
+          <TabsTrigger value="read">Read</TabsTrigger>
+        </TabsList>
+        <TabsContent value={filter} className="mt-0">
+          {list}
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

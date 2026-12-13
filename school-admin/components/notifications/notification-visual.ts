@@ -65,6 +65,16 @@ export const NOTIFICATION_TYPE_ICON_KEY: Record<string, NotificationIconKey> = {
   EXAMINATION_MARKS_SUBMITTED: "school-exam",
   EXAMINATION_RESULTS_PUBLISHED_STUDENT: "school-exam",
   EXAMINATION_RESULTS_PUBLISHED_GUARDIAN: "school-exam",
+  ADMISSION_APPLICATION_SUBMITTED: "bell",
+  ADMISSION_CORRECTION_SUBMITTED: "bell",
+  ADMISSION_PARENT_ENQUIRY_NEW: "message",
+  ADMISSION_PARENT_ENQUIRY_REPLY: "message",
+  ADMISSION_PUBLIC_ENQUIRY_RECEIVED: "bell",
+  ADMISSION_PAYMENT_ATTENTION: "wallet",
+  ADMISSION_APPLICATION_REOPENED: "bell",
+  ADMISSION_CORRECTION_DEADLINE_MISSED: "bell",
+  ADMISSION_APPLICATION_ACCEPTED: "bell",
+  ADMISSION_ENROLLMENT_ATTENTION: "bell",
 }
 
 /** Fallback when type/iconKey is unknown. */
@@ -76,6 +86,7 @@ export const NOTIFICATION_CATEGORY_ICON_KEY: Record<string, NotificationIconKey>
   announcements: "megaphone",
   examination: "school-exam",
   communication: "message",
+  admissions: "bell",
 }
 
 export type NotificationVisual = (typeof NOTIFICATION_ICON_DEFINITIONS)[NotificationIconKey]

@@ -246,6 +246,34 @@
       "when": 1798382400000,
       "tag": "0034_homework_management",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798468800000,
+      "tag": "0035_admission_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798555200000,
+      "tag": "0036_admission_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798641600000,
+      "tag": "0037_admission_portal_builder",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798728000000,
+      "tag": "0038_admission_enquiries_admin",
+      "breakpoints": true
     }
   ]
 }

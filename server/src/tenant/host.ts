@@ -1,12 +1,14 @@
-export type TenantApp = "school-admin" | "portal"
+export type TenantApp = "school-admin" | "portal" | "admissions"
 
 export type HostConfig = {
   schoolAdminLocalBaseDomain: string
   schoolPortalLocalBaseDomain: string
   schoolAdminProductionBaseDomain: string
   schoolPortalProductionBaseDomain: string
+  schoolAdmissionsProductionBaseDomain: string
   schoolAdminLocalPort: number
   portalLocalPort: number
+  admissionsLocalPort: number
 }
 
 export type ParsedTenantHost =
@@ -34,10 +36,17 @@ export function parseTenantHost(rawHost: string, config: HostConfig): ParsedTena
 
   const adminProd = strip(config.schoolAdminProductionBaseDomain)
   const portalProd = strip(config.schoolPortalProductionBaseDomain)
+  const admissionsProd = strip(config.schoolAdmissionsProductionBaseDomain)
   const adminLocal = strip(config.schoolAdminLocalBaseDomain)
   const portalLocal = strip(config.schoolPortalLocalBaseDomain)
 
-  if (hostname === adminProd || hostname === portalProd || hostname === adminLocal || hostname === portalLocal) {
+  if (
+    hostname === adminProd ||
+    hostname === portalProd ||
+    hostname === admissionsProd ||
+    hostname === adminLocal ||
+    hostname === portalLocal
+  ) {
     return { ok: false, reason: "missing_code" }
   }
 
@@ -47,6 +56,9 @@ export function parseTenantHost(rawHost: string, config: HostConfig): ParsedTena
   if (hostname.endsWith(`.${adminProd}`)) {
     label = hostname.slice(0, -(adminProd.length + 1))
     app = "school-admin"
+  } else if (hostname.endsWith(`.${admissionsProd}`)) {
+    label = hostname.slice(0, -(admissionsProd.length + 1))
+    app = "admissions"
   } else if (hostname.endsWith(`.${portalProd}`)) {
     label = hostname.slice(0, -(portalProd.length + 1))
     app = "portal"
@@ -56,6 +68,8 @@ export function parseTenantHost(rawHost: string, config: HostConfig): ParsedTena
       app = "school-admin"
     } else if (port === config.portalLocalPort) {
       app = "portal"
+    } else if (port === config.admissionsLocalPort) {
+      app = "admissions"
     } else {
       return { ok: false, reason: "invalid_host" }
     }

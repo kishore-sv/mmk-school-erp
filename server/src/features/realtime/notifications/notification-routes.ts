@@ -167,6 +167,48 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
       mobile: "/notifications",
     },
   },
+  "admission.applications": {
+    actionKey: "admission.applications",
+    description: "Admission applications workspace",
+    routeKey: "admission.applications",
+    requiredParams: ["applicationId"],
+    supportedRoles: ["school_admin"],
+    permissionKey: "admission.applications",
+    destinations: {
+      school_admin: "/admission-management/applications",
+    },
+    fallback: {
+      school_admin: "/notifications-communication/notifications",
+    },
+  },
+  "admission.enquiries": {
+    actionKey: "admission.enquiries",
+    description: "Admission enquiries workspace",
+    routeKey: "admission.enquiries",
+    requiredParams: ["enquiryId"],
+    supportedRoles: ["school_admin"],
+    permissionKey: "admission.enquiries",
+    destinations: {
+      school_admin: "/admission-management/enquiries",
+    },
+    fallback: {
+      school_admin: "/notifications-communication/notifications",
+    },
+  },
+  "admission.enrollment": {
+    actionKey: "admission.enrollment",
+    description: "Student enrollment from admissions",
+    routeKey: "admission.enrollment",
+    requiredParams: ["applicationId"],
+    supportedRoles: ["school_admin"],
+    permissionKey: "student.enrollment",
+    destinations: {
+      school_admin: "/student-management/enrollment",
+    },
+    fallback: {
+      school_admin: "/notifications-communication/notifications",
+    },
+  },
 }
 
 export function resolveNotificationActionKey(actionKey: string | null | undefined): NotificationRouteDefinition | null {

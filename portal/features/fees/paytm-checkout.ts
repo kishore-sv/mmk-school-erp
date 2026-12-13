@@ -15,7 +15,9 @@ declare global {
 
 function scriptUrl(session: PaytmCheckoutSession): string {
   const host =
-    session.environment === "production" ? "https://securegw.paytm.in" : "https://securegw-stage.paytm.in"
+    session.environment === "production"
+      ? "https://secure.paytmpayments.com"
+      : "https://securestage.paytmpayments.com"
   return `${host}/merchantpgpui/checkoutjs/merchants/${encodeURIComponent(session.mid)}.js`
 }
 

@@ -91,6 +91,9 @@ export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "announcement_attachment",
   "announcement_footer_image",
   "homework_attachment",
+  "admission_document",
+  "admission_portal_asset",
+  "admission_enquiry_attachment",
 ])
 
 export const studentStatus = pgEnum("student_status", ["active", "inactive", "archived"])

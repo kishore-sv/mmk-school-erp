@@ -91,7 +91,8 @@ export const navigation: NavSection[] = [
       {
         title: "Enrollment",
         href: "/student-management/enrollment",
-        description: "Enrollment moves and class placement history are planned for a future release and are not available yet.",
+        description:
+          "Enroll accepted admission applications into student records with class placement—manual confirmation, no auto-enroll on accept.",
       },
     ],
   },
@@ -101,8 +102,29 @@ export const navigation: NavSection[] = [
     icon: IconUserPlus,
     description: "Enquiries and applications from first contact through review and student creation.",
     items: [
-      { title: "Applications", href: "/admission-management/applications", description: "Application review will be managed here." },
-      { title: "Enquiries", href: "/admission-management/enquiries", description: "Admission enquiries will be managed here." },
+      {
+        title: "Dashboard",
+        href: "/admission-management/dashboard",
+        description:
+          "Real-time admission overview: applications, funnel, trends, enquiries, payments, enrollment, and recent activity.",
+      },
+      {
+        title: "Applications",
+        href: "/admission-management/applications",
+        description:
+          "Review submitted applications, documents, corrections, and decisions. Correction deadlines never auto-reject applications.",
+      },
+      {
+        title: "Enquiries",
+        href: "/admission-management/enquiries",
+        description: "Parent portal queries and public contact enquiries—kept in separate channels.",
+      },
+      {
+        title: "Admissions portal",
+        href: "/admission-management/admissions-portal",
+        description:
+          "Draft and publish the public admissions website: templates, sections, theme, form, workflow, domains, and SEO.",
+      },
     ],
   },
   {

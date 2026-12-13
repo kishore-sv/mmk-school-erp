@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto"
+// @ts-expect-error paytmchecksum ships without TypeScript types
+import PaytmChecksum from "paytmchecksum"
 
 import type {
   InitiatePaymentInput,
@@ -9,11 +11,10 @@ import type {
   ProviderSecrets,
 } from "./provider.types"
 
-const STAGING_INITIATE = "https://securegw-stage.paytm.in/theia/api/v1/initiateTransaction"
-const STAGING_STATUS = "https://securegw-stage.paytm.in/v3/order/status"
-
 function baseHost(environment: ProviderEnvironment) {
-  return environment === "production" ? "https://securegw.paytm.in" : "https://securegw-stage.paytm.in"
+  return environment === "production"
+    ? "https://secure.paytmpayments.com"
+    : "https://securestage.paytmpayments.com"
 }
 
 export function buildPaytmChecksum(params: Record<string, string>, merchantKey: string): string {
@@ -41,7 +42,7 @@ export const paytmAdapter: PaymentProviderAdapter = {
   },
   async initiatePayment(merchantId, secrets, environment, input): Promise<InitiatePaymentResult> {
     const amountInr = (input.amountPaise / 100).toFixed(2)
-    const body = {
+    const txnBody = {
       requestType: "Payment",
       mid: merchantId,
       websiteName: secrets.websiteName ?? "WEBSTAGING",
@@ -52,20 +53,60 @@ export const paytmAdapter: PaymentProviderAdapter = {
         custId: input.studentId,
       },
     }
-    const url = environment === "production" ? `${baseHost("production")}/theia/api/v1/initiateTransaction` : STAGING_INITIATE
-    const response = await fetch(url, {
+    const txnBodyJson = JSON.stringify(txnBody)
+    const signature = await PaytmChecksum.generateSignature(txnBodyJson, secrets.merchantKey)
+    const requestBody = `{"head":{"version":"v1","channelId":"WEB","signature":${JSON.stringify(signature)}},"body":${txnBodyJson}}`
+    const initiatePath = `${baseHost(environment)}/theia/api/v1/initiateTransaction`
+    const url = `${initiatePath}?mid=${encodeURIComponent(merchantId)}&orderId=${encodeURIComponent(input.internalOrderId)}`
+    // #region agent log
+    let initiateFetchError: string | null = null
+    let response: Response
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: requestBody,
+      })
+    } catch (error) {
+      initiateFetchError = error instanceof Error ? error.message : String(error)
+      response = new Response(null, { status: 0 })
+    }
+    // #endregion
+    const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>
+    // #region agent log
+    const resultBody = (payload.body as Record<string, unknown>) ?? payload
+    const resultInfo = (resultBody.resultInfo as Record<string, unknown>) ?? {}
+    fetch("http://127.0.0.1:7583/ingest/64e822e7-5ab6-4c30-9c15-e35a88406adc", {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    })
-  const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>
-    if (!response.ok) {
+      headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d0cc37" },
+      body: JSON.stringify({
+        sessionId: "d0cc37",
+        runId: "post-fix",
+        hypothesisId: "A,B,C,E",
+        location: "paytm.adapter.ts:initiatePayment",
+        message: "Paytm initiateTransaction response",
+        data: {
+          environment,
+          urlHost: new URL(url).host,
+          httpStatus: response.status,
+          fetchError: initiateFetchError,
+          hasHeadSignature: true,
+          hasTxnToken: Boolean(resultBody.txnToken),
+          resultStatus: String(resultInfo.resultStatus ?? ""),
+          resultCode: String(resultInfo.resultCode ?? ""),
+          resultMsg: String(resultInfo.resultMsg ?? "").slice(0, 120),
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {})
+    // #endregion
+    if (!response.ok || initiateFetchError) {
       return {
         providerOrderId: input.internalOrderId,
-        raw: { error: "initiate_failed", payload, status: response.status },
+        raw: { error: "initiate_failed", payload, status: response.status, fetchError: initiateFetchError },
       }
     }
-    const result = (payload.body as Record<string, unknown>) ?? payload
+    const result = resultBody
     return {
       providerOrderId: input.internalOrderId,
       providerTransactionToken: String(result.txnToken ?? ""),
@@ -74,12 +115,10 @@ export const paytmAdapter: PaymentProviderAdapter = {
     }
   },
   async fetchStatus(merchantId, secrets, environment, providerOrderId): Promise<PaymentStatusResult> {
-    const url = environment === "production" ? `${baseHost("production")}/v3/order/status` : STAGING_STATUS
-    const body = { mid: merchantId, orderId: providerOrderId }
-    const checksum = buildPaytmChecksum(
-      { mid: merchantId, orderId: providerOrderId },
-      secrets.merchantKey,
-    )
+    const statusBody = { mid: merchantId, orderId: providerOrderId }
+    const statusBodyJson = JSON.stringify(statusBody)
+    const checksum = await PaytmChecksum.generateSignature(statusBodyJson, secrets.merchantKey)
+    const url = `${baseHost(environment)}/v3/order/status`
     const response = await fetch(url, {
       method: "POST",
       headers: {
@@ -87,7 +126,7 @@ export const paytmAdapter: PaymentProviderAdapter = {
         "x-mid": merchantId,
         "x-checksum": checksum,
       },
-      body: JSON.stringify(body),
+      body: statusBodyJson,
     })
     const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>
     const result = (payload.body as Record<string, unknown>) ?? payload

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 import "./globals.css"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" })
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],

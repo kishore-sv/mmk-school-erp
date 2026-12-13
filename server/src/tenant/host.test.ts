@@ -7,8 +7,10 @@ const config: HostConfig = {
   schoolPortalLocalBaseDomain: "localhost",
   schoolAdminProductionBaseDomain: "admin.mmkerp.com",
   schoolPortalProductionBaseDomain: "mmkerp.com",
+  schoolAdmissionsProductionBaseDomain: "admissions.mmkerp.com",
   schoolAdminLocalPort: 3001,
   portalLocalPort: 3002,
+  admissionsLocalPort: 3003,
 }
 
 test("parses a local school-admin hostname", () => {
@@ -19,6 +21,16 @@ test("parses a local school-admin hostname", () => {
 test("parses a local portal hostname", () => {
   const parsed = parseTenantHost("mmk-demo.localhost:3002", config)
   expect(parsed).toEqual({ ok: true, app: "portal", label: "mmk-demo" })
+})
+
+test("parses a local admissions hostname", () => {
+  const parsed = parseTenantHost("mmk-demo.localhost:3003", config)
+  expect(parsed).toEqual({ ok: true, app: "admissions", label: "mmk-demo" })
+})
+
+test("parses a production admissions hostname", () => {
+  const parsed = parseTenantHost("mmk-demo.admissions.mmkerp.com", config)
+  expect(parsed).toEqual({ ok: true, app: "admissions", label: "mmk-demo" })
 })
 
 test("parses a production school-admin hostname", () => {

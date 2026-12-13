@@ -1,0 +1,183 @@
+import { and, desc, eq, inArray } from "drizzle-orm"
+
+import { getDb } from "../../../db"
+import {
+  academicYears,
+  admissionCycles,
+  admissionPortalSite,
+  grades,
+} from "../../../db/schema"
+import type { ResolvedSchool } from "../../../middleware/tenant-host"
+import { assetUrl } from "../../../storage/asset-url"
+import { draftSettingsSchema } from "./admission-portal-builder.schemas"
+import {
+  defaultFormConfig,
+  defaultPortalSeo,
+  defaultPortalSettings,
+  defaultPublishedWebsite,
+  type AdmissionPortalDraftSettings,
+  type AdmissionPublishedFormConfig,
+  type AdmissionPublishedWebsite,
+} from "./admission-portal-defaults"
+
+function publishedPortalSettings(
+  row: typeof admissionPortalSite.$inferSelect | null | undefined,
+  schoolName: string,
+): AdmissionPortalDraftSettings {
+  const fallback = { general: defaultPortalSettings(), seo: defaultPortalSeo(schoolName) }
+  const parsed = draftSettingsSchema.safeParse(row?.publishedSettings ?? fallback)
+  return parsed.success ? parsed.data : fallback
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function admissionsOpenForCycle(cycle: {
+  status: string
+  opensOn: string | null
+  closesOn: string | null
+}): boolean {
+  if (cycle.status !== "open") {
+    return false
+  }
+  const today = todayIso()
+  if (cycle.opensOn && cycle.opensOn > today) {
+    return false
+  }
+  if (cycle.closesOn && cycle.closesOn < today) {
+    return false
+  }
+  return true
+}
+
+export async function getPublishedAdmissionWebsite(school: ResolvedSchool) {
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(admissionPortalSite)
+    .where(eq(admissionPortalSite.schoolId, school.id))
+    .limit(1)
+  const published = (row?.publishedWebsite as AdmissionPublishedWebsite | null) ?? defaultPublishedWebsite(school.name)
+  const settings = publishedPortalSettings(row, school.name)
+  const defaultAddress = [school.addressLine1, school.addressLine2, school.city, school.state, school.postalCode, school.country]
+    .filter(Boolean)
+    .join(", ")
+  return {
+    school: {
+      name: school.name,
+      schoolCode: school.schoolCode,
+      email: settings.general.publicEnquiryEmail?.trim() || school.email,
+      phone: settings.general.contactPhone?.trim() || school.phone,
+      website: school.website,
+      description: school.description,
+      logoUrl: await assetUrl(school.logoStorageKey),
+      bannerUrl: await assetUrl(school.bannerStorageKey),
+      address: settings.general.contactAddress?.trim() || defaultAddress,
+    },
+    website: published,
+    settings: settings.general,
+    seo: {
+      ...settings.seo,
+      ogImageUrl: settings.seo.ogImageStorageKey ? await assetUrl(settings.seo.ogImageStorageKey) : null,
+      faviconUrl: settings.seo.faviconStorageKey ? await assetUrl(settings.seo.faviconStorageKey) : null,
+    },
+    publishedAt: row?.publishedAt?.toISOString() ?? null,
+  }
+}
+
+export async function getAdmissionPortalContext(school: ResolvedSchool) {
+  const db = getDb()
+  const [activeYear] = await db
+    .select()
+    .from(academicYears)
+    .where(and(eq(academicYears.schoolId, school.id), eq(academicYears.status, "active")))
+    .orderBy(desc(academicYears.startDate))
+    .limit(1)
+
+  let cycle: (typeof admissionCycles.$inferSelect) | null = null
+  if (activeYear) {
+    const [found] = await db
+      .select()
+      .from(admissionCycles)
+      .where(and(eq(admissionCycles.schoolId, school.id), eq(admissionCycles.academicYearId, activeYear.id)))
+      .limit(1)
+    cycle = found ?? null
+  }
+
+  const site = await db
+    .select()
+    .from(admissionPortalSite)
+    .where(eq(admissionPortalSite.schoolId, school.id))
+    .then((rows) => rows[0] ?? null)
+
+  const formConfig =
+    (site?.publishedFormConfig as AdmissionPublishedFormConfig | null) ??
+    defaultFormConfig(site?.publishedFormVersion ?? 1)
+  const formVersion = site?.publishedFormVersion ?? 1
+
+  const eligibleGradeIds = (cycle?.eligibleGradeIds as string[] | null) ?? []
+  const gradeRows =
+    eligibleGradeIds.length > 0
+      ? await db
+          .select({ id: grades.id, name: grades.name, displayOrder: grades.displayOrder })
+          .from(grades)
+          .where(and(eq(grades.schoolId, school.id), inArray(grades.id, eligibleGradeIds)))
+          .orderBy(grades.displayOrder)
+      : await db
+          .select({ id: grades.id, name: grades.name, displayOrder: grades.displayOrder })
+          .from(grades)
+          .where(and(eq(grades.schoolId, school.id), eq(grades.status, "active")))
+          .orderBy(grades.displayOrder)
+
+  const applicationFeeEnabled = Boolean(cycle?.applicationFeeEnabled)
+  const portalSettings = publishedPortalSettings(site, school.name)
+
+  let admissionsOpen = cycle ? admissionsOpenForCycle(cycle) : false
+  if (!cycle && activeYear?.admissionStartDate && activeYear.admissionEndDate) {
+    const today = todayIso()
+    admissionsOpen = today >= activeYear.admissionStartDate && today <= activeYear.admissionEndDate
+  }
+  if (!portalSettings.general.applicationsEnabled) {
+    admissionsOpen = false
+  }
+
+  const gradeFeeOverrides = (cycle?.gradeFeeOverrides as Record<string, number> | null) ?? {}
+
+  return {
+    school: {
+      name: school.name,
+      schoolCode: school.schoolCode,
+      logoUrl: await assetUrl(school.logoStorageKey),
+    },
+    academicYear: activeYear
+      ? {
+          id: activeYear.id,
+          name: activeYear.name,
+          admissionStartDate: activeYear.admissionStartDate,
+          admissionEndDate: activeYear.admissionEndDate,
+        }
+      : null,
+    cycle: cycle
+      ? {
+          status: cycle.status,
+          opensOn: cycle.opensOn,
+          closesOn: cycle.closesOn,
+          applicationFeeEnabled,
+          defaultApplicationFeePaise: cycle.defaultApplicationFeePaise,
+        }
+      : null,
+    admissionsOpen,
+    applicationFeesEnabled: applicationFeeEnabled,
+    eligibleClasses: gradeRows.map((g) => ({
+      id: g.id,
+      name: g.name,
+      applicationFeePaise:
+        applicationFeeEnabled && gradeFeeOverrides[g.id] != null
+          ? gradeFeeOverrides[g.id]
+          : cycle?.defaultApplicationFeePaise ?? null,
+    })),
+    formConfig,
+    formConfigVersion: formVersion,
+  }
+}

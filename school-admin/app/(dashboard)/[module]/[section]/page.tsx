@@ -9,7 +9,11 @@ import { ClassesManager } from "@/features/academic-management/classes-manager"
 import { GradingManager } from "@/features/academic-management/grading-manager"
 import { SubjectsManager } from "@/features/academic-management/subjects-manager"
 import { ProfileEditor } from "@/features/school/profile-editor"
-import { EnrollmentComingSoon } from "@/features/student-management/enrollment-coming-soon"
+import { AdmissionsDashboard } from "@/features/admission-management/admissions-dashboard"
+import { ApplicationsManager } from "@/features/admission-management/applications-manager"
+import { AdmissionsPortalBuilder } from "@/features/admission-management/admissions-portal-builder"
+import { EnquiriesManager } from "@/features/admission-management/enquiries-manager"
+import { EnrollmentManager } from "@/features/student-management/enrollment-manager"
 import { StudentPromotion } from "@/features/student-management/student-promotion"
 import { ParentDirectory } from "@/features/parent-management/parent-directory"
 import { DepartmentsManager } from "@/features/teacher-management/departments-manager"
@@ -84,7 +88,11 @@ export default async function SectionPage({
       {item.href === "/academic-management/grading" ? <GradingManager /> : null}
       {item.href === "/student-management/directory" ? <StudentDirectory /> : null}
       {item.href === "/student-management/promotion" ? <StudentPromotion /> : null}
-      {item.href === "/student-management/enrollment" ? <EnrollmentComingSoon /> : null}
+      {item.href === "/student-management/enrollment" ? <EnrollmentManager /> : null}
+      {item.href === "/admission-management/dashboard" ? <AdmissionsDashboard /> : null}
+      {item.href === "/admission-management/applications" ? <ApplicationsManager /> : null}
+      {item.href === "/admission-management/enquiries" ? <EnquiriesManager /> : null}
+      {item.href === "/admission-management/admissions-portal" ? <AdmissionsPortalBuilder /> : null}
       {item.href === "/teacher-management/directory" ? <TeacherDirectory /> : null}
       {item.href === "/teacher-management/departments" ? <DepartmentsManager /> : null}
       {item.href === "/parent-management/directory" ? <ParentDirectory /> : null}
