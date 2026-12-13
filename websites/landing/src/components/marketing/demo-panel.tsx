@@ -1,4 +1,6 @@
+import Link from "next/link"
 import { demoSteps } from "@/config/contact"
+import { siteConfig } from "@/config/site"
 import { CompanyContactBlock, FormStepsBlock } from "@/components/marketing/company-contact-block"
 
 export function DemoPanel() {
@@ -11,7 +13,11 @@ export function DemoPanel() {
         </h1>
         <p className="max-w-md text-sm leading-7 text-muted-foreground">
           Request a guided walkthrough for your school. There is no live calendar on this page - we will reach out using
-          your preferred contact method to agree a time.
+          your preferred contact method to agree a time. Want a PDF first?{" "}
+          <Link className="font-medium underline-offset-4 hover:underline" href={siteConfig.brochure.pagePath}>
+            Read the MMK School ERP brochure
+          </Link>
+          .
         </p>
       </div>
 

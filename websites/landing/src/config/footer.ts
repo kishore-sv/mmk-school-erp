@@ -40,6 +40,7 @@ export const footerColumns = [
     links: [
       { label: "FAQ", href: "/faq" },
       { label: "Product videos", href: "/resources" },
+      { label: "Product brochure", href: "/brochure" },
       { label: "Showcase", href: "/showcase" },
       { label: "Changelog", href: "/changelog" },
       { label: "Solutions", href: "/solutions" },

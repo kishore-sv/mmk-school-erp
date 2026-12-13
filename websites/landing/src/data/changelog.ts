@@ -19,6 +19,16 @@ export type ChangelogMonthGroup = {
 /** Marketing-facing release notes. Expand as the product ships changes. */
 export const changelogEntries: ChangelogEntry[] = [
   {
+    id: "product-brochure",
+    title: "MMK School ERP brochure (PDF)",
+    description:
+      "The official product brochure is published on the marketing site with a dedicated page, sitemap entry, and download link for schools evaluating the platform.",
+    date: "2026-12-13",
+    tag: "Feature",
+    href: "/brochure",
+    hrefLabel: "View brochure",
+  },
+  {
     id: "domain-mmkerp-com",
     title: "Public website on www.mmkerp.com",
     description:

@@ -10,7 +10,8 @@ import Link from "next/link"
 
 export const metadata = createMetadata({
   title: "Resources",
-  description: "Product demonstrations and guides for MMK School ERP. Articles stay on the separate blog. Videos link to the YouTube channel until real video IDs are configured.",
+  description:
+    "Product brochure, demonstrations, and guides for MMK School ERP. Download the official PDF brochure or watch tutorials. Articles stay on the separate blog.",
   path: "/resources",
 })
 
@@ -20,6 +21,25 @@ export default function Page() {
       <PageHero title="Demonstrations and guides" description="This section is not a blog. Articles are published on the separate blog website." />
       <PageContainer className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div>
+          <h2 className="text-xl font-semibold">MMK School ERP brochure</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
+            Download or read the official product brochure (PDF) with an overview of modules, portals, and mobile access
+            for Indian schools.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted" href="/brochure">
+              View brochure page
+              <ArrowRightIcon className="size-4" />
+            </Link>
+            <Link
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+              download={siteConfig.brochure.downloadFilename}
+              href={siteConfig.brochure.pdfPath}
+            >
+              Download PDF
+            </Link>
+          </div>
+          <Separator className="mask-radial-faded mt-10 mb-8" />
           <h2 className="text-xl font-semibold">Video tutorials</h2>
           <ul className="mt-4 flex flex-col gap-3">
             {videos.map((video) => (
@@ -55,6 +75,7 @@ export default function Page() {
           {videosWithIds.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">No embedded videos are shown, because no YouTube IDs are configured.</p> : null}
         </div>
         <aside className="flex flex-col gap-4 text-sm">
+          <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href="/brochure">MMK School ERP brochure (PDF)</a>
           <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href={siteConfig.youtubeUrl} rel="noreferrer" target="_blank">YouTube channel</a>
           <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href={siteConfig.blogUrl} rel="noreferrer" target="_blank">MMK School blog</a>
           <a className="border hover:shadow-lg hover:ring hover:ring-offset-0 hover:ring-foreground hover:rounded-md hover:scale-101 transition-all duration-300 ease-in-out border-border p-4" href="/faq">FAQ</a>

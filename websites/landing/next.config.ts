@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/platform/public-admissions", destination: "/admissions-website", permanent: false },
       { source: "/platform/mobile-app", destination: "/mobile-app", permanent: false },
+      {
+        source: "/brochure.pdf",
+        destination: "/mmk-school-erp-brochure.pdf",
+        permanent: true,
+      },
     ]
   },
   experimental: {

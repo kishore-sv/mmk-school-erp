@@ -27,6 +27,9 @@ export function HomePage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link className={buttonVariants()} href="/book-demo">Book a Demo</Link>
               <Link className={buttonVariants({ variant: "outline" })} href="/platform">Explore the Platform</Link>
+              <Link className={buttonVariants({ variant: "outline" })} href={siteConfig.brochure.pagePath}>
+                MMK School ERP brochure
+              </Link>
             </div>
           </div>
           <ProductPreview />
@@ -159,7 +162,7 @@ export function HomePage() {
           <div>
             <h2 className="text-2xl font-semibold">One mobile app</h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-              Teachers, students, and parents use the same app. The navigation changes with the role. This site does not claim a store listing.
+              Teachers, students, and parents use the same app. The navigation changes with the role. One App with different roles.
             </p>
           </div>
           <LinkPreview
@@ -179,7 +182,7 @@ export function HomePage() {
         <PageContainer className="py-16 md:py-24">
           <h2 className="text-2xl font-semibold">Security and access</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Each school is a separate account. Permissions follow roles. School administrators use multi-factor authentication. Audit logs are available to authorised admins. These are product commitments, not a certification claim.
+            Each school is a separate account. Permissions follow roles. School administrators use multi-factor authentication. Audit logs are available to authorised admins.
           </p>
           <Link className="mt-4 inline-block text-sm underline-offset-4 hover:underline" href="/security">Security</Link>
         </PageContainer>
@@ -204,7 +207,7 @@ export function HomePage() {
           <div>
             <h2 className="text-2xl font-semibold">Per-student pricing</h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-              Simple per-student pricing. Your school&apos;s subscription is calculated based on its student strength and confirmed requirements. No amount is published on this website.
+              Simple per-student pricing. Your school&apos;s subscription is calculated based on its student strength and confirmed requirements.
             </p>
           </div>
           <Link className={buttonVariants()} href="/pricing">Request a Custom Quote</Link>

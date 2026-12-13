@@ -17,6 +17,11 @@ const routeContentFiles: Record<string, string[]> = {
   "/pricing": ["src/data/faqs.ts"],
   "/showcase": ["src/data/showcase-users.ts", "src/components/marketing/showcase-page.tsx"],
   "/resources": ["src/data/videos.ts"],
+  "/brochure": ["public/mmk-school-erp-brochure.pdf"],
+}
+
+const publicAssetFiles: Record<string, string> = {
+  "/mmk-school-erp-brochure.pdf": "public/mmk-school-erp-brochure.pdf",
 }
 
 function routePageFile(routePath: string): string {
@@ -62,6 +67,16 @@ function gitLastCommitIso(relativePath: string): string | null {
 function fileModified(absolutePath: string): Date | null {
   if (!existsSync(absolutePath)) return null
   return statSync(absolutePath).mtime
+}
+
+export function lastModifiedForPublicAsset(assetPath: string): Date {
+  const relativePath = publicAssetFiles[assetPath]
+  if (!relativePath) return new Date("2025-11-01")
+
+  const iso = gitLastCommitIso(relativePath)
+  if (iso) return new Date(iso)
+  const mtime = fileModified(path.join(projectRoot, relativePath))
+  return mtime ?? new Date("2025-11-01")
 }
 
 export function lastModifiedForRoute(routePath: string): Date {

@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next"
+import { siteConfig } from "@/config/site"
 import { features } from "@/data/features"
 import { integrations } from "@/data/integrations"
 import { modules } from "@/data/modules"
 import { solutions } from "@/data/solutions"
-import { lastModifiedForRoute } from "@/lib/seo/route-lastmod"
+import { lastModifiedForPublicAsset, lastModifiedForRoute } from "@/lib/seo/route-lastmod"
 import { absoluteUrl } from "@/lib/seo/site-url"
 
 /** Paths for static marketing pages. Keep in sync with routes under `app`. */
@@ -32,9 +33,12 @@ const staticPaths = [
   "/terms",
   "/faq",
   "/resources",
+  "/brochure",
   "/showcase",
   "/changelog",
 ] as const
+
+const publicAssetPaths = [siteConfig.brochure.pdfPath] as const
 
 const catalogPaths = [
   ...modules.map((item) => `/modules/${item.slug}`),
@@ -52,12 +56,13 @@ const highPriorityPaths = new Set([
   "/contact",
   "/faq",
   "/about",
+  "/brochure",
 ])
 
 export function buildSitemap(): MetadataRoute.Sitemap {
   const paths = [...staticPaths, ...catalogPaths]
 
-  return paths.map((path) => ({
+  const pages: MetadataRoute.Sitemap = paths.map((path) => ({
     url: absoluteUrl(path || "/"),
     lastModified: lastModifiedForRoute(path),
     changeFrequency: (path === "" ? "weekly" : "monthly") as MetadataRoute.Sitemap[number]["changeFrequency"],
@@ -70,6 +75,15 @@ export function buildSitemap(): MetadataRoute.Sitemap {
             ? 0.7
             : 0.8,
   }))
+
+  const assets: MetadataRoute.Sitemap = publicAssetPaths.map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: lastModifiedForPublicAsset(path),
+    changeFrequency: "yearly",
+    priority: 0.85,
+  }))
+
+  return [...pages, ...assets]
 }
 
 export function publicPathnames(): string[] {

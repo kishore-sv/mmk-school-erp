@@ -95,6 +95,25 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
   }
 }
 
+export function brochureDocumentJsonLd() {
+  const pdfUrl = absoluteUrl(siteConfig.brochure.pdfPath, siteConfig.productionUrl)
+  return {
+    "@context": "https://schema.org",
+    "@type": "DigitalDocument",
+    name: siteConfig.brochure.title,
+    alternateName: ["MMK School ERP brochure", "MMK ERP brochure"],
+    description:
+      "Official product brochure for MMK School ERP: school management software for Indian schools, including modules, portals, and mobile access.",
+    encodingFormat: "application/pdf",
+    url: pdfUrl,
+    contentUrl: pdfUrl,
+    inLanguage: siteConfig.locale,
+    isPartOf: { "@id": WEBSITE_ENTITY_ID },
+    publisher: { "@id": ORGANIZATION_ENTITY_ID },
+    about: { "@id": SOFTWARE_ENTITY_ID },
+  }
+}
+
 export function faqJsonLd(faqs: { question: string; answer: string }[]) {
   return {
     "@context": "https://schema.org",

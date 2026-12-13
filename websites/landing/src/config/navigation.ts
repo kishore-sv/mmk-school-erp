@@ -25,6 +25,11 @@ const resourceLinks: NavLink[] = [
     href: "/changelog",
     description: "Product updates and improvements.",
   },
+  {
+    label: "Product brochure",
+    href: "/brochure",
+    description: "Download the MMK School ERP brochure (PDF).",
+  },
 ]
 
 export const mainNavigation: NavItem[] = [
