@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@mmk/web-pwa/*": [
+        "../../shared/web-pwa/*"
       ]
     }
   },

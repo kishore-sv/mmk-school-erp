@@ -4,6 +4,7 @@ import { createMDX } from "fumadocs-mdx/next"
 const nextConfig = {
   experimental: {
     agentFeedback: true,
+    externalDir: true,
   },
   cacheComponents: true,
   partialPrefetching: true,

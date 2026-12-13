@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { webAppPageMetadata } from "@mmk/web-pwa/web-app-metadata"
 import { seoDefaults } from "@/config/seo"
 import { siteConfig } from "@/config/site"
 import { absoluteUrl } from "@/lib/seo/site-url"
@@ -64,7 +65,6 @@ export function rootLayoutMetadata(): Metadata {
     metadataBase: new URL(siteUrl),
     title: { default: seoDefaults.title, template: `%s | ${siteConfig.name}` },
     description: seoDefaults.description,
-    applicationName: siteConfig.name,
     authors: [{ name: siteConfig.organizationName, url: siteUrl }],
     creator: siteConfig.organizationName,
     publisher: siteConfig.organizationName,
@@ -110,7 +110,7 @@ export function rootLayoutMetadata(): Metadata {
       description: seoDefaults.description,
       images: [ogImage],
     },
-    manifest: "/manifest.webmanifest",
+    ...webAppPageMetadata(siteConfig.shortName),
     ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   }
 }

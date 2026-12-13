@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Inter } from "next/font/google"
 import { headers } from "next/headers"
+import Script from "next/script"
+import { webAppPageMetadata } from "@mmk/web-pwa/web-app-metadata"
 
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -23,11 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: "School Admin",
       description: "MMK School Admin application shell.",
+      ...webAppPageMetadata("School Admin"),
     }
   }
   return {
     title: `${school.name} Admin`,
     description: `School administration for ${school.name}.`,
+    ...webAppPageMetadata("School Admin"),
     ...(school.logoUrl ? { icons: { icon: school.logoUrl } } : {}),
   }
 }
@@ -52,6 +56,9 @@ export default function RootLayout({
         <TooltipProvider>
           {children}
           <Toaster />
+          <Script id="mmk-pwa-register" strategy="afterInteractive">
+            {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js",{scope:"/"})`}
+          </Script>
         </TooltipProvider>
       </body>
     </html>

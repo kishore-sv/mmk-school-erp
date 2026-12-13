@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentFeedback: true,
+    externalDir: true,
   },
   cacheComponents: true,
   partialPrefetching: true,

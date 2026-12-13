@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Inter } from "next/font/google"
+import Script from "next/script"
+import { webAppPageMetadata } from "@mmk/web-pwa/web-app-metadata"
 
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
@@ -16,6 +18,7 @@ const fontMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Admissions",
   description: "MMK public admissions portal shell.",
+  ...webAppPageMetadata("Admissions"),
 }
 
 export default function RootLayout({
@@ -37,6 +40,9 @@ export default function RootLayout({
       <body>
         {children}
         <Toaster />
+        <Script id="mmk-pwa-register" strategy="afterInteractive">
+          {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js",{scope:"/"})`}
+        </Script>
       </body>
     </html>
   )

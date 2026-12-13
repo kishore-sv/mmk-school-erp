@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { webAppPageMetadata } from "@mmk/web-pwa/web-app-metadata"
 import { siteConfig } from "@/lib/site"
 import { absoluteUrl } from "@/lib/seo/site-url"
 
@@ -96,7 +97,6 @@ export function rootLayoutMetadata(): Metadata {
       template: `%s | ${siteConfig.shortName}`,
     },
     description: siteConfig.description,
-    applicationName: siteConfig.name,
     authors: [{ name: siteConfig.organizationName, url: siteConfig.mainSiteUrl }],
     creator: siteConfig.organizationName,
     publisher: siteConfig.organizationName,
@@ -137,6 +137,6 @@ export function rootLayoutMetadata(): Metadata {
       description: siteConfig.description,
       images: [defaultOgImage.url],
     },
-    manifest: "/manifest.webmanifest",
+    ...webAppPageMetadata(siteConfig.shortName),
   }
 }

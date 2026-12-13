@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { rootLayoutMetadata } from "@/lib/seo/create-metadata"
 import { globalSiteGraphJsonLd, JsonLd } from "@/lib/seo/schema"
 import { Toaster } from "@/components/ui/sonner"
+import Script from "next/script"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -35,6 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <Toaster />
+        <Script id="mmk-pwa-register" strategy="afterInteractive">
+          {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js",{scope:"/"})`}
+        </Script>
       </body>
     </html>
   )

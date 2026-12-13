@@ -4,6 +4,7 @@ import { RootProvider } from "fumadocs-ui/provider/next"
 import { rootLayoutMetadata } from "@/lib/seo/create-metadata"
 import { blogGraphJsonLd, JsonLd } from "@/lib/seo/schema"
 import { cn } from "@/lib/utils"
+import Script from "next/script"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -33,6 +34,9 @@ export default function RootLayout({ children, structuredData }: LayoutProps<"/"
       </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <RootProvider>{children}</RootProvider>
+        <Script id="mmk-pwa-register" strategy="afterInteractive">
+          {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js",{scope:"/"})`}
+        </Script>
       </body>
     </html>
   )
