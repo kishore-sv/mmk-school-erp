@@ -15,7 +15,6 @@
     "dev:worker": "bun --cwd worker dev",
     "dev:mobile": "bun --cwd mobile start",
     "notifications:staging-checklist": "bun scripts/notifications/staging-acceptance-checklist.ts",
-    "notifications:staging-readiness": "bun scripts/notifications/staging-readiness.ts",
-    "web-pwa:sync-assets": "sh scripts/sync-web-pwa-assets.sh"
+    "notifications:staging-readiness": "bun scripts/notifications/staging-readiness.ts"
   }
 }

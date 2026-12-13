@@ -3,7 +3,7 @@ set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 SOURCE_LOGO="$ROOT/websites/landing/public/app-square-logo.png"
-SW="$ROOT/shared/web-pwa/sw.js"
+SW="$ROOT/websites/landing/public/sw.js"
 
 for dir in \
   "$ROOT/websites/landing/public" \

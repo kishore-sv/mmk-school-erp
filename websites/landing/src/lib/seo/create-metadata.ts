@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { webAppPageMetadata } from "@mmk/web-pwa/web-app-metadata"
+import { webAppPageMetadata } from "@/lib/pwa"
 import { seoDefaults } from "@/config/seo"
 import { siteConfig } from "@/config/site"
 import { absoluteUrl } from "@/lib/seo/site-url"

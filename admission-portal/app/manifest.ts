@@ -1,4 +1,4 @@
-import { createWebAppManifest } from "@mmk/web-pwa/create-web-app-manifest"
+import { createWebAppManifest } from "@/lib/pwa"
 
 export default function manifest() {
   return createWebAppManifest({
