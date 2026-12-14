@@ -11,6 +11,16 @@ import type {
 } from "../types/attendance"
 import { asArray } from "./safe-collections"
 
+const EMPTY_ATTENDANCE_YEAR_SUMMARY: PortalAttendanceMonth["yearSummary"] = {
+  from: "",
+  to: "",
+  academicYearName: "",
+  present: 0,
+  absent: 0,
+  totalClasses: 0,
+  percent: 0,
+}
+
 const EMPTY_ATTENDANCE_SUMMARY: PortalAttendanceMonth["summary"] = {
   present: 0,
   absent: 0,
@@ -42,6 +52,7 @@ export function normalizePortalAttendanceMonth(payload: PortalAttendanceMonth): 
     ...payload,
     days: asArray(payload.days),
     summary: payload.summary ?? EMPTY_ATTENDANCE_SUMMARY,
+    yearSummary: payload.yearSummary ?? EMPTY_ATTENDANCE_YEAR_SUMMARY,
   }
 }
 

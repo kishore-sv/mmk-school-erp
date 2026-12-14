@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 
+import { AttendanceYearProgressRing } from "@/components/attendance/attendance-year-progress-ring"
 import { AttendanceStatusBadge } from "@/components/attendance-status-badge"
 import { PortalEmptyState } from "@/components/portal-empty-state"
 import { usePortalSession } from "@/components/portal-session-provider"
@@ -11,7 +12,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PortalAttendanceMonth } from "@/features/attendance/attendance-types"
 import { portalApi } from "@/lib/api"
-import { formatDisplayDate } from "@/lib/format-display-date"
 import { notifyApiFailure } from "@/lib/notify"
 import { schoolToday } from "@/lib/timetable-dates"
 
@@ -156,6 +156,28 @@ export function PortalStudentAttendanceView({
             <PortalEmptyState title="No attendance data" description="Try another month or check back later." />
           ) : (
             <>
+              <div className="flex flex-col items-center gap-3 rounded-xl border bg-muted/20 px-4 py-6">
+                <p className="text-muted-foreground text-center text-xs font-medium uppercase tracking-wide">
+                  Academic year · {data.yearSummary.academicYearName || data.academicYear.name}
+                </p>
+                <AttendanceYearProgressRing percent={data.yearSummary.percent} />
+                <div className="text-center text-sm">
+                 
+                  <p className="mt-1">
+                    <span className="text-muted-foreground">Total present: </span>
+                    <span className="font-semibold tabular-nums">{data.yearSummary.present}</span>
+                  </p>
+                  <p className="mt-1">
+                    <span className="text-muted-foreground">Total absent: </span>
+                    <span className="font-semibold tabular-nums">{data.yearSummary.absent}</span>
+                  </p>
+                  <p className="mt-1">
+                    <span className="text-muted-foreground">Total classes: </span>
+                    <span className="font-semibold tabular-nums">{data.yearSummary.totalClasses}</span>
+                  </p>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
                 <SummaryChip label="Present" value={data.summary.present + data.summary.half_day} />
                 <SummaryChip label="Absent" value={data.summary.absent} />
@@ -201,6 +223,7 @@ export function PortalStudentAttendanceView({
                 })}
               </div>
 
+              {/* Daily log — hidden in favor of academic-year attendance ring; kept for reference.
               <div className="space-y-2">
                 <h3 className="text-sm font-medium">Daily log</h3>
                 <ul className="divide-y rounded-lg border text-sm">
@@ -220,6 +243,7 @@ export function PortalStudentAttendanceView({
                     ))}
                 </ul>
               </div>
+              */}
             </>
           )}
         </CardContent>

@@ -7,7 +7,7 @@ import { useAuth } from "../../hooks/use-auth"
 import { buildAttendanceMonthCells, monthCursorFromToday, shiftAttendanceMonth } from "../../lib/attendance-utils"
 import { attendanceStatusColors, attendanceStatusLabels } from "../../lib/attendance-status-styles"
 import { CALENDAR_MONTHS, CALENDAR_WEEKDAYS } from "../../lib/calendar-utils"
-import { formatDisplayDate, formatDisplayDateLong } from "../../lib/format-display-date"
+import { formatDisplayDateLong } from "../../lib/format-display-date"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import { schoolToday } from "../../lib/timetable-dates"
 import { fetchPortalAttendanceMonth } from "../../services/portal/attendance-api"
@@ -17,6 +17,7 @@ import { ScreenHeader } from "../navigation/screen-header"
 import { ErrorState, ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
 import { AttendanceStatusBadge } from "./attendance-status-badge"
+import { AttendanceYearProgressRing } from "./attendance-year-progress-ring"
 
 function SummaryChip({ label, value, accent }: { label: string; value: number; accent?: string }) {
   return (
@@ -100,11 +101,6 @@ export function StudentAttendanceScreen({
 
   const selectedDay = useMemo(() => data?.days.find((day) => day.date === selectedIso) ?? null, [data, selectedIso])
 
-  const dailyLog = useMemo(() => {
-    if (!data) return []
-    return data.days.filter((day) => day.isWorkingDay && !day.isHoliday).slice().reverse()
-  }, [data])
-
   const contextSubtitle = role === "parent" && data?.contextLabel ? data.contextLabel : subtitle
 
   const presentTotal = (data?.summary.present ?? 0) + (data?.summary.half_day ?? 0)
@@ -160,9 +156,9 @@ export function StudentAttendanceScreen({
 
             <Pressable
               onPress={() => setCursor(monthCursorFromToday())}
-              className="mt-2 self-center rounded-full border border-border px-3 py-1 active:bg-muted"
+              className="mt-2 self-center rounded-full bg-primary border border-border px-3 py-1 active:bg-primary/50"
             >
-              <Text className="text-xs font-medium text-foreground">This month</Text>
+              <Text className="text-xs font-medium text-primary-foreground">This month</Text>
             </Pressable>
 
             {loading ? (
@@ -178,6 +174,28 @@ export function StudentAttendanceScreen({
               </View>
             ) : (
               <>
+                <View className="mt-4 items-center rounded-xl border border-border bg-muted/30 px-4 py-6">
+                  <Text className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Academic year · {data.yearSummary.academicYearName || data.academicYear.name}
+                  </Text>
+                  <View className="mt-3">
+                    <AttendanceYearProgressRing percent={data.yearSummary.percent} />
+                  </View>
+                  
+                  <Text className="mt-3 text-sm text-foreground">
+                    <Text className="text-muted-foreground">Total present: </Text>
+                    <Text className="font-semibold tabular-nums">{data.yearSummary.present}</Text>
+                  </Text>
+                  <Text className="mt-1 text-sm text-foreground">
+                    <Text className="text-muted-foreground">Total absent: </Text>
+                    <Text className="font-semibold tabular-nums">{data.yearSummary.absent}</Text>
+                  </Text>
+                  <Text className="mt-1 text-sm text-foreground">
+                    <Text className="text-muted-foreground">Total classes: </Text>
+                    <Text className="font-semibold tabular-nums">{data.yearSummary.totalClasses}</Text>
+                  </Text>
+                </View>
+
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4" contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
                   <SummaryChip label="Present" value={presentTotal} accent="#22c55e" />
                   <SummaryChip label="Absent" value={data.summary.absent} accent="#ef4444" />
@@ -249,22 +267,28 @@ export function StudentAttendanceScreen({
                   </View>
                 ) : null}
 
+                {/* Daily log — hidden in favor of academic-year attendance ring; kept for reference.
                 <Text className="mb-2 mt-6 text-sm font-semibold text-foreground">Daily log</Text>
                 <View className="overflow-hidden rounded-xl border border-border">
-                  {dailyLog.map((day, index) => (
-                    <View
-                      key={day.date}
-                      className={`flex-row items-center justify-between gap-3 px-3 py-3 ${index > 0 ? "border-t border-border" : ""}`}
-                    >
-                      <Text className="text-sm text-foreground">{formatDisplayDate(day.date)}</Text>
-                      {day.status ? (
-                        <AttendanceStatusBadge value={day.status} compact />
-                      ) : (
-                        <Text className="text-sm text-muted-foreground">Not marked</Text>
-                      )}
-                    </View>
-                  ))}
+                  {data.days
+                    .filter((day) => day.isWorkingDay && !day.isHoliday)
+                    .slice()
+                    .reverse()
+                    .map((day, index) => (
+                      <View
+                        key={day.date}
+                        className={`flex-row items-center justify-between gap-3 px-3 py-3 ${index > 0 ? "border-t border-border" : ""}`}
+                      >
+                        <Text className="text-sm text-foreground">{formatDisplayDate(day.date)}</Text>
+                        {day.status ? (
+                          <AttendanceStatusBadge value={day.status} compact />
+                        ) : (
+                          <Text className="text-sm text-muted-foreground">Not marked</Text>
+                        )}
+                      </View>
+                    ))}
                 </View>
+                */}
               </>
             )}
           </View>

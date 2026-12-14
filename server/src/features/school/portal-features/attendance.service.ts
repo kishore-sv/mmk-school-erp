@@ -3,7 +3,7 @@ import { and, asc, eq, gte, lte } from "drizzle-orm"
 import { getDb } from "../../../db"
 import { classTeacherAssignments, grades, sections } from "../../../db/schema"
 import { attendanceRecords, attendanceSessions } from "../../../db/schema/attendance"
-import { eachDate } from "../../../lib/school-dates"
+import { eachDate, todayInSchoolTimezone } from "../../../lib/school-dates"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import * as attendance from "../attendance/attendance.service"
@@ -23,6 +23,139 @@ function monthBounds(year: number, month: number): { from: string; to: string } 
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const to = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`
   return { from, to }
+}
+
+const EMPTY_ATTENDANCE_SUMMARY = {
+  present: 0,
+  absent: 0,
+  late: 0,
+  half_day: 0,
+  leave: 0,
+  excused: 0,
+  unmarked: 0,
+  holiday: 0,
+  nonWorking: 0,
+} as const
+
+type AttendanceSummary = {
+  present: number
+  absent: number
+  late: number
+  half_day: number
+  leave: number
+  excused: number
+  unmarked: number
+  holiday: number
+  nonWorking: number
+}
+
+function attendancePresentTotal(summary: AttendanceSummary) {
+  return summary.present + summary.half_day
+}
+
+function attendancePresentPercent(summary: AttendanceSummary) {
+  const present = attendancePresentTotal(summary)
+  const absent = summary.absent
+  const counted = present + absent
+  if (counted === 0) {
+    return 0
+  }
+  return Math.round((present / counted) * 100)
+}
+
+/** Working school days in range when attendance can be marked (excludes holidays and week-offs). */
+function attendanceTotalClasses(summary: AttendanceSummary) {
+  return (
+    summary.present +
+    summary.absent +
+    summary.late +
+    summary.half_day +
+    summary.leave +
+    summary.excused +
+    summary.unmarked
+  )
+}
+
+async function loadStudentStatusByDate(params: {
+  schoolId: string
+  academicYearId: string
+  sectionId: string
+  enrollmentId: string
+  from: string
+  to: string
+}) {
+  const statusRows = await getDb()
+    .select({
+      date: attendanceSessions.attendanceDate,
+      status: attendanceRecords.status,
+    })
+    .from(attendanceSessions)
+    .innerJoin(attendanceRecords, eq(attendanceRecords.sessionId, attendanceSessions.id))
+    .where(
+      and(
+        eq(attendanceSessions.schoolId, params.schoolId),
+        eq(attendanceSessions.academicYearId, params.academicYearId),
+        eq(attendanceSessions.sectionId, params.sectionId),
+        eq(attendanceSessions.sessionKind, "student_section"),
+        eq(attendanceSessions.status, "submitted"),
+        gte(attendanceSessions.attendanceDate, params.from),
+        lte(attendanceSessions.attendanceDate, params.to),
+        eq(attendanceRecords.studentEnrollmentId, params.enrollmentId),
+      ),
+    )
+  return new Map(statusRows.map((row) => [row.date, row.status as AttendanceRecordStatus]))
+}
+
+async function buildStudentAttendanceRange(
+  school: ResolvedSchool,
+  academicYearId: string,
+  sectionId: string,
+  enrollmentId: string,
+  from: string,
+  to: string,
+  opts?: { includeDays?: boolean },
+) {
+  const dates = eachDate(from, to)
+  const statusByDate = await loadStudentStatusByDate({
+    schoolId: school.id,
+    academicYearId,
+    sectionId,
+    enrollmentId,
+    from,
+    to,
+  })
+
+  const summary: AttendanceSummary = { ...EMPTY_ATTENDANCE_SUMMARY }
+  const days = []
+
+  for (const date of dates) {
+    const context = await resolveAttendanceDayContext(school, academicYearId, date)
+    let status: AttendanceRecordStatus | null = statusByDate.get(date) ?? null
+    if (!context.canMarkAttendance) {
+      status = null
+      if (context.isHoliday) {
+        summary.holiday += 1
+      } else {
+        summary.nonWorking += 1
+      }
+    } else if (status) {
+      summary[status] += 1
+    } else {
+      summary.unmarked += 1
+    }
+    if (opts?.includeDays) {
+      days.push({
+        date,
+        dayOfWeek: context.dayOfWeek,
+        isWorkingDay: context.isWorkingDay,
+        isHoliday: context.isHoliday,
+        holidayTitle: context.holidayTitle,
+        status,
+      })
+    }
+  }
+
+  return { summary, days }
 }
 
 async function activeYearOrThrow(schoolId: string) {
@@ -75,66 +208,35 @@ export async function portalStudentAttendanceMonth(
   }
 
   const { from, to } = monthBounds(year, month)
-  const dates = eachDate(from, to)
 
-  const statusRows = await getDb()
-    .select({
-      date: attendanceSessions.attendanceDate,
-      status: attendanceRecords.status,
-    })
-    .from(attendanceSessions)
-    .innerJoin(attendanceRecords, eq(attendanceRecords.sessionId, attendanceSessions.id))
-    .where(
-      and(
-        eq(attendanceSessions.schoolId, school.id),
-        eq(attendanceSessions.academicYearId, placement.academicYear.id),
-        eq(attendanceSessions.sectionId, placement.sectionId),
-        eq(attendanceSessions.sessionKind, "student_section"),
-        eq(attendanceSessions.status, "submitted"),
-        gte(attendanceSessions.attendanceDate, from),
-        lte(attendanceSessions.attendanceDate, to),
-        eq(attendanceRecords.studentEnrollmentId, placement.enrollmentId),
-      ),
-    )
-  const statusByDate = new Map(statusRows.map((row) => [row.date, row.status as AttendanceRecordStatus]))
+  const activeYear = await activeYearOrThrow(school.id)
+  const today = todayInSchoolTimezone()
+  const yearTo = today < activeYear.endDate ? today : activeYear.endDate
+  const yearFrom =
+    activeYear.startDate > yearTo ? yearTo : activeYear.startDate
 
-  const summary = {
-    present: 0,
-    absent: 0,
-    late: 0,
-    half_day: 0,
-    leave: 0,
-    excused: 0,
-    unmarked: 0,
-    holiday: 0,
-    nonWorking: 0,
-  }
+  const [monthData, yearData] = await Promise.all([
+    buildStudentAttendanceRange(
+      school,
+      placement.academicYear.id,
+      placement.sectionId,
+      placement.enrollmentId,
+      from,
+      to,
+      { includeDays: true },
+    ),
+    buildStudentAttendanceRange(
+      school,
+      placement.academicYear.id,
+      placement.sectionId,
+      placement.enrollmentId,
+      yearFrom,
+      yearTo,
+    ),
+  ])
 
-  const days = []
-  for (const date of dates) {
-    const context = await resolveAttendanceDayContext(school, placement.academicYear.id, date)
-    let status: AttendanceRecordStatus | null = statusByDate.get(date) ?? null
-    if (!context.canMarkAttendance) {
-      status = null
-      if (context.isHoliday) {
-        summary.holiday += 1
-      } else {
-        summary.nonWorking += 1
-      }
-    } else if (status) {
-      summary[status] += 1
-    } else {
-      summary.unmarked += 1
-    }
-    days.push({
-      date,
-      dayOfWeek: context.dayOfWeek,
-      isWorkingDay: context.isWorkingDay,
-      isHoliday: context.isHoliday,
-      holidayTitle: context.holidayTitle,
-      status,
-    })
-  }
+  const { summary, days } = monthData
+  const yearSummary = yearData.summary
 
   const classLabel = [placement.classLabel, placement.sectionLabel].filter(Boolean).join(" – ") || null
 
@@ -155,6 +257,15 @@ export async function portalStudentAttendanceMonth(
     month: { year, month, from, to },
     summary,
     days,
+    yearSummary: {
+      from: yearFrom,
+      to: yearTo,
+      academicYearName: activeYear.name,
+      present: attendancePresentTotal(yearSummary),
+      absent: yearSummary.absent,
+      totalClasses: attendanceTotalClasses(yearSummary),
+      percent: attendancePresentPercent(yearSummary),
+    },
   }
 }
 

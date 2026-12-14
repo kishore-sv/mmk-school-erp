@@ -33,6 +33,15 @@ export type PortalAttendanceMonth = {
     sectionLabel: string | null
   }
   month: { year: number; month: number; from: string; to: string }
+  yearSummary: {
+    from: string
+    to: string
+    academicYearName: string
+    present: number
+    absent: number
+    totalClasses: number
+    percent: number
+  }
   summary: {
     present: number
     absent: number
