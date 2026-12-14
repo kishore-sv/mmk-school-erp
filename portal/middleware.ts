@@ -20,8 +20,18 @@ function roleFromPath(pathname: string): PortalRole | null {
   return null
 }
 
+const SEO_LOGIN_ALIASES: Record<string, string> = {
+  "/login": "/",
+  "/parent-login": "/parent/login",
+  "/student-login": "/student/login",
+  "/teacher-login": "/teacher/login",
+}
+
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/" || pathname === "/host-not-found" || pathname === "/account/password") {
+    return true
+  }
+  if (pathname in SEO_LOGIN_ALIASES) {
     return true
   }
   if (pathname === "/teacher/login" || pathname === "/teacher/forgot-password" || pathname === "/teacher/reset-password") {
@@ -83,6 +93,13 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = "/host-not-found"
     return NextResponse.rewrite(url)
+  }
+
+  const aliasTarget = SEO_LOGIN_ALIASES[pathname]
+  if (aliasTarget && aliasTarget !== pathname) {
+    const url = request.nextUrl.clone()
+    url.pathname = aliasTarget
+    return NextResponse.redirect(url, pathname === "/login" ? 308 : 301)
   }
 
   let requestHeaders = new Headers(request.headers)

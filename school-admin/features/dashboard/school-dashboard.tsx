@@ -1,17 +1,78 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuthorization } from "@/components/authorization-provider"
 import { api } from "@/lib/api"
+import { formatDisplayDateLong } from "@/lib/format-display-date"
+import { formatInr } from "@/lib/money"
 import { notifyApiFailure } from "@/lib/notify"
-import { IconChevronDown, IconCircleCheck, IconCircleDashed } from "@tabler/icons-react"
+import {
+  IconAlertTriangle,
+  IconBus,
+  IconCash,
+  IconChevronDown,
+  IconCircleCheck,
+  IconCircleDashed,
+  IconClipboardCheck,
+  IconUserPlus,
+} from "@tabler/icons-react"
 
 type AcademicYear = { id: string; name: string; code: string; status: string }
 type Profile = { name: string; schoolCode: string; logoUrl: string | null }
+
+type DashboardOperations = {
+  date: string
+  alerts: Array<{
+    id: string
+    severity: "warning" | "info"
+    title: string
+    detail: string | null
+    href: string
+  }>
+  attendance: {
+    schoolDay: boolean
+    blockReason: string | null
+    sectionsTotal: number
+    sectionsSubmitted: number
+    sectionsDraft: number
+    sectionsNotStarted: number
+    teacherSubmitted: boolean
+    teacherDraft: boolean
+    studentsMarked: number
+    present: number
+    absent: number
+    late: number
+    halfDay: number
+    leave: number
+    excused: number
+  } | null
+  admissions: {
+    applicationsAwaitingReview: number
+    correctionsPending: number
+    correctionsOverdue: number
+    awaitingEnrollment: number
+    openEnquiries: number
+    submittedToday: number
+  } | null
+  fees: {
+    collectedTodayPaise: number
+    paymentsTodayCount: number
+    outstandingPaise: number
+    activeAssignments: number
+  } | null
+  transport: {
+    activeRoutes: number
+    activeVehicles: number
+  } | null
+  students: {
+    activeEnrollments: number
+  } | null
+}
 
 type Summary = {
   profile: Profile | null
@@ -21,6 +82,7 @@ type Summary = {
   subjectCount: number
   shiftCount: number
   workingDayCount: number
+  operations: DashboardOperations
 }
 
 export function SchoolDashboard() {
@@ -36,6 +98,15 @@ export function SchoolDashboard() {
     subjectCount: 0,
     shiftCount: 0,
     workingDayCount: 0,
+    operations: {
+      date: "",
+      alerts: [],
+      attendance: null,
+      admissions: null,
+      fees: null,
+      transport: null,
+      students: null,
+    },
   })
 
   useEffect(() => {
@@ -43,7 +114,10 @@ export function SchoolDashboard() {
       setLoading(true)
       try {
         const { summary: data } = await api<{ summary: Summary }>("/dashboard/summary")
-        setSummary(data)
+        setSummary((current) => ({
+          ...data,
+          operations: data.operations ?? current.operations,
+        }))
       } catch (caught) {
         notifyApiFailure(caught, "Dashboard could not be loaded")
       } finally {
@@ -126,7 +200,7 @@ export function SchoolDashboard() {
         </p>
         <p className="text-muted-foreground mt-1">
           {setupComplete
-            ? "Core school setup and academic structure are in place. Student, attendance, and fee figures will appear here when those modules are connected."
+            ? "Core setup is complete. Use the operations overview below for today’s attendance, admissions, fees, and transport."
             : "Finish the setup checklist below so timetables, enrollment, and reports can use consistent defaults."}
         </p>
       </div>
@@ -213,15 +287,270 @@ export function SchoolDashboard() {
         </Card>
       </Collapsible>
 
-      <Card className="border-dashed">
-        <CardHeader>
-          <CardTitle className="text-base">Operations overview</CardTitle>
-          <CardDescription>
-            Attendance, admissions, fees, and bus routes are not connected in this milestone. Daily totals and alerts will
-            show on this dashboard once those modules are enabled.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <OperationsOverview operations={summary.operations} loading={loading} canRead={canRead} />
     </div>
+  )
+}
+
+function OperationsOverview({
+  operations,
+  loading,
+  canRead,
+}: {
+  operations: DashboardOperations
+  loading: boolean
+  canRead: (href: string) => boolean
+}) {
+  const dateLabel = operations.date ? formatDisplayDateLong(operations.date) : "Today"
+  const hasModuleData =
+    operations.attendance !== null ||
+    operations.admissions !== null ||
+    operations.fees !== null ||
+    operations.transport !== null
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-base font-semibold">Operations overview</h2>
+        <p className="text-muted-foreground text-sm">
+          Daily totals and alerts for {dateLabel}
+          {loading ? " · loading…" : ""}
+        </p>
+      </div>
+
+      {operations.alerts.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Alerts</CardTitle>
+            <CardDescription>Items that may need attention today</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-2">
+              {operations.alerts.map((alert) => (
+                <li key={alert.id}>
+                  {canRead(alert.href) ? (
+                    <Link
+                      href={alert.href}
+                      className="hover:bg-muted/50 flex gap-3 rounded-lg border p-3 transition-colors"
+                    >
+                      <AlertRow alert={alert} />
+                    </Link>
+                  ) : (
+                    <div className="flex gap-3 rounded-lg border p-3 opacity-80">
+                      <AlertRow alert={alert} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {!loading && !hasModuleData ? (
+        <Card className="border-dashed">
+          <CardContent className="text-muted-foreground py-6 text-sm">
+            No operations data is available for your role, or an active academic year is required.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {operations.attendance ? (
+            <OperationModuleCard
+              title="Attendance today"
+              icon={<IconClipboardCheck className="size-5" aria-hidden />}
+              href="/attendance-management/students"
+              canOpen={canRead("/attendance-management/students")}
+            >
+              {operations.attendance.schoolDay ? (
+                <div className="space-y-3 text-sm">
+                  <div className="flex flex-wrap gap-2">
+                    <MetricPill label="Sections submitted" value={operations.attendance.sectionsSubmitted} />
+                    <MetricPill label="Pending" value={operations.attendance.sectionsNotStarted + operations.attendance.sectionsDraft} accent="warning" />
+                    <MetricPill label="Students marked" value={operations.attendance.studentsMarked} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <Stat label="Present" value={operations.attendance.present} />
+                    <Stat label="Absent" value={operations.attendance.absent} />
+                    <Stat label="Late" value={operations.attendance.late} />
+                    <Stat label="Leave / excused" value={operations.attendance.leave + operations.attendance.excused} />
+                  </div>
+                  <p className="text-muted-foreground text-xs">
+                    Teacher register:{" "}
+                    {operations.attendance.teacherSubmitted
+                      ? "Submitted"
+                      : operations.attendance.teacherDraft
+                        ? "Draft"
+                        : "Not started"}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  {operations.attendance.blockReason ?? "Attendance is not recorded on non-working or holiday days."}
+                </p>
+              )}
+            </OperationModuleCard>
+          ) : null}
+
+          {operations.admissions ? (
+            <OperationModuleCard
+              title="Admissions"
+              icon={<IconUserPlus className="size-5" aria-hidden />}
+              href="/admission-management/dashboard"
+              canOpen={canRead("/admission-management/dashboard")}
+            >
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <Stat label="Submitted today" value={operations.admissions.submittedToday} />
+                <Stat label="Awaiting review" value={operations.admissions.applicationsAwaitingReview} />
+                <Stat label="Corrections pending" value={operations.admissions.correctionsPending} />
+                <Stat label="Pending enrollment" value={operations.admissions.awaitingEnrollment} />
+              </div>
+              {operations.admissions.openEnquiries > 0 ? (
+                <p className="text-muted-foreground mt-3 text-xs">
+                  {operations.admissions.openEnquiries} open enquir
+                  {operations.admissions.openEnquiries === 1 ? "y" : "ies"}
+                </p>
+              ) : null}
+            </OperationModuleCard>
+          ) : null}
+
+          {operations.fees ? (
+            <OperationModuleCard
+              title="Fees"
+              icon={<IconCash className="size-5" aria-hidden />}
+              href="/fee-management/collections"
+              canOpen={canRead("/fee-management/collections")}
+            >
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <p className="text-muted-foreground text-xs">Collected today</p>
+                  <p className="text-lg font-semibold tabular-nums">{formatInr(operations.fees.collectedTodayPaise)}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {operations.fees.paymentsTodayCount} payment
+                    {operations.fees.paymentsTodayCount === 1 ? "" : "s"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">Outstanding (active year)</p>
+                  <p className="text-lg font-semibold tabular-nums">{formatInr(operations.fees.outstandingPaise)}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {operations.fees.activeAssignments} active assignment
+                    {operations.fees.activeAssignments === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </div>
+            </OperationModuleCard>
+          ) : null}
+
+          {operations.transport ? (
+            <OperationModuleCard
+              title="Transport"
+              icon={<IconBus className="size-5" aria-hidden />}
+              href="/transport-management/routes"
+              canOpen={canRead("/transport-management/routes")}
+            >
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <Stat label="Active routes" value={operations.transport.activeRoutes} />
+                <Stat label="Active vehicles" value={operations.transport.activeVehicles} />
+              </div>
+            </OperationModuleCard>
+          ) : null}
+        </div>
+      )}
+
+      {operations.students ? (
+        <p className="text-muted-foreground text-sm">
+          {operations.students.activeEnrollments} active student enrollment
+          {operations.students.activeEnrollments === 1 ? "" : "s"} in the active academic year.
+        </p>
+      ) : null}
+    </section>
+  )
+}
+
+function AlertRow({ alert }: { alert: DashboardOperations["alerts"][number] }) {
+  return (
+    <>
+      <IconAlertTriangle
+        className={`mt-0.5 size-5 shrink-0 ${alert.severity === "warning" ? "text-amber-600" : "text-muted-foreground"}`}
+        aria-hidden
+      />
+      <span className="min-w-0 flex-1">
+        <span className="font-medium">{alert.title}</span>
+        {alert.detail ? <span className="text-muted-foreground mt-0.5 block text-sm">{alert.detail}</span> : null}
+      </span>
+      <Badge variant={alert.severity === "warning" ? "secondary" : "outline"} className="shrink-0">
+        {alert.severity === "warning" ? "Action" : "Info"}
+      </Badge>
+    </>
+  )
+}
+
+function OperationModuleCard({
+  title,
+  icon,
+  href,
+  canOpen,
+  children,
+}: {
+  title: string
+  icon: ReactNode
+  href: string
+  canOpen: boolean
+  children: React.ReactNode
+}) {
+  const header = (
+    <CardHeader className="flex flex-row items-center gap-2 space-y-0 pb-2">
+      <span className="text-primary">{icon}</span>
+      <CardTitle className="text-base">{title}</CardTitle>
+    </CardHeader>
+  )
+
+  if (canOpen) {
+    return (
+      <Card className="transition-colors hover:bg-muted/20">
+        <Link href={href} className="block">
+          {header}
+          <CardContent>{children}</CardContent>
+        </Link>
+      </Card>
+    )
+  }
+
+  return (
+    <Card>
+      {header}
+      <CardContent>{children}</CardContent>
+    </Card>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <p className="text-muted-foreground text-xs">{label}</p>
+      <p className="text-lg font-semibold tabular-nums">{value}</p>
+    </div>
+  )
+}
+
+function MetricPill({
+  label,
+  value,
+  accent,
+}: {
+  label: string
+  value: number
+  accent?: "warning"
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+        accent === "warning" && value > 0 ? "border-amber-500/40 bg-amber-500/10" : ""
+      }`}
+    >
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold tabular-nums">{value}</span>
+    </span>
   )
 }

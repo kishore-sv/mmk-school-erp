@@ -2,6 +2,7 @@ import { Router } from "express"
 
 import {
   requireAdmissionsTenant,
+  requirePortalTenant,
   requireSchoolAvailable,
   requireSchoolHost,
   requireTenantHost,
@@ -41,6 +42,7 @@ import * as admissionApplicant from "./admissions/admission-applicant.controller
 import * as admissionPublic from "./admissions/admission-public.controller"
 import * as admissionPortalBuilder from "./admissions/admission-portal-builder.controller"
 import * as admissionDashboard from "./admissions/admission-dashboard.controller"
+import * as portalPublic from "./portal-public/portal-public.controller"
 import { requireAdmissionApplicant } from "./admissions/admission-applicant.middleware"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
@@ -61,6 +63,11 @@ admissionPublicRouter.post("/contact/uploads/intent", admissionPublic.publicCont
 admissionPublicRouter.post("/contact/uploads/complete", admissionPublic.publicContactUploadComplete)
 admissionPublicRouter.post("/contact", admissionPublic.submitPublicContact)
 schoolRouter.use("/admissions/public", admissionPublicRouter)
+
+const portalPublicRouter = Router()
+portalPublicRouter.use(requirePortalTenant(), requireSchoolAvailable())
+portalPublicRouter.get("/site", portalPublic.publicSite)
+schoolRouter.use("/portal/public", portalPublicRouter)
 
 const admissionApplicantRouter = Router()
 admissionApplicantRouter.use(requireAdmissionsTenant(), requireSchoolAvailable())
@@ -155,6 +162,13 @@ protectedRouter.get("/audit-events", audit.listAuditEvents)
 protectedRouter.get("/audit-events/:id", audit.getAuditEvent)
 protectedRouter.get("/profile", profile.getProfile)
 protectedRouter.patch("/profile", requireSchoolOrigin, requireSchoolCsrf, profile.updateProfile)
+protectedRouter.get("/portal-public/settings", portalPublic.adminSettings)
+protectedRouter.patch(
+  "/portal-public/settings",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  portalPublic.updateAdminSettings,
+)
 protectedRouter.get("/academic-years", academicYears.listAcademicYears)
 protectedRouter.post("/academic-years", requireSchoolOrigin, requireSchoolCsrf, academicYears.createAcademicYear)
 protectedRouter.patch("/academic-years/:id", requireSchoolOrigin, requireSchoolCsrf, academicYears.updateAcademicYear)

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
+import { PortalPublicSeoEditor } from "@/features/school/portal-public-seo-editor"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
 type Profile = {
@@ -139,7 +140,8 @@ export function ProfileEditor() {
   }
 
   return (
-    <form className="flex max-w-3xl flex-col gap-6" onSubmit={(event) => void save(event)}>
+    <div className="flex max-w-3xl flex-col gap-6">
+    <form className="flex flex-col gap-6" onSubmit={(event) => void save(event)}>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="School name" value={values.name} onChange={(value) => set("name", value)} />
         <div className="flex flex-col gap-2">
@@ -170,6 +172,8 @@ export function ProfileEditor() {
       <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Logo up to 2 MB. Banner up to 8 MB. The school code and subscription details stay with Platform Admin.</p>
       <Button type="submit" disabled={pending} className="w-fit">{pending ? "Saving..." : "Save profile"}</Button>
     </form>
+    <PortalPublicSeoEditor />
+    </div>
   )
 }
 

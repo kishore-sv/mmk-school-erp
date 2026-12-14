@@ -33,7 +33,7 @@ export const navigation: NavSection[] = [
     title: "Dashboard",
     href: "/dashboard",
     icon: IconLayoutDashboard,
-    description: "Setup progress and academic structure counts. Student, attendance, and fee totals appear later.",
+    description: "Setup progress, daily operations, and alerts across attendance, admissions, fees, and transport.",
     items: [],
   },
   {

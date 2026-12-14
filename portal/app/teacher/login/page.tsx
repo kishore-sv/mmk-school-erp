@@ -1,11 +1,18 @@
+import type { Metadata } from "next"
 import { headers } from "next/headers"
 import Link from "next/link"
+
+import { generatePortalLoginMetadata } from "@/lib/seo/generate-login-metadata"
 
 import { AppCrumbs } from "@/components/app-crumbs"
 import { AuthBannerPanel } from "@/components/auth-banner-panel"
 import { AuthBranding } from "@/components/auth-branding"
 import { PortalLoginForm } from "@/components/portal-login-form"
 import { activeSchoolFromHost } from "@/lib/tenant-context"
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generatePortalLoginMetadata("teacherLogin", "/teacher/login", "Teacher login")
+}
 
 export default async function TeacherLoginPage() {
   const host = (await headers()).get("host") ?? ""

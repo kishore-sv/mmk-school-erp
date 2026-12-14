@@ -288,6 +288,13 @@
       "when": 1798900800000,
       "tag": "0040_chat_group_admin_member_exclusion",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798987200000,
+      "tag": "0041_portal_public_seo",
+      "breakpoints": true
     }
   ]
 }

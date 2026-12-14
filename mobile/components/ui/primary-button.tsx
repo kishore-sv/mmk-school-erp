@@ -16,7 +16,7 @@ export function PrimaryButton({ label, onPress, disabled, loading, className }: 
       accessibilityRole="button"
       onPress={onPress}
       disabled={isDisabled}
-      className={`min-h-12 w-full items-center justify-center rounded-xl px-4 ${isDisabled ? "bg-primary/50" : "bg-primary"} ${className}`}
+      className={`min-h-12 w-full items-center justify-center rounded-xl px-4 active:opacity-80 ${isDisabled ? "bg-primary/50" : "bg-primary"} ${className}`}
     >
       {loading ? (
         <ActivityIndicator color="#F8FAFC" />

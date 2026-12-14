@@ -6,7 +6,9 @@ import { webAppPageMetadata } from "@/lib/pwa"
 
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { tryGetPublicPortalSite } from "@/lib/portal-public-data"
 import { activeSchoolFromHost } from "@/lib/tenant-context"
+import { portalMetadataForPage } from "@/lib/seo/portal-metadata"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -20,6 +22,13 @@ const fontMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = (await headers()).get("host") ?? ""
+  const site = await tryGetPublicPortalSite()
+  if (site) {
+    return {
+      ...portalMetadataForPage(site, "home", "/"),
+      ...webAppPageMetadata(site.school.name),
+    }
+  }
   const school = await activeSchoolFromHost(host)
   if (!school) {
     return {

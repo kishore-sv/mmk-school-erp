@@ -11,7 +11,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mmk.erp",
-      "icon": "./assets/icon.png",
+      "icon": {
+        "light": "./assets/ios/icon-light.png",
+        "dark": "./assets/ios/icon-dark.png",
+        "tinted": "./assets/ios/icon-tinted.png"
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }

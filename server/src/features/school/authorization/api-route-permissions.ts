@@ -38,6 +38,7 @@ const PREFIX_RULES: PrefixRule[] = [
       return undefined
     } },
   { prefix: "/profile", resource: "school_setup.profile" },
+  { prefix: "/portal-public/settings", resource: "school_setup.profile" },
   { prefix: "/academic-years", resource: "school_setup.academic_years" },
   { prefix: "/shifts", resource: "school_setup.shifts" },
   { prefix: "/working-days", resource: "school_setup.working_days" },

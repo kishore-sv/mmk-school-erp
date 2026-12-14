@@ -13,6 +13,7 @@ import { PortalDashboardProfileCard } from "@/features/dashboard/portal-dashboar
 import { portalApi } from "@/lib/api"
 import { formatDisplayDate, formatDisplayDateLong } from "@/lib/format-display-date"
 import { notifyApiFailure } from "@/lib/notify"
+import { IconBook, IconCalendar, IconChairDirector, IconCheck, IconCheckbox, IconMessageCircle, IconUser } from "@tabler/icons-react"
 
 type Role = "teacher" | "student" | "parent"
 
@@ -22,21 +23,30 @@ const PROFILE_HREF: Record<Role, string> = {
   parent: "/parent/profile",
 }
 
-const QUICK_LINKS: Record<Role, Array<{ title: string; href: string; description: string }>> = {
+const QUICK_LINKS: Record<Role, Array<{ title: string; href: string; description: string; icon: ReactNode }>> = {
   teacher: [
-    { title: "My timetable", href: "/teacher/timetable", description: "This week's teaching schedule." },
-    { title: "School calendar", href: "/teacher/calendar", description: "Holidays and school events." },
-    { title: "My profile", href: "/teacher/profile", description: "Your staff profile details." },
+    { title: "School calendar", href: "/teacher/calendar", description: "Holidays and school events.",icon: <IconCalendar /> },
+    { title: "My timetable", href: "/teacher/timetable", description: "This week's teaching schedule." ,icon: <IconCalendar />},
+    { title: "My profile", href: "/teacher/profile", description: "Your staff profile details." ,icon: <IconUser />},
+    {title:"Chats", href: "/teacher/communication", description: "Chat with your students." ,icon: <IconMessageCircle />},
+    {title:"Diary & Homework", href: "/teacher/diary-and-homework", description: "View your students' diary and homework." ,icon: <IconBook />},
+    {title:"Attendance", href: "/teacher/attendance", description: "View your attendance." ,icon: <IconUser />},
   ],
   student: [
-    { title: "Timetable", href: "/student/timetable", description: "Your class periods for the week." },
-    { title: "School calendar", href: "/student/calendar", description: "Holidays and published events." },
-    { title: "Profile", href: "/student/profile", description: "Your student record summary." },
+    { title: "School calendar", href: "/student/calendar", description: "Holidays and published events.", icon: <IconCalendar /> },
+    { title: "Timetable", href: "/student/timetable", description: "Your class periods for the week." ,icon: <IconCalendar />},
+    { title: "Profile", href: "/student/profile", description: "Your student record summary." ,icon: <IconUser />},
+    {title:"Diary & Homework", href: "/student/diary-and-homework", description: "View your diary and homework." ,icon: <IconBook />},
+    {title:"Attendance", href: "/student/attendance", description: "View your attendance." ,icon: <IconUser />},
   ],
   parent: [
-    { title: "Timetable", href: "/parent/timetable", description: "Schedule for the selected child." },
-    { title: "School calendar", href: "/parent/calendar", description: "Holidays and school events." },
-    { title: "Child profile", href: "/parent/profile", description: "Class and enrollment details." },
+    { title: "School calendar", href: "/parent/calendar", description: "Holidays and school events.", icon: <IconCalendar /> },
+    { title: "Timetable", href: "/parent/timetable", description: "Schedule for the selected child." ,icon: <IconCalendar />},
+    { title: "Child profile", href: "/parent/profile", description: "Class and enrollment details." ,icon: <IconUser />},
+    {title:"Chats", href: "parent/communication", description: "Chat with your child's teachers." ,icon: <IconMessageCircle />},
+    {title:"Diary & Homework", href: "/parent/diary-and-homework", description: "View your child's diary and homework." ,icon: <IconBook />},
+    {title:"Attendance", href: "/parent/attendance", description: "View your child's attendance." ,icon: <IconCheckbox />},
+
   ],
 }
 
@@ -109,7 +119,12 @@ export function PortalDashboard({ role }: { role: Role }) {
         <DashboardGrid>
           {QUICK_LINKS[role].map((link) => (
             <Link key={link.href} href={link.href} className="rounded-lg border p-4 transition-colors hover:bg-accent/40">
-              <p className="font-medium">{link.title}</p>
+              <div className="flex items-center gap-2 ">
+                <div className="p-1 rounded-md flex items-center justify-center">
+                {link.icon}
+                </div>
+                <p className="font-medium">{link.title}</p>
+              </div>
               <p className="text-muted-foreground mt-1 text-sm">{link.description}</p>
             </Link>
           ))}

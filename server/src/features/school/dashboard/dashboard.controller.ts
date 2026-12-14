@@ -8,7 +8,12 @@ export const getDashboardSummary: RequestHandler = async (req, res, next) => {
     if (!req.school) {
       throw new ApiError(404, "NOT_FOUND", "Not found.")
     }
-    res.status(200).json({ summary: await dashboard.getDashboardSummary(req.school) })
+    if (!req.schoolAdminPermissions) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to this resource.")
+    }
+    res.status(200).json({
+      summary: await dashboard.getDashboardSummary(req.school, req.schoolAdminPermissions),
+    })
   } catch (error) {
     next(error)
   }

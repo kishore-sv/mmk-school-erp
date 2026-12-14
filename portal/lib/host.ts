@@ -24,6 +24,8 @@ export function parsePortalHost(rawHost: string): boolean {
       return false
     }
     label = hostname.slice(0, -(localBase.length + 1))
+  } else if (hostname.includes(".")) {
+    return true
   } else {
     return false
   }
