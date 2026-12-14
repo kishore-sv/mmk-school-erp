@@ -1,6 +1,6 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 
-import { getDb, type Database } from "../../../db"
+import { getDb, type Database, type DbExecutor } from "../../../db"
 import {
   academicYears,
   chatConversationParticipants,
@@ -28,7 +28,7 @@ export type SectionScope = {
   sectionId: string
 }
 
-async function resolveClassTeacherAccountIds(
+export async function resolveClassTeacherAccountIds(
   db: Database,
   schoolId: string,
   academicYearId: string,
@@ -84,16 +84,32 @@ async function buildGroupTitle(
 }
 
 async function upsertParticipant(
-  db: Database,
+  db: DbExecutor,
   input: {
     schoolId: string
     conversationId: string
     recipientKind: "portal_teacher" | "portal_parent"
     recipientId: string
     participantRole: "member" | "admin" | "read_only"
+    clearAdminExclusion?: boolean
   },
 ) {
   const now = new Date()
+  const conflictSet: {
+    participantRole: "member" | "admin" | "read_only"
+    membershipStatus: "active"
+    leftAt: null
+    joinedAt: Date
+    adminExcludedAt?: null
+  } = {
+    participantRole: input.participantRole,
+    membershipStatus: "active",
+    leftAt: null,
+    joinedAt: now,
+  }
+  if (input.clearAdminExclusion) {
+    conflictSet.adminExcludedAt = null
+  }
   await db
     .insert(chatConversationParticipants)
     .values({
@@ -105,6 +121,7 @@ async function upsertParticipant(
       membershipStatus: "active",
       joinedAt: now,
       leftAt: null,
+      adminExcludedAt: null,
     })
     .onConflictDoUpdate({
       target: [
@@ -112,13 +129,45 @@ async function upsertParticipant(
         chatConversationParticipants.recipientKind,
         chatConversationParticipants.recipientId,
       ],
-      set: {
-        participantRole: input.participantRole,
-        membershipStatus: "active",
-        leftAt: null,
-        joinedAt: now,
-      },
+      set: conflictSet,
     })
+}
+
+export async function revokeParentParticipantByAdmin(
+  db: DbExecutor,
+  conversationId: string,
+  parentAccountId: string,
+) {
+  const now = new Date()
+  await db
+    .update(chatConversationParticipants)
+    .set({ membershipStatus: "revoked", leftAt: now, adminExcludedAt: now })
+    .where(
+      and(
+        eq(chatConversationParticipants.conversationId, conversationId),
+        eq(chatConversationParticipants.recipientKind, "portal_parent"),
+        eq(chatConversationParticipants.recipientId, parentAccountId),
+        eq(chatConversationParticipants.membershipStatus, "active"),
+      ),
+    )
+}
+
+export async function addParentParticipantByAdmin(
+  db: DbExecutor,
+  input: {
+    schoolId: string
+    conversationId: string
+    parentAccountId: string
+  },
+) {
+  await upsertParticipant(db, {
+    schoolId: input.schoolId,
+    conversationId: input.conversationId,
+    recipientKind: "portal_parent",
+    recipientId: input.parentAccountId,
+    participantRole: "read_only",
+    clearAdminExclusion: true,
+  })
 }
 
 async function revokeParticipant(
@@ -284,7 +333,22 @@ export async function reconcileSectionParentGroup(
       await revokeParticipant(db, conversationId, "portal_parent", row.recipientId)
     }
   }
+  const excludedRows = await db
+    .select({ recipientId: chatConversationParticipants.recipientId })
+    .from(chatConversationParticipants)
+    .where(
+      and(
+        eq(chatConversationParticipants.conversationId, conversationId),
+        eq(chatConversationParticipants.recipientKind, "portal_parent"),
+        sql`${chatConversationParticipants.adminExcludedAt} is not null`,
+      ),
+    )
+  const adminExcludedParentIds = new Set(excludedRows.map((r) => r.recipientId))
+
   for (const parentId of allowedParentIds) {
+    if (adminExcludedParentIds.has(parentId)) {
+      continue
+    }
     await upsertParticipant(db, {
       schoolId: scope.schoolId,
       conversationId,

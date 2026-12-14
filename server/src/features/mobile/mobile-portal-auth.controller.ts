@@ -1,4 +1,4 @@
-import type { Request, Response } from "express"
+import type { NextFunction, Request, Response } from "express"
 
 import { ApiError } from "../platform/errors"
 import * as portalService from "../school/portal-auth/service"
@@ -43,10 +43,14 @@ function sessionPayload(issued: portalService.IssuedPortalSession) {
   }
 }
 
-export async function lookupSchool(req: Request, res: Response) {
-  const code = schoolCodeSchema.parse(req.params.schoolCode)
-  const school = await publicSchoolByCode(code, meta(req).ipAddress)
-  res.json({ school })
+export async function lookupSchool(req: Request, res: Response, next: NextFunction) {
+  try {
+    const code = schoolCodeSchema.parse(req.params.schoolCode)
+    const school = await publicSchoolByCode(code, meta(req).ipAddress)
+    res.json({ school })
+  } catch (error) {
+    next(error)
+  }
 }
 
 export async function mobileLogin(req: Request, res: Response) {

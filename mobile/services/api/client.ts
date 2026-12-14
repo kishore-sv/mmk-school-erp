@@ -83,7 +83,12 @@ export async function mobileApi<T>(
     headers.set("ngrok-skip-browser-warning", "true")
   }
 
-  const doFetch = () => fetch(url, { ...init, headers })
+  const doFetch = () =>
+    fetch(url, {
+      ...init,
+      headers,
+      signal: init.signal ?? AbortSignal.timeout(25_000),
+    })
 
   let response = await doFetch()
 
@@ -105,13 +110,25 @@ export async function mobileApi<T>(
     return undefined as T
   }
 
-  const body = (await response.json().catch(() => null)) as {
-    error?: { message?: string; code?: string }
-    message?: string
-  } | null
+  const contentType = response.headers.get("content-type") ?? ""
+  const body = contentType.includes("application/json")
+    ? ((await response.json().catch(() => null)) as {
+        error?: { message?: string; code?: string }
+        message?: string
+      } | null)
+    : null
 
   if (!response.ok) {
-    const message = body?.error?.message?.trim() || body?.message?.trim() || "The request could not be completed."
+    let message = body?.error?.message?.trim() || body?.message?.trim() || "The request could not be completed."
+    if ((response.status === 502 || response.status === 503) && baseUrl.includes("ngrok")) {
+      message =
+        "Cannot reach your API through ngrok. Run the server on port 4000 and use `ngrok http 4000`, then restart Expo with cache cleared."
+    } else if (response.status === 502 || response.status === 503) {
+      message = "Cannot reach the API server. Confirm it is running and your device can reach it."
+    } else if (!body && contentType.includes("text/html")) {
+      message =
+        "The server returned an unexpected page instead of JSON. Check EXPO_PUBLIC_API_BASE_URL and ngrok setup."
+    }
     const error = new Error(message) as ApiFailure
     error.status = response.status
     error.code = body?.error?.code

@@ -9,6 +9,7 @@ module.exports = {
     extend: {
       colors: {
         background: "#ffffff",
+        card: "#ffffff",
         foreground: "#0a0a0a",
         primary: "#1447e6",
         "primary-foreground": "#FFFFFF",

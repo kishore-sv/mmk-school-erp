@@ -11,6 +11,7 @@ export const RealtimeEvents = {
   chatTypingStart: "chat:typing:start",
   chatTypingStop: "chat:typing:stop",
   chatReadUpdate: "chat:read:update",
+  chatParticipantsUpdate: "chat:participants:update",
 
   notificationNew: "notification:new",
   notificationUnreadCount: "notification:unread-count",
@@ -48,6 +49,11 @@ export type ChatReadUpdatePayload = {
   messageId: string
   readerId: string
   readAt: string
+}
+
+export type ChatParticipantsUpdatePayload = {
+  conversationId: string
+  memberCount: number
 }
 
 export const ChatConversationJoin = "chat:conversation:join" as const

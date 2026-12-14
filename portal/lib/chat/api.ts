@@ -87,3 +87,60 @@ export async function openPrivateConversation(studentId: string, parentAccountId
     body: JSON.stringify({ studentId, parentAccountId }),
   })
 }
+
+export type ClassGroupMember = {
+  parentAccountId: string | null
+  staffAccountId: string | null
+  displayName: string
+  role: "group_admin" | "parent"
+  participantRole: "admin" | "read_only" | "member"
+  studentNames: string[]
+  photoUrl: string | null
+  avatarSeed: string
+}
+
+export type ClassGroupInfo = {
+  conversationId: string
+  title: string | null
+  academicYearName: string | null
+  gradeName: string | null
+  sectionName: string | null
+  memberCount: number
+  canManageMembers: boolean
+  administrators: Array<{ staffAccountId: string; displayName: string; photoUrl: string | null }>
+  avatar: ConversationAvatar
+  members: ClassGroupMember[]
+}
+
+export type EligibleGroupParent = {
+  parentAccountId: string
+  parentName: string
+  studentNames: string[]
+  photoUrl: string | null
+  avatarSeed: string
+}
+
+export async function fetchClassGroupInfo(conversationId: string) {
+  return portalApi<{ group: ClassGroupInfo }>(`/realtime/chat/conversations/${conversationId}/group`)
+}
+
+export async function searchEligibleGroupMembers(conversationId: string, query?: string) {
+  const q = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""
+  return portalApi<{ items: EligibleGroupParent[] }>(
+    `/realtime/chat/conversations/${conversationId}/eligible-members${q}`,
+  )
+}
+
+export async function addClassGroupMembers(conversationId: string, parentAccountIds: string[]) {
+  return portalApi<{ group: ClassGroupInfo }>(`/realtime/chat/conversations/${conversationId}/members`, {
+    method: "POST",
+    body: JSON.stringify({ parentAccountIds }),
+  })
+}
+
+export async function removeClassGroupMember(conversationId: string, parentAccountId: string) {
+  return portalApi<{ group: ClassGroupInfo }>(
+    `/realtime/chat/conversations/${conversationId}/members/${parentAccountId}`,
+    { method: "DELETE" },
+  )
+}

@@ -79,6 +79,7 @@ export async function parentAvatarsForConversations(
       parentAccountId: parentAccounts.id,
       displayName: parentProfiles.fullName,
       parentProfileId: parentProfiles.id,
+      photoObjectKey: parentProfiles.photoObjectKey,
     })
     .from(parentAccounts)
     .innerJoin(parentProfiles, eq(parentProfiles.id, parentAccounts.parentProfileId))
@@ -87,7 +88,7 @@ export async function parentAvatarsForConversations(
   for (const row of rows) {
     map.set(row.parentAccountId, {
       kind: "parent",
-      photoUrl: null,
+      photoUrl: await assetUrl(row.photoObjectKey),
       seed: row.parentProfileId,
       displayName: row.displayName,
     })

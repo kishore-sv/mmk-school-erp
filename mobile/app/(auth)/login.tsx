@@ -7,6 +7,7 @@ import { AuthFormScroll } from "../../components/auth/auth-form-scroll"
 import { RoleSelect } from "../../components/auth/role-select"
 import { PrimaryButton } from "../../components/ui/primary-button"
 import { TextField } from "../../components/ui/text-field"
+import { isValidSchoolCodeFormat, normalizeSchoolCodeInput } from "../../lib/normalize-school-code"
 import { lookupSchool } from "../../services/auth/auth-api"
 import { loadLastSchoolCode } from "../../services/auth/session-store"
 import { useAuth } from "../../hooks/use-auth"
@@ -36,8 +37,12 @@ export default function LoginScreen() {
   }, [])
 
   const resolveSchool = useCallback(async (code: string) => {
-    const trimmed = code.trim().toLowerCase()
+    const trimmed = normalizeSchoolCodeInput(code)
     if (!trimmed) {
+      setResolvedSchool(null)
+      return
+    }
+    if (!isValidSchoolCodeFormat(trimmed)) {
       setResolvedSchool(null)
       return
     }
@@ -75,11 +80,16 @@ export default function LoginScreen() {
 
   async function onSubmit() {
     const errors: Record<string, string> = {}
-    if (!schoolCode.trim()) errors.schoolCode = "School code is required."
+    const normalizedCode = normalizeSchoolCodeInput(schoolCode)
+    if (!normalizedCode) errors.schoolCode = "School code is required."
     if (!role) errors.role = "Select your user type."
     if (!username.trim()) errors.username = "Username is required."
     if (!password) errors.password = "Password is required."
-    if (!resolvedSchool) errors.schoolCode = errors.schoolCode || "Enter a valid school code."
+    if (!resolvedSchool) {
+      errors.schoolCode =
+        errors.schoolCode ||
+        (lookupPending ? "Still looking up your school…" : "Enter a valid school code (example: bharath-school).")
+    }
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
 
@@ -91,7 +101,7 @@ export default function LoginScreen() {
     setFormError("")
     try {
       await login({
-        schoolCode: schoolCode.trim().toLowerCase(),
+        schoolCode: normalizedCode,
         role: role!,
         username: username.trim(),
         password,
@@ -188,7 +198,7 @@ export default function LoginScreen() {
           <Text className="text-sm text-muted-foreground">Contact your school office if you are locked out.</Text>
         ) : null}
 
-        <PrimaryButton label="Login" onPress={() => void onSubmit()} loading={pending} disabled={pending} />
+        <PrimaryButton className="mb-10" label="Login" onPress={() => void onSubmit()} loading={pending} disabled={pending} />
     </AuthFormScroll>
   )
 }

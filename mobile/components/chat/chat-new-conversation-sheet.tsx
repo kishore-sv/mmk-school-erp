@@ -48,7 +48,7 @@ type ChatNewConversationSheetProps = {
 
 export function ChatNewConversationSheet({ sheetRef, role, onSelectUser }: ChatNewConversationSheetProps) {
   const text = copy[role]
-  const snapPoints = useMemo(() => ["72%"], [])
+  const snapPoints = useMemo(() => ["80%"], [])
   const { user, getAccessToken } = useAuth()
 
   const [query, setQuery] = useState("")

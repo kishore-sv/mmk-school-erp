@@ -9,12 +9,23 @@ import {
   verifyOtpSchema,
 } from "../school/portal-auth/schemas"
 
+function normalizeSchoolCode(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[.\s]+$/g, "")
+    .replace(/\s+/g, "")
+}
+
 export const schoolCodeSchema = z
   .string()
   .trim()
   .min(1)
   .max(63)
-  .transform((value) => value.toLowerCase())
+  .transform(normalizeSchoolCode)
+  .refine((value) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value), {
+    message: "Enter a valid school code.",
+  })
 
 export const mobileLoginSchema = loginSchema.extend({
   schoolCode: schoolCodeSchema,

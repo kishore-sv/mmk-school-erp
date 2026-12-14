@@ -11,6 +11,7 @@ import {
 } from "@tabler/icons-react"
 
 import { ChatConversationAvatar } from "@/components/chat/chat-conversation-avatar"
+import { ChatGroupInfoPanel } from "@/components/chat/chat-group-info-panel"
 import { ChatDateSeparator } from "@/components/chat/chat-date-separator"
 import { ChatMessageReceipt } from "@/components/chat/chat-message-receipt"
 import { PortalEmptyState } from "@/components/portal-empty-state"
@@ -147,6 +148,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false)
 
   const [contactOpen, setContactOpen] = useState(false)
   const [contactQuery, setContactQuery] = useState("")
@@ -554,7 +556,19 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
             ) : (
               <>
                 <CardHeader className="shrink-0 border-b py-4">
-                  <div className="flex items-start gap-3">
+                  <button
+                    type="button"
+                    className={cn(
+                      "flex w-full items-start gap-3 text-left",
+                      selected.conversationType === "CLASS_GROUP" && "rounded-lg transition-colors hover:bg-muted/50",
+                    )}
+                    disabled={selected.conversationType !== "CLASS_GROUP"}
+                    onClick={() => {
+                      if (selected.conversationType === "CLASS_GROUP") {
+                        setGroupInfoOpen(true)
+                      }
+                    }}
+                  >
                     <ChatConversationAvatar avatar={selected.avatar} size="lg" className="mt-0.5" />
                     <div className="min-w-0">
                       <CardTitle className="text-base">{conversationTitle(selected)}</CardTitle>
@@ -564,8 +578,15 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                           "Messages"}
                       </CardDescription>
                     </div>
-                  </div>
+                  </button>
                 </CardHeader>
+                {selected.conversationType === "CLASS_GROUP" ? (
+                  <ChatGroupInfoPanel
+                    conversationId={selected.id}
+                    open={groupInfoOpen}
+                    onOpenChange={setGroupInfoOpen}
+                  />
+                ) : null}
 
                 <div className="flex min-h-0 flex-1 flex-col">
                   {messagesLoading ? (

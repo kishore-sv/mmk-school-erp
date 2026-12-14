@@ -115,6 +115,8 @@ export const chatConversationParticipants = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     leftAt: timestamp("left_at", { withTimezone: true }),
     lastReadAt: timestamp("last_read_at", { withTimezone: true }),
+    /** When set, auto-provisioning must not re-add this parent until a class teacher adds them back. */
+    adminExcludedAt: timestamp("admin_excluded_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("chat_participants_unique").on(table.conversationId, table.recipientKind, table.recipientId),

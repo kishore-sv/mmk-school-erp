@@ -3,8 +3,14 @@ import { z } from "zod"
 
 import { ApiError } from "../platform/errors"
 import * as chat from "./chat.service"
-import { assertTeacherMayOpenPrivate } from "./chat/chat-provisioning.service"
 import { searchTeacherEligibleContacts } from "./chat/chat-eligibility.service"
+import {
+  addClassGroupMembers,
+  getClassGroupInfo,
+  removeClassGroupMember,
+  searchEligibleParentsForClassGroup,
+} from "./chat/chat-group-members.service"
+import { assertTeacherMayOpenPrivate } from "./chat/chat-provisioning.service"
 import * as notifications from "./notifications.service"
 import * as pushTokens from "./push-tokens.service"
 import { recipientKindForPrincipal } from "./recipient"
@@ -169,6 +175,92 @@ export const chatUnreadCountHandler: RequestHandler = async (req, res, next) => 
     const scope = portalChatScope(req)
     const count = await chat.unreadMessageCount(scope)
     res.json({ count })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getClassGroupInfoHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const group = await getClassGroupInfo({
+      schoolId: scope.schoolId,
+      conversationId,
+      viewerKind: scope.kind,
+      viewerId: scope.recipientId,
+      staffId: scope.staffId,
+    })
+    res.json({ group })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const searchClassGroupEligibleMembersHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    if (scope.kind !== "portal_teacher" || !scope.staffId) {
+      throw new ApiError(403, "FORBIDDEN", "Only class teachers can add group members.")
+    }
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const query = typeof req.query.q === "string" ? req.query.q : undefined
+    const items = await searchEligibleParentsForClassGroup({
+      schoolId: scope.schoolId,
+      conversationId,
+      teacherAccountId: scope.recipientId,
+      staffId: scope.staffId,
+      query,
+    })
+    res.json({ items })
+  } catch (error) {
+    next(error)
+  }
+}
+
+const addGroupMembersSchema = z.object({
+  parentAccountIds: z.array(z.string().uuid()).min(1).max(50),
+})
+
+export const addClassGroupMembersHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    if (scope.kind !== "portal_teacher" || !scope.staffId) {
+      throw new ApiError(403, "FORBIDDEN", "Only class teachers can add group members.")
+    }
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const body = addGroupMembersSchema.parse(req.body)
+    const group = await addClassGroupMembers({
+      schoolId: scope.schoolId,
+      tenantId: scope.tenantId,
+      conversationId,
+      teacherAccountId: scope.recipientId,
+      staffId: scope.staffId,
+      parentAccountIds: body.parentAccountIds,
+    })
+    res.status(200).json({ group })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const removeClassGroupMemberHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const scope = portalChatScope(req)
+    if (scope.kind !== "portal_teacher" || !scope.staffId) {
+      throw new ApiError(403, "FORBIDDEN", "Only class teachers can remove group members.")
+    }
+    const conversationId = z.string().uuid().parse(req.params.conversationId)
+    const parentAccountId = z.string().uuid().parse(req.params.parentAccountId)
+    const group = await removeClassGroupMember({
+      schoolId: scope.schoolId,
+      tenantId: scope.tenantId,
+      conversationId,
+      teacherAccountId: scope.recipientId,
+      staffId: scope.staffId,
+      parentAccountId,
+    })
+    res.json({ group })
   } catch (error) {
     next(error)
   }

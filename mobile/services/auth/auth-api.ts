@@ -1,12 +1,39 @@
+import { isValidSchoolCodeFormat, normalizeSchoolCodeInput } from "../../lib/normalize-school-code"
 import type { MobileSession, PortalRole, PortalUser, PublicSchool } from "../../types/portal"
 import { mobileApi } from "../api/client"
 import { saveSchoolBrand } from "./school-brand-cache"
 import { refreshPortalSession } from "./refresh-session"
 
 export async function lookupSchool(schoolCode: string): Promise<PublicSchool> {
-  const code = schoolCode.trim().toLowerCase()
-  const result = await mobileApi<{ school: PublicSchool }>(`/v1/mobile/schools/${encodeURIComponent(code)}`)
+  const code = normalizeSchoolCodeInput(schoolCode)
+  if (!code) {
+    throw new Error("School code is required.")
+  }
+  if (!isValidSchoolCodeFormat(code)) {
+    throw new Error("Enter a valid school code (example: bharath-school).")
+  }
+  let result: { school?: PublicSchool }
+  try {
+    result = await mobileApi<{ school: PublicSchool }>(`/v1/mobile/schools/${encodeURIComponent(code)}`)
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new Error(
+        "School lookup timed out. Check that the API is running, ngrok forwards to port 4000, and restart Expo after changing .env.",
+      )
+    }
+    if (error instanceof Error && /network request failed/i.test(error.message)) {
+      throw new Error(
+        "Cannot reach the API. On a physical device, set EXPO_PUBLIC_API_BASE_URL in mobile/.env to your ngrok URL and run `npx expo start -c`.",
+      )
+    }
+    throw error
+  }
   const school = result.school
+  if (!school?.schoolCode?.trim()) {
+    throw new Error(
+      "Unexpected response from the school server. Check EXPO_PUBLIC_API_BASE_URL and that ngrok points to port 4000.",
+    )
+  }
   await saveSchoolBrand(school)
   return school
 }

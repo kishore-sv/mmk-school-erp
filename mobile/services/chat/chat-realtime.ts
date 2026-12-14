@@ -4,6 +4,7 @@ import {
   ChatConversationJoin,
   RealtimeEvents,
   type ChatMessageDto,
+  type ChatParticipantsUpdatePayload,
   type ChatReadUpdatePayload,
   type RealtimeEnvelope,
 } from "../realtime/protocol"
@@ -11,15 +12,18 @@ import { getMobileRealtimeSocket } from "../realtime/socket-client"
 
 type ChatMessageListener = (message: ChatMessageDto) => void
 type ChatReadListener = (update: ChatReadUpdatePayload) => void
+type ChatParticipantsListener = (update: ChatParticipantsUpdatePayload) => void
 type ChatListListener = () => void
 
 const messageListeners = new Set<ChatMessageListener>()
 const readListeners = new Set<ChatReadListener>()
+const participantsListeners = new Set<ChatParticipantsListener>()
 const listListeners = new Set<ChatListListener>()
 
 type SocketChatHandlers = {
   onMessageNew: (raw: RealtimeEnvelope | ChatMessageDto) => void
   onReadUpdate: (raw: RealtimeEnvelope | ChatReadUpdatePayload) => void
+  onParticipantsUpdate: (raw: RealtimeEnvelope | ChatParticipantsUpdatePayload) => void
 }
 
 const handlersBySocket = new WeakMap<Socket, SocketChatHandlers>()
@@ -72,12 +76,18 @@ export function subscribeChatReadAny(listener: ChatReadListener): () => void {
   return () => readListeners.delete(listener)
 }
 
+export function subscribeChatParticipantsUpdate(listener: ChatParticipantsListener): () => void {
+  participantsListeners.add(listener)
+  return () => participantsListeners.delete(listener)
+}
+
 /** Register Socket.IO chat listeners (idempotent per socket). */
 export function attachMobileChatRealtimeHandlers(socket: Socket): void {
   const existing = handlersBySocket.get(socket)
   if (existing) {
     socket.off(RealtimeEvents.chatMessageNew, existing.onMessageNew)
     socket.off(RealtimeEvents.chatReadUpdate, existing.onReadUpdate)
+    socket.off(RealtimeEvents.chatParticipantsUpdate, existing.onParticipantsUpdate)
   }
 
   const onMessageNew = (raw: RealtimeEnvelope | ChatMessageDto) => {
@@ -96,9 +106,30 @@ export function attachMobileChatRealtimeHandlers(socket: Socket): void {
     notifyRead(update)
   }
 
+  const onParticipantsUpdate = (raw: RealtimeEnvelope | ChatParticipantsUpdatePayload) => {
+    let update: ChatParticipantsUpdatePayload | null = null
+    if (raw && typeof raw === "object" && "payload" in raw && raw.payload) {
+      const payload = raw.payload as ChatParticipantsUpdatePayload
+      update = payload?.conversationId ? payload : null
+    } else {
+      const direct = raw as ChatParticipantsUpdatePayload
+      update = direct?.conversationId ? direct : null
+    }
+    if (!update) {
+      return
+    }
+    for (const listener of participantsListeners) {
+      listener(update)
+    }
+    for (const listener of listListeners) {
+      listener()
+    }
+  }
+
   socket.on(RealtimeEvents.chatMessageNew, onMessageNew)
   socket.on(RealtimeEvents.chatReadUpdate, onReadUpdate)
-  handlersBySocket.set(socket, { onMessageNew, onReadUpdate })
+  socket.on(RealtimeEvents.chatParticipantsUpdate, onParticipantsUpdate)
+  handlersBySocket.set(socket, { onMessageNew, onReadUpdate, onParticipantsUpdate })
 }
 
 export function joinChatConversation(conversationId: string): Promise<boolean> {

@@ -32,9 +32,13 @@ import {
   deactivatePushTokenHandler,
   listAnnouncementsHandler,
   chatUnreadCountHandler,
+  addClassGroupMembersHandler,
+  getClassGroupInfoHandler,
   getConversationHandler,
   listConversationsHandler,
   listMessagesHandler,
+  removeClassGroupMemberHandler,
+  searchClassGroupEligibleMembersHandler,
   listNotificationsHandler,
   markAllNotificationsReadHandler,
   markConversationReadHandler,
@@ -57,6 +61,14 @@ function registerTenantRealtimeRoutes(router: Router, write: RequestHandler[]) {
   router.get("/chat/contacts", searchTeacherChatContactsHandler)
   router.post("/chat/conversations/private", ...write, openPrivateConversationHandler)
   router.get("/chat/conversations/:conversationId", getConversationHandler)
+  router.get("/chat/conversations/:conversationId/group", getClassGroupInfoHandler)
+  router.get("/chat/conversations/:conversationId/eligible-members", searchClassGroupEligibleMembersHandler)
+  router.post("/chat/conversations/:conversationId/members", ...write, addClassGroupMembersHandler)
+  router.delete(
+    "/chat/conversations/:conversationId/members/:parentAccountId",
+    ...write,
+    removeClassGroupMemberHandler,
+  )
   router.get("/chat/conversations/:conversationId/messages", listMessagesHandler)
   router.post("/chat/conversations/:conversationId/read", ...write, markConversationReadHandler)
   router.post("/chat/conversations/:conversationId/messages", ...write, sendMessageHandler)

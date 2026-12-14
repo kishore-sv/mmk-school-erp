@@ -15,8 +15,10 @@ if (env.NODE_ENV !== "production") {
 
 const app = createApp()
 
-const server = app.listen(env.PORT, "127.0.0.1", async () => {
+const listenHost = env.NODE_ENV === "production" ? "127.0.0.1" : "0.0.0.0"
+const server = app.listen(env.PORT, listenHost, async () => {
   log("info", "server listening", {
+    host: listenHost,
     port: env.PORT,
     schoolPortalPublicBaseDomain:
       process.env.SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN?.trim() ||

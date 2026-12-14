@@ -274,6 +274,20 @@
       "when": 1798728000000,
       "tag": "0038_admission_enquiries_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798814400000,
+      "tag": "0039_admission_dashboard_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798900800000,
+      "tag": "0040_chat_group_admin_member_exclusion",
+      "breakpoints": true
     }
   ]
 }

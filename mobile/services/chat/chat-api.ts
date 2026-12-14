@@ -144,3 +144,85 @@ export async function openPrivateConversation(
     body: JSON.stringify(input),
   })
 }
+
+export type ClassGroupMember = {
+  parentAccountId: string | null
+  staffAccountId: string | null
+  displayName: string
+  role: "group_admin" | "parent"
+  participantRole: "admin" | "read_only" | "member"
+  studentNames: string[]
+  photoUrl: string | null
+  avatarSeed: string
+}
+
+export type ClassGroupInfo = {
+  conversationId: string
+  title: string | null
+  academicYearName: string | null
+  gradeName: string | null
+  sectionName: string | null
+  memberCount: number
+  canManageMembers: boolean
+  administrators: Array<{ staffAccountId: string; displayName: string; photoUrl: string | null }>
+  avatar: ConversationAvatar
+  members: ClassGroupMember[]
+}
+
+export type EligibleGroupParent = {
+  parentAccountId: string
+  parentName: string
+  studentNames: string[]
+  photoUrl: string | null
+  avatarSeed: string
+}
+
+export async function fetchClassGroupInfo(schoolCode: string, accessToken: string, conversationId: string) {
+  return mobileApi<{ group: ClassGroupInfo }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/group`,
+    { schoolCode, accessToken },
+  )
+}
+
+export async function searchEligibleGroupMembers(
+  schoolCode: string,
+  accessToken: string,
+  conversationId: string,
+  query?: string,
+) {
+  const q = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""
+  const payload = await mobileApi<{ items: EligibleGroupParent[] }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/eligible-members${q}`,
+    { schoolCode, accessToken },
+  )
+  return normalizeListItems(payload)
+}
+
+export async function addClassGroupMembers(
+  schoolCode: string,
+  accessToken: string,
+  conversationId: string,
+  parentAccountIds: string[],
+) {
+  return mobileApi<{ group: ClassGroupInfo }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/members`,
+    {
+      schoolCode,
+      accessToken,
+      method: "POST",
+      body: JSON.stringify({ parentAccountIds }),
+    },
+  )
+}
+
+export async function removeClassGroupMember(
+  schoolCode: string,
+  accessToken: string,
+  conversationId: string,
+  parentAccountId: string,
+) {
+  return mobileApi<{ group: ClassGroupInfo }>(
+    `/v1/mobile/portal/realtime/chat/conversations/${conversationId}/members/${parentAccountId}`,
+    { schoolCode, accessToken, method: "DELETE" },
+  )
+}

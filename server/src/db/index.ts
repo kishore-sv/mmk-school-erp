@@ -12,6 +12,9 @@ function openDatabase() {
 
 export type Database = ReturnType<typeof openDatabase>
 
+/** Database handle or transaction passed to nested service calls. */
+export type DbExecutor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0]
+
 let database: ReturnType<typeof openDatabase> | null = null
 
 export function getDb() {

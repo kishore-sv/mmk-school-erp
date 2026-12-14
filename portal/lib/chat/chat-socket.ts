@@ -3,13 +3,21 @@ import type { Socket } from "socket.io-client"
 import {
   CHAT_CHANGED_EVENT,
   CHAT_MESSAGE_NEW_EVENT,
+  CHAT_PARTICIPANTS_UPDATE_EVENT,
   CHAT_READ_UPDATE_EVENT,
 } from "@/lib/chat/use-chat-realtime"
-import { RealtimeEvents, type ChatMessageDto, type ChatReadUpdatePayload, type RealtimeEnvelope } from "@/lib/realtime/protocol"
+import {
+  RealtimeEvents,
+  type ChatMessageDto,
+  type ChatParticipantsUpdatePayload,
+  type ChatReadUpdatePayload,
+  type RealtimeEnvelope,
+} from "@/lib/realtime/protocol"
 
 type ChatSocketHandlers = {
   onMessageNew: (raw: RealtimeEnvelope | ChatMessageDto) => void
   onReadUpdate: (raw: RealtimeEnvelope | ChatReadUpdatePayload) => void
+  onParticipantsUpdate: (raw: RealtimeEnvelope | ChatParticipantsUpdatePayload) => void
 }
 
 const handlersBySocket = new WeakMap<Socket, ChatSocketHandlers>()
@@ -55,9 +63,26 @@ export function bindChatSocketListeners(socket: Socket): void {
     window.dispatchEvent(new CustomEvent(CHAT_READ_UPDATE_EVENT, { detail: update }))
   }
 
-  handlersBySocket.set(socket, { onMessageNew, onReadUpdate })
+  const onParticipantsUpdate = (raw: RealtimeEnvelope | ChatParticipantsUpdatePayload) => {
+    let update: ChatParticipantsUpdatePayload | null = null
+    if (raw && typeof raw === "object" && "payload" in raw && raw.payload) {
+      const payload = raw.payload as ChatParticipantsUpdatePayload
+      update = payload?.conversationId ? payload : null
+    } else {
+      const direct = raw as ChatParticipantsUpdatePayload
+      update = direct?.conversationId ? direct : null
+    }
+    if (!update || typeof window === "undefined") {
+      return
+    }
+    window.dispatchEvent(new CustomEvent(CHAT_PARTICIPANTS_UPDATE_EVENT, { detail: update }))
+    window.dispatchEvent(new CustomEvent(CHAT_CHANGED_EVENT))
+  }
+
+  handlersBySocket.set(socket, { onMessageNew, onReadUpdate, onParticipantsUpdate })
   socket.on(RealtimeEvents.chatMessageNew, onMessageNew)
   socket.on(RealtimeEvents.chatReadUpdate, onReadUpdate)
+  socket.on(RealtimeEvents.chatParticipantsUpdate, onParticipantsUpdate)
 }
 
 export function unbindChatSocketListeners(socket: Socket): void {
@@ -67,5 +92,6 @@ export function unbindChatSocketListeners(socket: Socket): void {
   }
   socket.off(RealtimeEvents.chatMessageNew, handlers.onMessageNew)
   socket.off(RealtimeEvents.chatReadUpdate, handlers.onReadUpdate)
+  socket.off(RealtimeEvents.chatParticipantsUpdate, handlers.onParticipantsUpdate)
   handlersBySocket.delete(socket)
 }

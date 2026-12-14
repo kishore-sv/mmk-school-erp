@@ -1,0 +1,1 @@
+ALTER TABLE "chat_conversation_participants" ADD COLUMN "admin_excluded_at" timestamp with time zone;--> statement-breakpoint

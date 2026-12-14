@@ -488,26 +488,43 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
           >
             <Ionicons name="chevron-back" size={26} color="#000" />
           </Pressable>
-          <View
-            className="h-12 w-12 items-center -ml-2 mt-2 justify-center overflow-hidden rounded-full"
-            style={{
-              borderWidth: 2,
-              borderColor: "rgba(255,255,255,0.35)",
-              backgroundColor: threadAvatar ? "transparent" : "rgba(0,0,0,0.2)",
+          <Pressable
+            disabled={conversationType !== "CLASS_GROUP"}
+            onPress={() => {
+              if (conversationType !== "CLASS_GROUP" || !conversationId) {
+                return
+              }
+              const pathname =
+                _role === "parent"
+                  ? "/(parent)/communication/group-info"
+                  : "/(teacher)/communication/group-info"
+              router.push({ pathname, params: { conversationId } })
             }}
+            className="min-w-0 flex-1 flex-row items-center gap-2"
           >
-            {threadAvatar ? (
-              <ChatConversationAvatar avatar={threadAvatar} size={44} />
-            ) : (
-              <Text className="text-base font-semibold text-black">{headerTitle.slice(0, 1).toUpperCase()}</Text>
-            )}
-          </View>
-          <View className="min-w-0 flex-1 mt-1">
-            <Text className="text-xl font-semibold text-black" numberOfLines={1}>
-              {headerTitle}
-            </Text>
-            <Text className="mt-0.5 text-sm text-black/85">Parent–teacher chat</Text>
-          </View>
+            <View
+              className="h-12 w-12 items-center -ml-2 mt-2 justify-center overflow-hidden rounded-full"
+              style={{
+                borderWidth: 2,
+                borderColor: "rgba(255,255,255,0.35)",
+                backgroundColor: threadAvatar ? "transparent" : "rgba(0,0,0,0.2)",
+              }}
+            >
+              {threadAvatar ? (
+                <ChatConversationAvatar avatar={threadAvatar} size={44} />
+              ) : (
+                <Text className="text-base font-semibold text-black">{headerTitle.slice(0, 1).toUpperCase()}</Text>
+              )}
+            </View>
+            <View className="min-w-0 flex-1 mt-1">
+              <Text className="text-xl font-semibold text-black" numberOfLines={1}>
+                {headerTitle}
+              </Text>
+              <Text className="mt-0.5 text-sm text-black/85">
+                {conversationType === "CLASS_GROUP" ? "Tap for group info" : "Parent–teacher chat"}
+              </Text>
+            </View>
+          </Pressable>
         </View>
       </View>
 

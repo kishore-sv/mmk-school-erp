@@ -40,7 +40,22 @@ export async function publicSchoolByCode(codeInput: string, ipAddress: string) {
     throw new ApiError(403, "SCHOOL_UNAVAILABLE", "This school account is not available.")
   }
 
-  const logoUrl = await assetUrl(school.logoStorageKey)
+  let logoUrl: string | null = null
+  const logoKey = school.logoStorageKey
+  if (logoKey && /^https?:\/\//i.test(logoKey)) {
+    logoUrl = logoKey
+  } else if (logoKey) {
+    try {
+      logoUrl = await Promise.race([
+        assetUrl(logoKey),
+        new Promise<null>((resolve) => {
+          setTimeout(() => resolve(null), 2_500)
+        }),
+      ])
+    } catch {
+      logoUrl = null
+    }
+  }
   return {
     schoolCode: school.schoolCode,
     name: school.name,
