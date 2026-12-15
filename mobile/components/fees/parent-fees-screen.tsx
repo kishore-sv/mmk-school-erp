@@ -26,11 +26,33 @@ function installmentStatusLabel(status: string): string {
   return "Due"
 }
 
+function assignmentStatusLabel(obligation: PortalFeeObligation): string {
+  if (obligation.paymentStatus === "paid") return "Paid"
+  if (obligation.paymentStatus === "waived") return "Waived"
+  if (obligation.paymentStatus === "partially_paid") return "Partially paid"
+  return "Unpaid"
+}
+
+function paymentMethodLabel(row: PortalFeePaymentRow): string {
+  const base = row.paymentMethod.replaceAll("_", " ")
+  return row.provider ? `${base} (${row.provider})` : base
+}
+
+function openPayFeesOnWeb() {
+  router.push("/modals/fee-payment")
+}
+
 function ObligationCard({ obligation }: { obligation: PortalFeeObligation }) {
   const today = new Date().toISOString().slice(0, 10)
+  const statusLabel = assignmentStatusLabel(obligation)
   return (
     <View className="mb-4 rounded-xl border border-border bg-card p-4">
-      <Text className="text-base font-semibold text-foreground">{obligation.structureName}</Text>
+      <View className="flex-row items-start justify-between gap-2">
+        <Text className="flex-1 text-base font-semibold text-foreground">{obligation.structureName}</Text>
+        <View className="rounded-md border border-border px-2 py-0.5">
+          <Text className="text-xs font-medium text-muted-foreground">{statusLabel}</Text>
+        </View>
+      </View>
       <View className="mt-3 flex-row justify-between">
         <View>
           <Text className="text-xs text-muted-foreground">Payable</Text>
@@ -64,7 +86,9 @@ function ObligationCard({ obligation }: { obligation: PortalFeeObligation }) {
                   <Text className="text-xs text-muted-foreground">Due {inst.dueDate}</Text>
                 </View>
                 <View className="items-end">
-                  <Text className="text-sm text-foreground">{formatInr(inst.amountPaise - inst.paidPaise)}</Text>
+                  <Text className="text-sm font-medium text-foreground">
+                    {formatInr(inst.amountPaise - inst.paidPaise)}
+                  </Text>
                   <Text className={`text-xs ${overdue ? "text-destructive" : "text-muted-foreground"}`}>{label}</Text>
                 </View>
               </View>
@@ -141,6 +165,11 @@ export function PortalFeesScreen({ role }: { role: "parent" | "student" }) {
     void load()
   }
 
+  const obligationsEmptyMessage =
+    role === "parent"
+      ? "When the school assigns a fee structure to your child, balances and installments appear here."
+      : "When the school assigns a fee structure, balances and installments appear here."
+
   return (
     <View className="bg-background" style={{ flex: 1 }}>
       <ScreenHeader title="Fees" />
@@ -157,22 +186,6 @@ export function PortalFeesScreen({ role }: { role: "parent" | "student" }) {
           />
           <PrimaryButton label="Try again" onPress={() => void load()} />
         </View>
-      ) : obligations.length === 0 ? (
-        <View className="flex-1 px-4" style={{ paddingBottom: scrollBottomPadding }}>
-          <ScreenState
-            illustration={require("../../assets/illustrations/no-content.png")}
-            title="No fee assignments"
-            description={
-            role === "parent"
-              ? "There are no active fee structures assigned for the selected child this year."
-              : "There are no active fee structures assigned to you this year."
-          }
-          />
-          <Text className="mb-3 text-sm text-muted-foreground">
-            Online payments open in a secure web view. Card and UPI details are never entered in the app.
-          </Text>
-          <PrimaryButton label="Pay fees" onPress={() => router.push("/modals/fee-payment")} />
-        </View>
       ) : (
         <ScrollView
           className="flex-1 px-4"
@@ -180,9 +193,14 @@ export function PortalFeesScreen({ role }: { role: "parent" | "student" }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <View className="my-4 flex-row items-center justify-between rounded-xl bg-primary/10 px-4 py-3">
-            <View>
-              <Text className="text-xs text-muted-foreground">Total outstanding</Text>
+            <View className="flex-1 pr-3">
+              <Text className="text-xs text-muted-foreground">Outstanding balance</Text>
               <Text className="text-xl font-bold text-foreground">{formatInr(totalBalancePaise)}</Text>
+              <Text className="mt-1 text-xs text-muted-foreground">
+                {totalBalancePaise <= 0
+                  ? "No outstanding fee balance for the current academic year."
+                  : "Pay online with UPI, card, or net banking on the school portal."}
+              </Text>
             </View>
             {totalBalancePaise > 0 ? (
               <Ionicons name="wallet-outline" size={28} color="#625DF2" />
@@ -190,21 +208,34 @@ export function PortalFeesScreen({ role }: { role: "parent" | "student" }) {
               <Ionicons name="checkmark-circle-outline" size={28} color="#16a34a" />
             )}
           </View>
-          {obligations.map((obligation) => (
-            <ObligationCard key={obligation.assignmentId} obligation={obligation} />
-          ))}
+
+          <Text className="mb-2 text-base font-semibold text-foreground">Fee assignments</Text>
+          {obligations.length === 0 ? (
+            <Text className="mb-4 text-sm text-muted-foreground">{obligationsEmptyMessage}</Text>
+          ) : (
+            obligations.map((obligation) => (
+              <ObligationCard key={obligation.assignmentId} obligation={obligation} />
+            ))
+          )}
+
           <Text className="mb-2 mt-2 text-base font-semibold text-foreground">Payment history</Text>
+          <Text className="mb-3 text-xs text-muted-foreground">
+            Successful payments for the current academic year. Tap Receipt to view or download.
+          </Text>
           {payments.length === 0 ? (
             <Text className="mb-4 text-sm text-muted-foreground">No recorded payments yet.</Text>
           ) : (
             payments.map((row) => (
-              <View key={row.id} className="mb-3 flex-row items-center justify-between rounded-lg border border-border px-3 py-3">
+              <View
+                key={row.id}
+                className="mb-3 flex-row items-center justify-between rounded-lg border border-border px-3 py-3"
+              >
                 <View className="mr-2 flex-1">
                   <Text className="text-sm font-medium text-foreground">{row.structureName ?? "Fee payment"}</Text>
                   <Text className="text-xs text-muted-foreground">
-                    {new Date(row.paymentDate).toLocaleDateString("en-IN")} · {row.paymentMethod.replaceAll("_", " ")}
+                    {new Date(row.paymentDate).toLocaleDateString("en-IN")} · {paymentMethodLabel(row)}
                   </Text>
-                  <Text className="text-sm text-foreground">{formatInr(row.amountPaise)}</Text>
+                  <Text className="text-sm font-semibold text-foreground">{formatInr(row.amountPaise)}</Text>
                 </View>
                 {row.receiptId ? (
                   <Pressable
@@ -214,18 +245,18 @@ export function PortalFeesScreen({ role }: { role: "parent" | "student" }) {
                   >
                     <Text className="text-xs font-semibold text-primary">Receipt</Text>
                   </Pressable>
-                ) : null}
+                ) : (
+                  <Text className="text-xs text-muted-foreground">Pending</Text>
+                )}
               </View>
             ))
           )}
-          {totalBalancePaise > 0 ? (
-            <>
-              <Text className="mb-3 text-sm text-muted-foreground">
-                Tap below to pay online. You will complete payment on the school portal in a secure web view.
-              </Text>
-              <PrimaryButton label="Pay fees" onPress={() => router.push("/modals/fee-payment")} />
-            </>
-          ) : null}
+
+          <Text className="mb-3 text-sm text-muted-foreground">
+            Tap Pay fees to open the school website. Payment is completed there in a secure browser — card and UPI details
+            are never entered in the app.
+          </Text>
+          <PrimaryButton label="Pay fees" onPress={openPayFeesOnWeb} />
         </ScrollView>
       )}
       {user && getAccessToken() ? (
