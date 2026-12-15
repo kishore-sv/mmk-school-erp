@@ -97,7 +97,7 @@ function MediaItemCard({
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <div className="bg-muted aspect-[4/3]">
+      <div className="bg-muted aspect-4/3">
         {item.url && isImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.url} alt="" className="size-full object-cover" />
