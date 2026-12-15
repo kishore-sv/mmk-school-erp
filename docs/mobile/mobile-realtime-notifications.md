@@ -43,8 +43,8 @@
 ## Central state (independent)
 
 - `hooks/use-portal-inbox.tsx` (`PortalInboxProvider` in root layout)
-- **Notification state:** `notificationUnreadCount`, `reconcileNotifications()` — `GET /v1/mobile/portal/realtime/notifications/unread-count`
-- **Announcement state:** `hasUnreadAnnouncements`, `reconcileAnnouncements()` — `GET /v1/mobile/portal/realtime/announcements/inbox/unread-count`
+- **Notification state:** `notificationUnreadCount`, `reconcileNotifications()` - `GET /v1/mobile/portal/realtime/notifications/unread-count`
+- **Announcement state:** `hasUnreadAnnouncements`, `reconcileAnnouncements()` - `GET /v1/mobile/portal/realtime/announcements/inbox/unread-count`
 - Separate realtime buses: `notification-realtime.ts` vs `announcement-realtime.ts` (both attached once in `socket-client.ts`)
 - Failed reconcile on one API does not reset the other state (last known value retained)
 
@@ -87,15 +87,15 @@ cd mobile && bunx expo start
 
 Executed locally:
 
-- `cd mobile && bun run typecheck` — **PASS**
+- `cd mobile && bun run typecheck` - **PASS**
 
-Not executed on physical devices in this session (no device farm): foreground/background/terminated push, iOS, per-role flows — **not claimed PASS**.
+Not executed on physical devices in this session (no device farm): foreground/background/terminated push, iOS, per-role flows - **not claimed PASS**.
 
 ## Known limitations
 
 - Foreground **native** push is intentionally skipped when socket delivers and ack runs; use in-app toast
 - Bulk announcements process outbox serially; large sends need worker up for full FCM drain
-- Worker log `worker stopped` means process exited (Ctrl+C, `bun --watch` reload) — queued pushes are not sent until worker restarts
+- Worker log `worker stopped` means process exited (Ctrl+C, `bun --watch` reload) - queued pushes are not sent until worker restarts
 - Teacher portal notification list was added; bell on non-dashboard screens not added (only dashboard + settings entry)
 
 ## Files touched (implementation)

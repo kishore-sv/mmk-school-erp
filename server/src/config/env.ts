@@ -85,6 +85,9 @@ const envSchema = z.object({
   FEE_CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
   /** Public API origin returned to mobile for fee payment WebView (defaults to request host). */
   MOBILE_API_PUBLIC_BASE_URL: z.string().optional(),
+  ADMISSION_PORTAL_REVALIDATE_URL: z.string().optional(),
+  ADMISSION_PORTAL_REVALIDATE_SECRET: z.string().optional(),
+  ADMISSION_PORTAL_PREVIEW_SECRET: z.string().optional(),
 })
 
 export type Env = z.infer<typeof envSchema>

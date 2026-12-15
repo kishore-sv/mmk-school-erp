@@ -1,4 +1,4 @@
-# Phase B.1 — Staging deployment, validation, and sign-off
+# Phase B.1 - Staging deployment, validation, and sign-off
 
 This document covers staging configuration, acceptance testing, and deployment commands for notification Phase B reliability work. **Staging acceptance has not been executed in this repository run** unless your team records evidence below.
 

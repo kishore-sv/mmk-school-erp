@@ -95,7 +95,7 @@ Run:
 cd server && NODE_ENV=test bun test src/features/school/academic-notifications/academic-attendance-notifications.test.ts src/features/realtime/notifications/notification-visual-sync.test.ts src/features/realtime/notifications.test.ts
 ```
 
-**Last run (2026-12-02):** 39 pass, 0 fail — `academic-attendance-notifications.test.ts` (9), `notification-visual-sync.test.ts` (2), `notifications.test.ts` (20), `push-privacy.test.ts` (8).
+**Last run (2026-12-02):** 39 pass, 0 fail - `academic-attendance-notifications.test.ts` (9), `notification-visual-sync.test.ts` (2), `notifications.test.ts` (20), `push-privacy.test.ts` (8).
 
 ## Known limitations
 

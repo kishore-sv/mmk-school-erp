@@ -1,8 +1,10 @@
-import Link from "next/link"
-import { IconArrowRight } from "@tabler/icons-react"
-import { PublicAdmissionsSiteRenderer, type PublicSiteWebsite } from "@/features/public/public-admissions-site-renderer"
+import { Suspense } from "react"
 
-import { buttonVariants } from "@/components/ui/button"
+import { ApplicantAuthProvider } from "@/features/auth/applicant-auth"
+import { PublicAdmissionsSiteRenderer, type PublicSiteWebsite } from "@/features/public/public-admissions-site-renderer"
+import { PublicNavActions } from "@/features/public/public-nav-actions"
+import { themeStyleProps } from "@/lib/public-site/theme"
+
 import { formatDisplayDate } from "@/lib/format-display-date"
 import type { PortalContextResponse, PublishedWebsiteResponse } from "@/lib/admission-types"
 
@@ -28,41 +30,31 @@ export function PublicAdmissionsSite({
   const siteWebsite = website.website as PublicSiteWebsite
 
   return (
-    <PublicAdmissionsSiteRenderer
-        school={{
-          name: website.school.name,
-          logoUrl: website.school.logoUrl,
-          email: website.school.email,
-          phone: website.school.phone,
-          address: website.school.address,
-        }}
-        website={siteWebsite}
-        context={{
-          admissionsOpen: context.admissionsOpen,
-          academicYearName: context.academicYear?.name ?? null,
-          admissionStartDate: context.cycle?.opensOn ?? context.academicYear?.admissionStartDate ?? null,
-          admissionEndDate: context.cycle?.closesOn ?? context.academicYear?.admissionEndDate ?? null,
-          eligibleClassNames: context.eligibleClasses.map((g) => g.name),
-          applicationFeesEnabled: context.applicationFeesEnabled,
-          formatDate: formatDisplayDate,
-          navActions: <PublicNavActions admissionsOpen={context.admissionsOpen} />,
-        }}
-    />
-  )
-}
-
-function PublicNavActions({ admissionsOpen }: { admissionsOpen: boolean }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <Link className={buttonVariants({ variant: "outline" })} href="/login">
-        Sign in
-      </Link>
-      {admissionsOpen ? (
-        <Link className={buttonVariants()} href="/signup">
-          Start application
-          <IconArrowRight className="size-4" />
-        </Link>
-      ) : null}
+    <div className="min-h-svh bg-background text-foreground" style={themeStyleProps(context.portalTheme)}>
+      <Suspense fallback={null}>
+        <ApplicantAuthProvider theme={context.portalTheme}>
+          <PublicAdmissionsSiteRenderer
+            school={{
+              name: website.school.name,
+              logoUrl: website.school.logoUrl,
+              email: website.school.email,
+              phone: website.school.phone,
+              address: website.school.address,
+            }}
+            website={siteWebsite}
+            context={{
+              admissionsOpen: context.admissionsOpen,
+              academicYearName: context.academicYear?.name ?? null,
+              admissionStartDate: context.cycle?.opensOn ?? context.academicYear?.admissionStartDate ?? null,
+              admissionEndDate: context.cycle?.closesOn ?? context.academicYear?.admissionEndDate ?? null,
+              eligibleClassNames: context.eligibleClasses.map((g) => g.name),
+              applicationFeesEnabled: context.applicationFeesEnabled,
+              formatDate: formatDisplayDate,
+              navActions: <PublicNavActions admissionsOpen={context.admissionsOpen} />,
+            }}
+          />
+        </ApplicantAuthProvider>
+      </Suspense>
     </div>
   )
 }

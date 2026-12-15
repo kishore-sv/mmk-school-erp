@@ -10,11 +10,8 @@ export type PublishedWebsiteResponse = {
     bannerUrl: string | null
     address: string
   }
-  website: {
-    templateId: string
-    theme: { primary: string; accent: string; muted: string }
-    sections: Array<Record<string, unknown> & { type: string; enabled?: boolean }>
-  }
+  website: Record<string, unknown>
+  publicationVersion?: number
   settings?: {
     websiteEnabled: boolean
     applicationsEnabled: boolean
@@ -33,8 +30,22 @@ export type PublishedWebsiteResponse = {
   publishedAt: string | null
 }
 
+export type PortalThemeTokens = {
+  primary: string
+  secondary?: string
+  background?: string
+  foreground?: string
+  muted: string
+  mutedForeground?: string
+  accent: string
+  border?: string
+  card?: string
+  destructive?: string
+}
+
 export type PortalContextResponse = {
   school: { name: string; schoolCode: string; logoUrl: string | null }
+  portalTheme: PortalThemeTokens
   academicYear: {
     id: string
     name: string

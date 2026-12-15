@@ -1,4 +1,4 @@
-# Announcements — Phase C backend
+# Announcements - Phase C backend
 
 ## Data model
 

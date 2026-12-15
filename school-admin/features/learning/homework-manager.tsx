@@ -325,7 +325,7 @@ export function HomeworkManager() {
                       <p className="font-medium">{item.title}</p>
                       <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{item.description}</p>
                     </TableCell>
-                    <TableCell>{item.teacherName ?? "—"}</TableCell>
+                    <TableCell>{item.teacherName ?? "-"}</TableCell>
                     <TableCell>
                       <StatusBadge value={item.status} />
                     </TableCell>

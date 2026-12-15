@@ -6,7 +6,11 @@ import { sendApplicantSignupOtp } from "./admission-applicant-otp"
 import * as applicantPortal from "./admission-applicant-portal.service"
 import * as applicantDocuments from "./admission-applicant-documents.service"
 import * as applicant from "./admission-applicant.service"
-import { handleAdmissionPaytmCallback, initiateApplicationPayment } from "./admission-application-payment.service"
+import {
+  confirmRazorpayApplicationPayment,
+  handleAdmissionPaytmCallback,
+  initiateApplicationPayment,
+} from "./admission-application-payment.service"
 import {
   completeEnquiryAttachmentUpload,
   initiateEnquiryAttachmentUpload,
@@ -24,6 +28,13 @@ import {
 
 const paymentInitSchema = z.object({
   idempotencyKey: z.string().trim().max(120).optional(),
+})
+
+const razorpayPaymentConfirmSchema = z.object({
+  paymentId: z.string().uuid(),
+  razorpayOrderId: z.string().trim().min(1),
+  razorpayPaymentId: z.string().trim().min(1),
+  razorpaySignature: z.string().trim().min(1),
 })
 
 const enquiryCreateSchema = z.object({
@@ -259,6 +270,20 @@ export const initiatePayment: RequestHandler = async (req, res, next) => {
         paymentCallbackBase(req),
         body.idempotencyKey,
       ),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const confirmRazorpayPayment: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.admissionApplicantId) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const body = razorpayPaymentConfirmSchema.parse(req.body ?? {})
+    res.status(200).json(
+      await confirmRazorpayApplicationPayment(req.school, req.admissionApplicantId, body),
     )
   } catch (error) {
     next(error)

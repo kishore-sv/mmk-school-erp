@@ -277,7 +277,7 @@ const FIVE_CHILD_PARENTS = {
   motherName: "Kamala Murugan",
 } as const
 
-/** Kamala Murugan's five children (roll 30, grades 1–5) — real demo photos, not Unsplash. */
+/** Kamala Murugan's five children (roll 30, grades 1–5) - real demo photos, not Unsplash. */
 const FIVE_CHILD_FAMILY_STUDENTS: Record<
   string,
   { firstName: string; middleName: string | null; lastName: string; gender: "male" | "female"; photoUrl: string }
@@ -838,8 +838,8 @@ async function main() {
     )
 
   console.log(`Done. Students: ${totalStudents}, unique parents: ${totalParents}.`)
-  console.log(`Sibling family (grades 9 & 10 roll 01) — father links: ${siblingFatherLinks[0]?.count ?? 0}`)
-  console.log(`Five-child family (grades 1–5 roll ${STUDENTS_PER_SECTION}) — father links: ${fiveChildFatherLinks[0]?.count ?? 0}`)
+  console.log(`Sibling family (grades 9 & 10 roll 01) - father links: ${siblingFatherLinks[0]?.count ?? 0}`)
+  console.log(`Five-child family (grades 1–5 roll ${STUDENTS_PER_SECTION}) - father links: ${fiveChildFatherLinks[0]?.count ?? 0}`)
   }
 
   await seedTeachers(school, activeYear.id, placements)

@@ -311,7 +311,7 @@ export function requireTenantHost(): RequestHandler {
   }
 }
 
-/** Teacher/student/parent portal public SEO — portal host or verified custom domain; school-admin allowed in tests. */
+/** Teacher/student/parent portal public SEO - portal host or verified custom domain; school-admin allowed in tests. */
 export function requirePortalTenant(): RequestHandler {
   return async (req, _res, next) => {
     try {
@@ -332,7 +332,7 @@ export function requirePortalTenant(): RequestHandler {
   }
 }
 
-/** Admissions public site and applicant APIs — school-admin host allowed for integration tests. */
+/** Admissions public site and applicant APIs - school-admin host allowed for integration tests. */
 export function requireAdmissionsTenant(): RequestHandler {
   return async (req, _res, next) => {
     try {

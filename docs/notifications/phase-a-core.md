@@ -1,4 +1,4 @@
-# Notifications — Phase A core (database + registry)
+# Notifications - Phase A core (database + registry)
 
 Phase A adds normalized notification storage and a central registry while keeping the existing realtime integration boundary under `server/src/features/realtime/`.
 
@@ -24,10 +24,10 @@ Legacy table `in_app_notifications` from migration `0024` is **retained** and **
 
 Location: `server/src/features/realtime/notifications/`
 
-- `notification-registry.ts` — typed definitions (`STUDENT_ABSENT`, `FEE_REMINDER`, `ANNOUNCEMENT_PUBLISHED`, `CUSTOM`, `LEGACY_IN_APP`)
-- `notification-templates.ts` — `{variable}` rendering and validation
-- `notification-routes.ts` — allowlisted `actionKey` → app destinations (no arbitrary URLs)
-- `notification-priorities.ts` — priority enum and rank
+- `notification-registry.ts` - typed definitions (`STUDENT_ABSENT`, `FEE_REMINDER`, `ANNOUNCEMENT_PUBLISHED`, `CUSTOM`, `LEGACY_IN_APP`)
+- `notification-templates.ts` - `{variable}` rendering and validation
+- `notification-routes.ts` - allowlisted `actionKey` → app destinations (no arbitrary URLs)
+- `notification-priorities.ts` - priority enum and rank
 
 Example types are registered **without** business-event triggers.
 

@@ -248,7 +248,7 @@ export function PortalTeacherMarksView() {
                     {detail.students.map((student) => (
                       <TableRow key={student.enrollmentId}>
                         <TableCell className="font-medium">{student.studentName}</TableCell>
-                        <TableCell>{student.rollNumber || "—"}</TableCell>
+                        <TableCell>{student.rollNumber || "-"}</TableCell>
                         <TableCell>
                           <select
                             className="border-input bg-background h-8 rounded-md border px-2 text-sm"

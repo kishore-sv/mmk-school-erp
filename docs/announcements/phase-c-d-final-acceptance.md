@@ -1,4 +1,4 @@
-# Announcements — Phase C & D final acceptance
+# Announcements - Phase C & D final acceptance
 
 Date: 2026-11-30 (closure audit)
 
@@ -30,8 +30,8 @@ bun --cwd server test src/features/announcements/announcements.test.ts
 
 | Test | Result |
 | --- | --- |
-| Concurrent `publishAnnouncement` (2 parallel) | Pass — exactly one non-idempotent publish; unique recipients; one notification row |
-| `processDueScheduledAnnouncements` twice on due row | Pass — second tick processes 0 |
+| Concurrent `publishAnnouncement` (2 parallel) | Pass - exactly one non-idempotent publish; unique recipients; one notification row |
+| `processDueScheduledAnnouncements` twice on due row | Pass - second tick processes 0 |
 
 ### Not automated (staging checklist)
 
@@ -62,7 +62,7 @@ bun --cwd server test src/features/announcements/announcements.test.ts
 bun --cwd server test src/features/realtime/notifications.test.ts
 ```
 
-`announcement destinations are role-aware on portal` — **pass**
+`announcement destinations are role-aware on portal` - **pass**
 
 Portal and school inbox pages accept `?announcementId=` for deep links.
 
@@ -139,7 +139,7 @@ No change recommended until real school scale data exists.
 
 ## 8. Acceptance decision
 
-- **Phase C:** Verified for staging — multi-instance publish safety and notification idempotency demonstrated in tests; scheduler hardened with row claiming.
-- **Phase D:** Verified for staging — three web apps implemented; platform + portal build clean; manual UI pass with storage recommended.
+- **Phase C:** Verified for staging - multi-instance publish safety and notification idempotency demonstrated in tests; scheduler hardened with row claiming.
+- **Phase D:** Verified for staging - three web apps implemented; platform + portal build clean; manual UI pass with storage recommended.
 
 **Not blocked** for staging deployment of announcements backend and web UI within the limitations above.

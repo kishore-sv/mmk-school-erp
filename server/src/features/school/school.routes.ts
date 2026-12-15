@@ -115,6 +115,11 @@ admissionApplicantRouter.post(
   requireAdmissionApplicant,
   admissionApplicant.initiatePayment,
 )
+admissionApplicantRouter.post(
+  "/payments/razorpay/confirm",
+  requireAdmissionApplicant,
+  admissionApplicant.confirmRazorpayPayment,
+)
 admissionApplicantRouter.post("/payments/webhooks/paytm/callback", admissionApplicant.paytmWebhook)
 admissionApplicantRouter.get("/enquiries", requireAdmissionApplicant, admissionApplicant.listEnquiries)
 admissionApplicantRouter.get("/enquiries/:id", requireAdmissionApplicant, admissionApplicant.getEnquiry)
@@ -618,6 +623,33 @@ protectedRouter.post("/admission-portal-builder/domains", ...adminWrite, admissi
 protectedRouter.post("/admission-portal-builder/domains/:id/verify", ...adminWrite, admissionPortalBuilder.verifyDomain)
 protectedRouter.post("/admission-portal-builder/domains/:id/primary", ...adminWrite, admissionPortalBuilder.makeDomainPrimary)
 protectedRouter.delete("/admission-portal-builder/domains/:id", ...adminWrite, admissionPortalBuilder.deleteDomain)
+protectedRouter.get("/admission-portal-builder/preview", admissionPortalBuilder.previewDraft)
+protectedRouter.get("/admission-portal-builder/website/media", admissionPortalBuilder.listWebsiteMedia)
+protectedRouter.patch("/admission-portal-builder/website/media/:id", ...adminWrite, admissionPortalBuilder.patchWebsiteMedia)
+protectedRouter.post("/admission-portal-builder/website/media/:id/archive", ...adminWrite, admissionPortalBuilder.archiveWebsiteMedia)
+protectedRouter.post("/admission-portal-builder/website/media/uploads/intent", ...adminWrite, admissionPortalBuilder.mediaUploadIntent)
+protectedRouter.post(
+  "/admission-portal-builder/website/media/uploads/:uploadId/complete",
+  ...adminWrite,
+  admissionPortalBuilder.mediaUploadComplete,
+)
+protectedRouter.post(
+  "/admission-portal-builder/website/media/uploads/:uploadId/abort",
+  ...adminWrite,
+  admissionPortalBuilder.mediaUploadAbort,
+)
+protectedRouter.get("/admission-portal-builder/website/facilities", admissionPortalBuilder.listWebsiteFacilities)
+protectedRouter.post("/admission-portal-builder/website/facilities", ...adminWrite, admissionPortalBuilder.createWebsiteFacility)
+protectedRouter.patch("/admission-portal-builder/website/facilities/:id", ...adminWrite, admissionPortalBuilder.patchWebsiteFacility)
+protectedRouter.post("/admission-portal-builder/website/facilities/:id/archive", ...adminWrite, admissionPortalBuilder.archiveWebsiteFacility)
+protectedRouter.get("/admission-portal-builder/website/announcements", admissionPortalBuilder.listWebsiteAnnouncements)
+protectedRouter.post("/admission-portal-builder/website/announcements", ...adminWrite, admissionPortalBuilder.createWebsiteAnnouncement)
+protectedRouter.patch("/admission-portal-builder/website/announcements/:id", ...adminWrite, admissionPortalBuilder.patchWebsiteAnnouncement)
+protectedRouter.post("/admission-portal-builder/website/announcements/:id/archive", ...adminWrite, admissionPortalBuilder.archiveWebsiteAnnouncement)
+protectedRouter.get("/admission-portal-builder/website/testimonials", admissionPortalBuilder.listWebsiteTestimonials)
+protectedRouter.post("/admission-portal-builder/website/testimonials", ...adminWrite, admissionPortalBuilder.createWebsiteTestimonial)
+protectedRouter.patch("/admission-portal-builder/website/testimonials/:id", ...adminWrite, admissionPortalBuilder.patchWebsiteTestimonial)
+protectedRouter.post("/admission-portal-builder/website/testimonials/:id/archive", ...adminWrite, admissionPortalBuilder.archiveWebsiteTestimonial)
 protectedRouter.get("/admission-enquiries", admissionEnquiries.listEnquiries)
 protectedRouter.get("/admission-enquiries/:id", admissionEnquiries.getEnquiry)
 protectedRouter.post("/admission-enquiries/:id/replies", ...adminWrite, admissionEnquiries.replyToEnquiry)

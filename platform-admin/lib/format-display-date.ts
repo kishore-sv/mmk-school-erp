@@ -1,7 +1,7 @@
 /** ISO date-time in DD/MM/YYYY, hh:mm AM/PM (Asia/Kolkata). */
 export function formatDisplayDateTime(value: string | null | undefined): string {
   if (!value?.trim()) {
-    return "—"
+    return "-"
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {

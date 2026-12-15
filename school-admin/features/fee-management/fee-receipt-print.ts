@@ -60,7 +60,7 @@ export function buildFeeReceiptPrintHtml(snapshot: PrintSnapshot, generatedAt: s
 <p class="muted" style="font-family:ui-monospace,monospace">${escapeHtml(snapshot.receiptNumber)}</p>
 </div></div>
 <dl>
-<div><dt>Student</dt><dd>${escapeHtml(snapshot.student?.name ?? "—")}</dd></div>
+<div><dt>Student</dt><dd>${escapeHtml(snapshot.student?.name ?? "-")}</dd></div>
 <div><dt>Payment date</dt><dd>${escapeHtml(new Date(paymentDate).toLocaleDateString("en-IN"))}</dd></div>
 <div><dt>Amount received</dt><dd class="amount">${escapeHtml(snapshot.payment.amountFormatted)}</dd></div>
 <div><dt>Payment mode</dt><dd style="text-transform:capitalize">${escapeHtml(snapshot.payment.method.replaceAll("_", " "))}</dd></div>

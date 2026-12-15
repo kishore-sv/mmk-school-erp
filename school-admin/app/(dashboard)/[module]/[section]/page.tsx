@@ -12,6 +12,7 @@ import { ProfileEditor } from "@/features/school/profile-editor"
 import { AdmissionsDashboard } from "@/features/admission-management/admissions-dashboard"
 import { ApplicationsManager } from "@/features/admission-management/applications-manager"
 import { AdmissionsPortalBuilder } from "@/features/admission-management/admissions-portal-builder"
+import { WebsiteManagement } from "@/features/admission-management/website/website-management"
 import { EnquiriesManager } from "@/features/admission-management/enquiries-manager"
 import { EnrollmentManager } from "@/features/student-management/enrollment-manager"
 import { StudentPromotion } from "@/features/student-management/student-promotion"
@@ -93,6 +94,7 @@ export default async function SectionPage({
       {item.href === "/admission-management/dashboard" ? <AdmissionsDashboard /> : null}
       {item.href === "/admission-management/applications" ? <ApplicationsManager /> : null}
       {item.href === "/admission-management/enquiries" ? <EnquiriesManager /> : null}
+      {item.href === "/admission-management/website" ? <WebsiteManagement /> : null}
       {item.href === "/admission-management/admissions-portal" ? <AdmissionsPortalBuilder /> : null}
       {item.href === "/teacher-management/directory" ? <TeacherDirectory /> : null}
       {item.href === "/teacher-management/departments" ? <DepartmentsManager /> : null}

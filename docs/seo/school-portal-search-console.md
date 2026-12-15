@@ -1,4 +1,4 @@
-# Google Search Console — school portals (`{code}.mmkerp.com`)
+# Google Search Console - school portals (`{code}.mmkerp.com`)
 
 Each school’s teacher/student/parent portal is a **separate hostname** from `www.mmkerp.com`. Indexing is configured per tenant via public SEO settings and `robots.txt` / `sitemap.xml` on that hostname.
 
@@ -14,7 +14,7 @@ Each school’s teacher/student/parent portal is a **separate hostname** from `w
 ## Recommended Search Console setup (per school or via domain property)
 
 1. Add a **URL prefix** property for the school portal origin, e.g. `https://bharath.mmkerp.com/`.
-2. Verify ownership (DNS TXT or HTML file — manual; not automated by MMK ERP).
+2. Verify ownership (DNS TXT or HTML file - manual; not automated by MMK ERP).
 3. Submit sitemap: `https://bharath.mmkerp.com/sitemap.xml`
 4. Use URL inspection on `/`, `/parent/login`, `/student/login`, `/teacher/login`.
 5. For a **verified custom portal domain**, repeat steps 1–4 on that hostname separately.

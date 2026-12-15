@@ -8,7 +8,7 @@ Transactional email is sent through a provider-independent `@mmk/email` package.
 |------------------|----------|
 | `console` | Logs a redacted preview in the worker. Job status `previewed` (not delivered). Allowed only in development/test. |
 | `resend` | Sends via Resend. Job status `sent` when Resend accepts the message. Webhooks update `delivered`, `bounced`, and `complained`. |
-| `ses` | Stub only — fails until AWS SES is implemented. Switch provider without changing enqueue payloads. |
+| `ses` | Stub only - fails until AWS SES is implemented. Switch provider without changing enqueue payloads. |
 
 ## Queue and worker
 
@@ -20,15 +20,15 @@ Idempotency keys on enqueue (Postgres unique + Redis) and Resend idempotency key
 
 **Worker (sending):**
 
-- `EMAIL_PROVIDER` — `console` \| `resend` \| `ses`
-- `EMAIL_FROM` — e.g. `MMK School <notifications@notify.mmkerp.com>`
-- `EMAIL_REPLY_TO` — e.g. `support@mmkerp.com`
-- `RESEND_API_KEY` — required when `EMAIL_PROVIDER=resend`
-- `SUPPORT_EMAIL` — footer support address in templates
+- `EMAIL_PROVIDER` - `console` \| `resend` \| `ses`
+- `EMAIL_FROM` - e.g. `MMK School <notifications@notify.mmkerp.com>`
+- `EMAIL_REPLY_TO` - e.g. `support@mmkerp.com`
+- `RESEND_API_KEY` - required when `EMAIL_PROVIDER=resend`
+- `SUPPORT_EMAIL` - footer support address in templates
 
 **API server (webhooks):**
 
-- `RESEND_WEBHOOK_SECRET` — required in production when using Resend (signature verification)
+- `RESEND_WEBHOOK_SECRET` - required in production when using Resend (signature verification)
 - Webhook URL: `POST https://www.mmkerp.com/v1/webhooks/resend`
 
 ## Resend setup (outside the repo)

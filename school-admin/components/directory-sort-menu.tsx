@@ -78,7 +78,7 @@ export function DirectorySortMenu({
         }
       >
         <span className="text-muted-foreground">Sort by</span>
-        <span className="font-medium text-foreground">{active?.label ?? "—"}</span>
+        <span className="font-medium text-foreground">{active?.label ?? "-"}</span>
         <IconChevronDown className="size-4 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 p-2">

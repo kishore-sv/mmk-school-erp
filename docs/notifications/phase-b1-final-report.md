@@ -1,4 +1,4 @@
-# Phase B.1 — Final technical report
+# Phase B.1 - Final technical report
 
 Generated as part of Phase B.1 implementation. **Production approval requires staging acceptance evidence** (see `phase-b1-staging.md`).
 
@@ -6,10 +6,10 @@ Generated as part of Phase B.1 implementation. **Production approval requires st
 
 | ID | Summary | Severity | Status |
 | --- | --- | --- | --- |
-| B1-001 | Redis flush left `queued` rows only in PostgreSQL; worker could idle with no ZSET members | High | Fixed — `reconcileQueuedPushJobsFromPostgres` |
-| B1-002 | `CUSTOM` notifications could expose arbitrary caller text on lock screen | High | Fixed — generic default + server-only approval flag |
-| B1-003 | FCM acceptance with failed PG `sent` update could retry full send | Medium | Fixed — durable `provider-accepted` Redis record + PG-only recovery |
-| B1-004 | Stale PG `processing` re-enqueue used `Date.now()` instead of preserved score | Low | Fixed — `availableAtMs` + `ZADD NX` |
+| B1-001 | Redis flush left `queued` rows only in PostgreSQL; worker could idle with no ZSET members | High | Fixed - `reconcileQueuedPushJobsFromPostgres` |
+| B1-002 | `CUSTOM` notifications could expose arbitrary caller text on lock screen | High | Fixed - generic default + server-only approval flag |
+| B1-003 | FCM acceptance with failed PG `sent` update could retry full send | Medium | Fixed - durable `provider-accepted` Redis record + PG-only recovery |
+| B1-004 | Stale PG `processing` re-enqueue used `Date.now()` instead of preserved score | Low | Fixed - `availableAtMs` + `ZADD NX` |
 
 No new defects filed from staging devices (staging suite not executed here).
 
@@ -49,7 +49,7 @@ Executed locally on 2026-11-30 with `schoolerp_test` + Redis:
 
 ## 8–9. Staging configuration and acceptance
 
-Documented in `phase-b1-staging.md`. **Execution record:** `phase-b1-staging-acceptance-results.md` (2026-11-30 attempt — **0/13 staging scenarios passed**; staging stack not available).
+Documented in `phase-b1-staging.md`. **Execution record:** `phase-b1-staging-acceptance-results.md` (2026-11-30 attempt - **0/13 staging scenarios passed**; staging stack not available).
 
 ## 10. Remaining production risks
 
@@ -78,7 +78,7 @@ Rollback: see `phase-b1-staging.md`.
 | PG→Redis queue reconciliation | Implemented and integration-tested |
 | CUSTOM privacy defaults | Implemented and unit-tested (+ create metadata tests) |
 | FCM accept / DB fail recovery | Implemented and integration-tested |
-| Full regression verification | Implemented — run suites above for counts |
+| Full regression verification | Implemented - run suites above for counts |
 | Staging deployment prep doc | Implemented |
 | Staging acceptance (13 scenarios) | Requires staging environment |
 | Phase C Announcements | Not started |

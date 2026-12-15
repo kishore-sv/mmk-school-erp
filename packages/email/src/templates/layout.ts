@@ -46,7 +46,7 @@ export function wrapTransactionalText(input: TransactionalEmailTextInput): strin
     "",
     input.bodyText,
     "",
-    `— ${product}`,
+    `- ${product}`,
     input.supportEmail ? `Support: ${input.supportEmail}` : null,
   ].filter((line): line is string => line !== null)
   return lines.join("\n")

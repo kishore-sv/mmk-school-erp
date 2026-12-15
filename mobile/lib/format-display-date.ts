@@ -41,7 +41,7 @@ export function formatDisplayDateLong(value: string | null | undefined): string 
 
 export function formatAnnouncementInboxDateTime(value: string | null | undefined): string {
   if (!value?.trim()) {
-    return "—"
+    return "-"
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
@@ -60,7 +60,7 @@ export function formatAnnouncementInboxDateTime(value: string | null | undefined
 
 export function formatDisplayDateTime(value: string | null | undefined): string {
   if (!value?.trim()) {
-    return "—"
+    return "-"
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {

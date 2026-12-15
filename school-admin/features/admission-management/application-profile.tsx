@@ -115,11 +115,11 @@ export function ApplicationProfile({ applicationId }: { applicationId: string })
           <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
             <Info label="Name" value={applicantName} />
             <Info label="Date of birth" value={formatDisplayDate(detail.dateOfBirth)} />
-            <Info label="Gender" value={detail.gender ?? "—"} />
-            <Info label="Applied class" value={detail.gradeName ?? "—"} />
-            <Info label="Academic year" value={detail.academicYearName ?? "—"} />
-            <Info label="Address" value={detail.address ?? "—"} />
-            <Info label="Previous school" value={detail.previousSchool ?? "—"} />
+            <Info label="Gender" value={detail.gender ?? "-"} />
+            <Info label="Applied class" value={detail.gradeName ?? "-"} />
+            <Info label="Academic year" value={detail.academicYearName ?? "-"} />
+            <Info label="Address" value={detail.address ?? "-"} />
+            <Info label="Previous school" value={detail.previousSchool ?? "-"} />
           </CardContent>
         </Card>
 
@@ -172,9 +172,9 @@ export function ApplicationProfile({ applicationId }: { applicationId: string })
           <CardTitle className="text-base">Parent information</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
-          <Info label="Parent name" value={detail.parentName ?? "—"} />
-          <Info label="Email" value={detail.parentEmail ?? "—"} />
-          <Info label="Phone" value={detail.parentPhone ?? "—"} />
+          <Info label="Parent name" value={detail.parentName ?? "-"} />
+          <Info label="Email" value={detail.parentEmail ?? "-"} />
+          <Info label="Phone" value={detail.parentPhone ?? "-"} />
           <Info
             label="Linked ERP parent"
             value={detail.parentProfile?.fullName ?? "Not linked"}
@@ -193,10 +193,10 @@ export function ApplicationProfile({ applicationId }: { applicationId: string })
             value={
               detail.payment.amountPaise != null
                 ? `₹${(detail.payment.amountPaise / 100).toFixed(2)}`
-                : "—"
+                : "-"
             }
           />
-          <Info label="Transaction ref" value={detail.payment.transactionRef ?? "—"} />
+          <Info label="Transaction ref" value={detail.payment.transactionRef ?? "-"} />
           <Info label="Paid at" value={formatDisplayDateTime(detail.payment.paidAt)} />
         </CardContent>
       </Card>

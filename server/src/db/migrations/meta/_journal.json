@@ -309,6 +309,13 @@
       "when": 1799160000000,
       "tag": "0043_payment_multi_gateway",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1799246400000,
+      "tag": "0044_admission_portal_website_content",
+      "breakpoints": true
     }
   ]
 }

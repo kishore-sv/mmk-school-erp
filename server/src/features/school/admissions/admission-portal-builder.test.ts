@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm"
 import { createApp } from "../../../app"
 import { getDb, resetDbForTests } from "../../../db"
 import { ensurePostgresDatabase, resolveTestPostgresUrl } from "../../../db/postgres-test"
-import { schoolAdminAccounts } from "../../../db/schema"
+import { schoolAdminAccounts, schools } from "../../../db/schema"
 import { createSchool } from "../../platform/schools/schools.service"
 import { findUserByEmail } from "../../platform/auth/auth.repository"
 
@@ -90,6 +90,13 @@ test("admission portal builder draft publish flow updates public website only af
   )
 
   await getDb().update(schoolAdminAccounts).set({ mustChangePassword: false }).where(eq(schoolAdminAccounts.email, adminEmail))
+  await getDb()
+    .update(schools)
+    .set({
+      logoStorageKey: `tenants/test/schools/${schoolCode}/branding/logo/test.png`,
+      bannerStorageKey: `tenants/test/schools/${schoolCode}/branding/banner/test.png`,
+    })
+    .where(eq(schools.schoolCode, schoolCode))
 
   const login = await fetch(`${baseUrl}/v1/school/auth/login`, {
     method: "POST",
@@ -106,12 +113,12 @@ test("admission portal builder draft publish flow updates public website only af
   })
   expect(stateResponse.status).toBe(200)
   const state = (await stateResponse.json()) as {
-    draft: { website: { sections: Array<{ type: string; headline?: string }> } }
+    draft: { website: { home: { hero: { headline: string } } } }
     publication: { hasPublished: boolean }
   }
   expect(state.publication.hasPublished).toBe(false)
-  const hero = state.draft.website.sections.find((s) => s.type === "hero")
-  expect(hero?.headline).toBeTruthy()
+  const heroHeadline = state.draft.website.home.hero.headline
+  expect(heroHeadline).toBeTruthy()
 
   const publishResponse = await fetch(`${baseUrl}/v1/school/admission-portal-builder/publish`, {
     method: "POST",
@@ -129,17 +136,17 @@ test("admission portal builder draft publish flow updates public website only af
   })
   expect(publicAfterFirstPublish.status).toBe(200)
   const publishedV1 = (await publicAfterFirstPublish.json()) as {
-    website: { sections: Array<{ type: string; headline?: string }> }
+    website: { home: { hero: { headline: string } } }
   }
-  const publishedHeroV1 = publishedV1.website.sections.find((s) => s.type === "hero")
-  expect(publishedHeroV1?.headline).toBe(hero?.headline)
+  expect(publishedV1.website.home.hero.headline).toBe(heroHeadline)
 
   const draftHeadline = "Published headline from builder test"
   const draftWebsite = {
     ...state.draft.website,
-    sections: state.draft.website.sections.map((section) =>
-      section.type === "hero" ? { ...section, headline: draftHeadline } : section,
-    ),
+    home: {
+      ...state.draft.website.home,
+      hero: { ...state.draft.website.home.hero, headline: draftHeadline },
+    },
   }
 
   const patchResponse = await fetch(`${baseUrl}/v1/school/admission-portal-builder/draft`, {
@@ -159,10 +166,9 @@ test("admission portal builder draft publish flow updates public website only af
     headers: { "x-mmk-school-host": admissionsHost },
   })
   const publishedWhileDraft = (await publicWhileDraft.json()) as {
-    website: { sections: Array<{ type: string; headline?: string }> }
+    website: { home: { hero: { headline: string } } }
   }
-  const heroWhileDraft = publishedWhileDraft.website.sections.find((s) => s.type === "hero")
-  expect(heroWhileDraft?.headline).toBe(hero?.headline)
+  expect(publishedWhileDraft.website.home.hero.headline).toBe(heroHeadline)
 
   const publishAgain = await fetch(`${baseUrl}/v1/school/admission-portal-builder/publish`, {
     method: "POST",
@@ -179,8 +185,7 @@ test("admission portal builder draft publish flow updates public website only af
     headers: { "x-mmk-school-host": admissionsHost },
   })
   const publishedV2 = (await publicV2.json()) as {
-    website: { sections: Array<{ type: string; headline?: string }> }
+    website: { home: { hero: { headline: string } } }
   }
-  const publishedHeroV2 = publishedV2.website.sections.find((s) => s.type === "hero")
-  expect(publishedHeroV2?.headline).toBe(draftHeadline)
+  expect(publishedV2.website.home.hero.headline).toBe(draftHeadline)
 })

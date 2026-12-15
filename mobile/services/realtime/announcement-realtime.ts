@@ -27,7 +27,7 @@ type SocketAnnouncementHandlers = {
 
 const handlersBySocket = new WeakMap<Socket, SocketAnnouncementHandlers>()
 
-/** Socket listeners for announcement inbox only — do not touch notification state here. */
+/** Socket listeners for announcement inbox only - do not touch notification state here. */
 export function attachAnnouncementRealtimeHandlers(socket: Socket): void {
   const existing = handlersBySocket.get(socket)
   if (existing) {

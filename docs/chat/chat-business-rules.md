@@ -2,12 +2,12 @@
 
 ## Conversation types
 
-1. **PRIVATE** — One parent/guardian account and the current class teacher for a specific student. Uniqueness: `school_id + student_id + parent_account_id`.
-2. **CLASS_GROUP** — One group per `school_id + academic_year_id + grade_id + section_id`. Title uses academic year, class (grade), and section names from the database.
+1. **PRIVATE** - One parent/guardian account and the current class teacher for a specific student. Uniqueness: `school_id + student_id + parent_account_id`.
+2. **CLASS_GROUP** - One group per `school_id + academic_year_id + grade_id + section_id`. Title uses academic year, class (grade), and section names from the database.
 
 ## Teacher permissions
 
-- List and open private chats only for students in sections where the teacher is the active class teacher (most recent assignment if multiple active rows exist — logged as a warning).
+- List and open private chats only for students in sections where the teacher is the active class teacher (most recent assignment if multiple active rows exist - logged as a warning).
 - Search parents/students only within those sections via `GET /chat/contacts`.
 - Start or open private chat via `POST /chat/conversations/private` with `studentId` and `parentAccountId` (server validates eligibility).
 - Send and receive in private chats.

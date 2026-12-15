@@ -635,7 +635,7 @@ function PendingTasksSection({
     <Card>
       <CardHeader>
         <CardTitle>Attention required</CardTitle>
-        <CardDescription>Open items only—resolved work is excluded from counts.</CardDescription>
+        <CardDescription>Open items only-resolved work is excluded from counts.</CardDescription>
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (

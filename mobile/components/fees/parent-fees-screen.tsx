@@ -253,7 +253,7 @@ export function PortalFeesScreen({ role }: { role: "parent" | "student" }) {
           )}
 
           <Text className="mb-3 text-sm text-muted-foreground">
-            Tap Pay fees to open the school website. Payment is completed there in a secure browser — card and UPI details
+            Tap Pay fees to open the school website. Payment is completed there in a secure browser - card and UPI details
             are never entered in the app.
           </Text>
           <PrimaryButton label="Pay fees" onPress={openPayFeesOnWeb} />

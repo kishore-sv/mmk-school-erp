@@ -267,7 +267,7 @@ export function StudentAttendanceScreen({
                   </View>
                 ) : null}
 
-                {/* Daily log — hidden in favor of academic-year attendance ring; kept for reference.
+                {/* Daily log - hidden in favor of academic-year attendance ring; kept for reference.
                 <Text className="mb-2 mt-6 text-sm font-semibold text-foreground">Daily log</Text>
                 <View className="overflow-hidden rounded-xl border border-border">
                   {data.days

@@ -223,7 +223,7 @@ export function PortalStudentAttendanceView({
                 })}
               </div>
 
-              {/* Daily log — hidden in favor of academic-year attendance ring; kept for reference.
+              {/* Daily log - hidden in favor of academic-year attendance ring; kept for reference.
               <div className="space-y-2">
                 <h3 className="text-sm font-medium">Daily log</h3>
                 <ul className="divide-y rounded-lg border text-sm">

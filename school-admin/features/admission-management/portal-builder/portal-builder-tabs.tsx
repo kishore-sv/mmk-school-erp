@@ -9,14 +9,6 @@ import { StatusBadge } from "@/components/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -29,6 +21,7 @@ import {
   verifyAdmissionDomain,
 } from "@/lib/admissions/portal-builder-api"
 import { formatDisplayDate } from "@/lib/format-display-date"
+import { feePaiseToRupeesInput, rupeesToPaise } from "@/lib/money"
 
 import { PortalBuilderPreview } from "./portal-builder-preview"
 import { usePortalBuilder } from "./portal-builder-context"
@@ -36,8 +29,7 @@ import { usePortalBuilder } from "./portal-builder-context"
 const THEME_FIELDS = ["primary", "secondary", "muted", "accent", "background", "foreground", "border", "card", "destructive"] as const
 
 export function PortalBuilderOverviewTab() {
-  const { state, publish } = usePortalBuilder()
-  const [publishOpen, setPublishOpen] = useState(false)
+  const { state } = usePortalBuilder()
   if (!state) {
     return null
   }
@@ -53,13 +45,12 @@ export function PortalBuilderOverviewTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Publication</CardTitle>
-          <CardDescription>Draft changes stay private until you publish.</CardDescription>
+          <CardTitle className="text-base">Live site</CardTitle>
+          <CardDescription>Use Save and publish at the top of this page to update the public admissions website.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge value={state.publication.hasPublished ? "active" : "draft"} />
-            {state.publication.hasUnpublishedChanges ? <Badge variant="secondary">Unpublished edits</Badge> : null}
+            <StatusBadge value={state.publication.hasPublished ? "active" : "inactive"} />
           </div>
           <p>
             <span className="text-muted-foreground">Public URL:</span>{" "}
@@ -72,15 +63,11 @@ export function PortalBuilderOverviewTab() {
             {(state.draft.website as { templateId?: string }).templateId ?? "classic"}
           </p>
           <p>
-            <span className="text-muted-foreground">Last published:</span>{" "}
+            <span className="text-muted-foreground">Last updated:</span>{" "}
             {formatDisplayDate(state.publication.publishedAt?.slice(0, 10) ?? null)}
           </p>
           <p>
-            <span className="text-muted-foreground">Draft saved:</span>{" "}
-            {formatDisplayDate(state.publication.draftUpdatedAt.slice(0, 10))}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Admission year:</span> {state.academicYears[0]?.name ?? "—"}
+            <span className="text-muted-foreground">Admission year:</span> {state.academicYears[0]?.name ?? "-"}
           </p>
           <p>
             <span className="text-muted-foreground">Applications:</span>{" "}
@@ -94,39 +81,9 @@ export function PortalBuilderOverviewTab() {
           <p>
             <span className="text-muted-foreground">SEO:</span> {seo?.title ? "Configured" : "Missing title"}
           </p>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setPublishOpen(true)}>
-              Publish website
-            </Button>
-          </div>
         </CardContent>
       </Card>
       <PortalBuilderPreview />
-      <Dialog open={publishOpen} onOpenChange={setPublishOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Publish admissions website?</DialogTitle>
-            <DialogDescription>
-              Parents will immediately see the current draft website, theme, SEO settings, and application form version on
-              the public admissions domain.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setPublishOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={async () => {
-                await publish()
-                setPublishOpen(false)
-              }}
-            >
-              Publish
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
@@ -172,7 +129,7 @@ function TemplateGallery({
           <div className="mb-3 h-20 rounded-lg border" style={{ background: template.thumbnailAccent }} />
           <p className="font-medium">{template.name}</p>
           <p className="text-muted-foreground mt-1 text-xs">{template.description}</p>
-          {current === template.id ? <Badge className="mt-2">Selected in draft</Badge> : null}
+          {current === template.id ? <Badge className="mt-2">Selected</Badge> : null}
         </button>
       ))}
     </div>
@@ -284,7 +241,7 @@ export function PortalBuilderThemeTab() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Theme tokens</CardTitle>
-          <CardDescription>Use semantic oklch() colors. Changes apply to the draft preview immediately after save.</CardDescription>
+          <CardDescription>Use semantic oklch() colors. The preview updates as you edit; save and publish to go live.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           {THEME_FIELDS.map((field) => (
@@ -317,11 +274,8 @@ export function PortalBuilderFormTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Application form (draft)</CardTitle>
-        <CardDescription>
-          Published form version v{state.publication.publishedFormVersion}. Submitted applications keep their original
-          version.
-        </CardDescription>
+        <CardTitle className="text-base">Application form</CardTitle>
+        <CardDescription>Configure fields parents see when applying. Save and publish to update the live form.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {(form.fields ?? []).map((field, index) => (
@@ -383,6 +337,7 @@ export function PortalBuilderWorkflowTab() {
           </select>
         </div>
         <WorkflowFields
+          key={year?.id ?? "none"}
           academicYearId={year?.id ?? ""}
           grades={state.grades}
           initial={existing}
@@ -407,7 +362,7 @@ function WorkflowFields({
   const [opensOn, setOpensOn] = useState(String(initial?.opensOn ?? ""))
   const [closesOn, setClosesOn] = useState(String(initial?.closesOn ?? ""))
   const [feeEnabled, setFeeEnabled] = useState(Boolean(initial?.applicationFeeEnabled))
-  const [feePaise, setFeePaise] = useState(String(initial?.defaultApplicationFeePaise ?? ""))
+  const [feeRupees, setFeeRupees] = useState(() => feePaiseToRupeesInput(initial?.defaultApplicationFeePaise))
   const [selectedGrades, setSelectedGrades] = useState<string[]>(
     ((initial?.eligibleGradeIds as string[]) ?? grades.map((g) => g.id)) as string[],
   )
@@ -418,13 +373,13 @@ function WorkflowFields({
       opensOn={opensOn}
       closesOn={closesOn}
       feeEnabled={feeEnabled}
-      feePaise={feePaise}
+      feeRupees={feeRupees}
       selectedGrades={selectedGrades}
       grades={grades}
       setOpensOn={setOpensOn}
       setClosesOn={setClosesOn}
       setFeeEnabled={setFeeEnabled}
-      setFeePaise={setFeePaise}
+      setFeeRupees={setFeeRupees}
       setSelectedGrades={setSelectedGrades}
       onSaved={onSaved}
     />
@@ -436,13 +391,13 @@ function WorkflowForm(props: {
   opensOn: string
   closesOn: string
   feeEnabled: boolean
-  feePaise: string
+  feeRupees: string
   selectedGrades: string[]
   grades: Array<{ id: string; name: string }>
   setOpensOn: (v: string) => void
   setClosesOn: (v: string) => void
   setFeeEnabled: (v: boolean) => void
-  setFeePaise: (v: string) => void
+  setFeeRupees: (v: string) => void
   setSelectedGrades: (v: string[]) => void
   onSaved: () => Promise<void>
 }) {
@@ -452,7 +407,12 @@ function WorkflowForm(props: {
           <WorkflowDateField label="Opens on" value={props.opensOn} onChange={props.setOpensOn} />
           <WorkflowDateField label="Closes on" value={props.closesOn} onChange={props.setClosesOn} />
         </div>
-        <WorkflowFeeControls feeEnabled={props.feeEnabled} feePaise={props.feePaise} setFeeEnabled={props.setFeeEnabled} setFeePaise={props.setFeePaise} />
+        <WorkflowFeeControls
+          feeEnabled={props.feeEnabled}
+          feeRupees={props.feeRupees}
+          setFeeEnabled={props.setFeeEnabled}
+          setFeeRupees={props.setFeeRupees}
+        />
         <div className="space-y-2">
           <Label>Eligible classes</Label>
           <div className="flex flex-wrap gap-2">
@@ -479,13 +439,30 @@ function WorkflowForm(props: {
         <Button
           type="button"
           onClick={async () => {
+            let defaultApplicationFeePaise: number | null = null
+            if (props.feeEnabled) {
+              if (!props.feeRupees.trim()) {
+                toast.error("Enter the application fee in rupees.")
+                return
+              }
+              try {
+                defaultApplicationFeePaise = rupeesToPaise(props.feeRupees)
+                if (defaultApplicationFeePaise <= 0) {
+                  toast.error("Application fee must be greater than zero.")
+                  return
+                }
+              } catch {
+                toast.error("Enter a valid fee in rupees (up to 2 decimal places).")
+                return
+              }
+            }
             await upsertAdmissionCycle({
               academicYearId: props.academicYearId,
               status: "open",
               opensOn: props.opensOn || undefined,
               closesOn: props.closesOn || undefined,
               applicationFeeEnabled: props.feeEnabled,
-              defaultApplicationFeePaise: props.feePaise ? Number(props.feePaise) : null,
+              defaultApplicationFeePaise,
               eligibleGradeIds: props.selectedGrades,
             })
             toast.success("Admission cycle saved.")
@@ -509,25 +486,36 @@ function WorkflowDateField({ label, value, onChange }: { label: string; value: s
 
 function WorkflowFeeControls({
   feeEnabled,
-  feePaise,
+  feeRupees,
   setFeeEnabled,
-  setFeePaise,
+  setFeeRupees,
 }: {
   feeEnabled: boolean
-  feePaise: string
+  feeRupees: string
   setFeeEnabled: (v: boolean) => void
-  setFeePaise: (v: string) => void
+  setFeeRupees: (v: string) => void
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-end gap-4">
+      <div className="flex items-center gap-2 pb-2">
         <Switch checked={feeEnabled} onCheckedChange={setFeeEnabled} />
         <Label>Application fee enabled</Label>
       </div>
       {feeEnabled ? (
         <div className="space-y-1">
-          <Label>Default fee (paise)</Label>
-          <Input value={feePaise} onChange={(e) => setFeePaise(e.target.value)} className="max-w-xs" />
+          <Label htmlFor="default-application-fee-inr">Default fee (INR)</Label>
+          <div className="flex max-w-xs items-center gap-2">
+            <span className="text-muted-foreground text-sm">₹</span>
+            <Input
+              id="default-application-fee-inr"
+              type="text"
+              inputMode="decimal"
+              placeholder="500.00"
+              value={feeRupees}
+              onChange={(e) => setFeeRupees(e.target.value)}
+              className="flex-1"
+            />
+          </div>
         </div>
       ) : null}
     </div>
@@ -624,7 +612,7 @@ export function PortalBuilderSeoTab() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">SEO</CardTitle>
-        <CardDescription>Published SEO metadata is rendered on the public admissions site after publish.</CardDescription>
+        <CardDescription>SEO metadata is rendered on the public admissions site after you save and publish.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 md:grid-cols-2">
         <SeoField label="Website title" value={String(seo.title ?? "")} onChange={(v) => void updateSeo({ title: v })} />

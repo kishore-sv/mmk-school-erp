@@ -32,10 +32,19 @@ import {
   customDomainBodySchema,
   draftFormConfigSchema,
   draftSettingsSchema,
-  draftWebsiteSchema,
   patchDraftSchema,
+  standardWebsiteDraftSchema,
 } from "./admission-portal-builder.schemas"
-import { ADMISSION_WEBSITE_TEMPLATES, templateById } from "./admission-portal-templates"
+import { assetUrl } from "../../../storage/asset-url"
+import { buildPublishedStandardWebsite, loadStorageKeysForSchool } from "./admission-website-publish.service"
+import {
+  ensureStandardWebsiteDraft,
+  isStandardWebsiteDraft,
+  migrateLegacyWebsiteToStandard,
+  type AdmissionLegacyWebsiteDraft,
+} from "./admission-website-model"
+import { ADMISSION_WEBSITE_TEMPLATES } from "./admission-portal-templates"
+import { invalidateAdmissionPortalSiteCache } from "./admission-portal-revalidate"
 
 function defaultAdmissionsUrl(schoolCode: string): string {
   const code = schoolCode.toLowerCase()
@@ -51,7 +60,7 @@ async function ensureSiteRow(school: ResolvedSchool) {
   if (row) {
     return row
   }
-  const draftWebsite = defaultPublishedWebsite(school.name)
+  const draftWebsite = defaultPublishedWebsite(school.name, school.description)
   const draftSettings: AdmissionPortalDraftSettings = {
     general: { ...defaultPortalSettings(), publicEnquiryEmail: school.email, contactPhone: school.phone, contactAddress: [school.addressLine1, school.city, school.state].filter(Boolean).join(", ") },
     seo: defaultPortalSeo(school.name),
@@ -76,34 +85,27 @@ function hasUnpublishedChanges(row: typeof admissionPortalSite.$inferSelect): bo
   )
 }
 
-function mergeTemplateDraft(existing: AdmissionPublishedWebsite, schoolName: string, templateId: string): AdmissionPublishedWebsite {
-  const template = templateById(templateId)
-  if (!template) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Unknown template.")
-  }
-  const built = template.build(schoolName)
-  const byType = new Map(existing.sections.map((s) => [s.type, s]))
-  const mergedSections = built.sections.map((incoming) => {
-    const prior = byType.get(incoming.type)
-    if (!prior) {
-      return incoming
-    }
-    return { ...incoming, ...prior, id: prior.id, type: incoming.type }
-  })
-  return {
-    templateId,
-    theme: { ...built.theme, ...existing.theme },
-    sections: ensureSectionIds(mergedSections),
-  }
-}
-
-function validatePublishDraft(row: typeof admissionPortalSite.$inferSelect) {
-  const website = draftWebsiteSchema.parse(row.draftWebsite)
+function validatePublishDraft(row: typeof admissionPortalSite.$inferSelect, school: ResolvedSchool) {
+  const website = ensureStandardWebsiteDraft(row.draftWebsite, school.name, school.description)
+  standardWebsiteDraftSchema.parse(website)
   const form = draftFormConfigSchema.parse(row.draftFormConfig)
   const settings = draftSettingsSchema.parse(row.draftSettings ?? { general: defaultPortalSettings(), seo: defaultPortalSeo("") })
-  const hero = website.sections.find((s) => s.type === "hero" && s.enabled)
-  if (!hero || typeof hero.headline !== "string" || !hero.headline.trim()) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Enable the hero section with a headline before publishing.")
+  if (!website.home.hero.enabled || !website.home.hero.headline.trim()) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Add a homepage hero headline before publishing.")
+  }
+  if (!website.home.hero.imageStorageKey?.trim() && !school.bannerStorageKey) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Add a homepage hero image or school banner before publishing.")
+  }
+  const contactEmail = settings.general.publicEnquiryEmail?.trim() || school.email
+  const contactPhone = settings.general.contactPhone?.trim() || school.phone
+  const contactAddress =
+    settings.general.contactAddress?.trim() ||
+    [school.addressLine1, school.city, school.state].filter(Boolean).join(", ")
+  if (!contactEmail || !contactPhone || !contactAddress) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Complete contact email, phone, and address before publishing.")
+  }
+  if (!school.logoStorageKey) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Upload a school logo in School Setup before publishing.")
   }
   const enabledFields = form.fields.filter((f) => f.enabled !== false)
   if (enabledFields.length < 3) {
@@ -111,6 +113,9 @@ function validatePublishDraft(row: typeof admissionPortalSite.$inferSelect) {
   }
   if (!settings.general.websiteEnabled) {
     throw new ApiError(400, "VALIDATION_ERROR", "The public website is disabled in settings.")
+  }
+  if (!website.pages.home.enabled || !website.pages.contact.enabled) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Home and Contact pages must remain enabled.")
   }
 }
 
@@ -143,7 +148,7 @@ export async function getPortalBuilderState(school: ResolvedSchool) {
       publishedFormVersion: row.publishedFormVersion,
     },
     draft: {
-      website: row.draftWebsite,
+      website: ensureStandardWebsiteDraft(row.draftWebsite, school.name, school.description),
       formConfig: row.draftFormConfig,
       settings: row.draftSettings,
     },
@@ -199,15 +204,30 @@ export async function patchPortalBuilderDraft(
 ) {
   const row = await ensureSiteRow(school)
   const db = getDb()
-  let draftWebsite = row.draftWebsite as AdmissionPublishedWebsite
+  let draftWebsite = ensureStandardWebsiteDraft(row.draftWebsite, school.name, school.description)
   let draftFormConfig = row.draftFormConfig as AdmissionPublishedFormConfig
   let draftSettings = row.draftSettings as AdmissionPortalDraftSettings
 
   if (body.templateId) {
-    draftWebsite = mergeTemplateDraft(draftWebsite, school.name, body.templateId)
+    draftWebsite = ensureStandardWebsiteDraft(draftWebsite, school.name, school.description)
   }
   if (body.website) {
-    draftWebsite = { ...body.website, sections: ensureSectionIds(body.website.sections as AdmissionPublishedWebsite["sections"]) }
+    if (isStandardWebsiteDraft(body.website)) {
+      draftWebsite = body.website
+    } else if ("sections" in body.website && Array.isArray(body.website.sections)) {
+      const legacy = body.website as AdmissionLegacyWebsiteDraft
+      draftWebsite = migrateLegacyWebsiteToStandard(
+        {
+          templateId: legacy.templateId ?? "classic",
+          theme: legacy.theme,
+          sections: ensureSectionIds(legacy.sections),
+        },
+        school.name,
+        school.description,
+      )
+    } else {
+      draftWebsite = ensureStandardWebsiteDraft(body.website, school.name, school.description)
+    }
   }
   if (body.formConfig) {
     draftFormConfig = { ...draftFormConfig, ...body.formConfig, version: draftFormConfig.version || 1 }
@@ -242,7 +262,23 @@ export async function publishPortalBuilder(
     if (!row) {
       throw new ApiError(404, "NOT_FOUND", "Portal configuration not found.")
     }
-    validatePublishDraft(row)
+    validatePublishDraft(row, school)
+
+    const normalizedDraft = ensureStandardWebsiteDraft(row.draftWebsite, school.name, school.description)
+    const publishedWebsite = await buildPublishedStandardWebsite(school, normalizedDraft)
+    const heroKeys = [
+      normalizedDraft.home.hero.imageStorageKey,
+      normalizedDraft.home.hero.videoStorageKey,
+      normalizedDraft.home.hero.videoPosterStorageKey,
+    ].filter((key): key is string => Boolean(key?.trim()))
+    if (heroKeys.length > 0) {
+      const existingKeys = await loadStorageKeysForSchool(school.id, heroKeys)
+      for (const key of heroKeys) {
+        if (!existingKeys.has(key)) {
+          throw new ApiError(400, "VALIDATION_ERROR", "One or more homepage media files are missing or incomplete.")
+        }
+      }
+    }
 
     const previousFormVersion = row.publishedFormVersion
     const formChanged = JSON.stringify(row.draftFormConfig) !== JSON.stringify(row.publishedFormConfig ?? null)
@@ -255,7 +291,8 @@ export async function publishPortalBuilder(
     const [updated] = await tx
       .update(admissionPortalSite)
       .set({
-        publishedWebsite: row.draftWebsite,
+        publishedWebsite,
+        draftWebsite: normalizedDraft,
         publishedFormConfig: publishedForm,
         publishedSettings: row.draftSettings,
         publishedFormVersion: nextFormVersion || 1,
@@ -270,7 +307,7 @@ export async function publishPortalBuilder(
       schoolId: school.id,
       publicationVersion: nextPublicationVersion,
       snapshot: {
-        website: row.draftWebsite,
+        website: publishedWebsite,
         formConfig: publishedForm,
         settings: row.draftSettings,
       },
@@ -289,12 +326,42 @@ export async function publishPortalBuilder(
       correlationId: meta.correlationId,
     })
 
-    return {
+    const result = {
       publishedAt: updated!.publishedAt!.toISOString(),
       publicationVersion: nextPublicationVersion,
       publishedFormVersion: nextFormVersion || 1,
     }
+    await invalidateAdmissionPortalSiteCache(school.schoolCode, nextPublicationVersion)
+    return result
   })
+}
+
+export async function getPortalBuilderPreview(school: ResolvedSchool) {
+  const row = await ensureSiteRow(school)
+  const draft = ensureStandardWebsiteDraft(row.draftWebsite, school.name, school.description)
+  const settings = row.draftSettings as AdmissionPortalDraftSettings
+  const publishedWebsite = await buildPublishedStandardWebsite(school, draft)
+  return {
+    draft: true,
+    publicationVersion: row.publicationVersion,
+    school: {
+      name: school.name,
+      schoolCode: school.schoolCode,
+      email: settings.general.publicEnquiryEmail?.trim() || school.email,
+      phone: settings.general.contactPhone?.trim() || school.phone,
+      address:
+        settings.general.contactAddress?.trim() ||
+        [school.addressLine1, school.addressLine2, school.city, school.state, school.postalCode, school.country]
+          .filter(Boolean)
+          .join(", "),
+      description: school.description,
+      logoUrl: await assetUrl(school.logoStorageKey),
+      bannerUrl: await assetUrl(school.bannerStorageKey),
+    },
+    website: publishedWebsite,
+    settings: settings.general,
+    seo: settings.seo,
+  }
 }
 
 export async function upsertAdmissionCycle(school: ResolvedSchool, body: z.infer<typeof admissionCycleBodySchema>) {

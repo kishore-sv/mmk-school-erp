@@ -47,7 +47,7 @@ export function formatWeekRangeLong(from: string, to: string): string {
 /** Inbox message header: Wed, Nov 25, 03:38 PM (Asia/Kolkata). */
 export function formatAnnouncementInboxDateTime(value: string | null | undefined): string {
   if (!value?.trim()) {
-    return "—"
+    return "-"
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
@@ -67,7 +67,7 @@ export function formatAnnouncementInboxDateTime(value: string | null | undefined
 /** ISO date-time in DD/MM/YYYY, hh:mm AM/PM (Asia/Kolkata). */
 export function formatDisplayDateTime(value: string | null | undefined): string {
   if (!value?.trim()) {
-    return "—"
+    return "-"
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {

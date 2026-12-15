@@ -3,7 +3,7 @@ import type { PushSurfacePolicy } from "./push-privacy"
 
 /**
  * Notification types that may use registry-rendered detailed copy on the push surface.
- * CUSTOM is intentionally excluded — use `DETAILED_PUSH_SOURCE_MODULES` for rare operational copy.
+ * CUSTOM is intentionally excluded - use `DETAILED_PUSH_SOURCE_MODULES` for rare operational copy.
  */
 export const DETAILED_PUSH_NOTIFICATION_TYPES = new Set<NotificationTypeKey>([
   // Example: a future non-sensitive system type could be added here after privacy review.

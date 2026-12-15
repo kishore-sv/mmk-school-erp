@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatusBadge } from "@/components/status-badge"
 import { schoolApi } from "@/lib/api"
 import { formatDisplayDate } from "@/lib/format-display-date"
+import { formatInr } from "@/lib/format-inr"
 
 type PaymentItem = {
   id: string
@@ -15,10 +16,6 @@ type PaymentItem = {
   status: string
   transactionRef: string
   paymentDate: string
-}
-
-function formatInr(paise: number): string {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100)
 }
 
 export default function PaymentsPage() {

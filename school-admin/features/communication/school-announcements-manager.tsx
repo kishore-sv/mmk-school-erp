@@ -273,7 +273,7 @@ export function SchoolAnnouncementsManager() {
                     <TableCell>
                       <StatusBadge value={item.status} />
                     </TableCell>
-                    <TableCell>{item.recipientCount ?? "—"}</TableCell>
+                    <TableCell>{item.recipientCount ?? "-"}</TableCell>
                     <TableCell>{formatDisplayDateTime(item.publishedAt)}</TableCell>
                     <TableCell className="text-right">
                       <Button type="button" size="sm" variant="ghost" onClick={() => void openItem(item.id, !canWrite || item.status === "published")}>
@@ -360,7 +360,7 @@ export function SchoolAnnouncementsManager() {
             ) : null}
             {!readOnly ? (
               <div className="flex items-center justify-between rounded border border-dashed p-2 text-sm">
-                <span>Recipients: {previewStale ? "Preview required" : (previewCount ?? "—")}</span>
+                <span>Recipients: {previewStale ? "Preview required" : (previewCount ?? "-")}</span>
                 <Button type="button" size="sm" variant="outline" onClick={() => void runPreview()}>
                   Preview
                 </Button>

@@ -1,4 +1,4 @@
-# Phase B.2 — Staging deployment runbook
+# Phase B.2 - Staging deployment runbook
 
 Repository-local staging procedure. **Not production.** Adjust hosts, secrets, and ports for your staging VPC.
 
@@ -174,7 +174,7 @@ bun --cwd server db:migrate   # forward-only; do not downgrade schema without pl
 bun scripts/notifications/staging-acceptance-checklist.ts > staging-acceptance-$(date +%F).md
 ```
 
-Operator fills `RESULT` and `EVIDENCE` — script never auto-passes tests.
+Operator fills `RESULT` and `EVIDENCE` - script never auto-passes tests.
 
 ## Automated regression (pre-staging gate)
 

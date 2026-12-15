@@ -1,15 +1,19 @@
 "use client"
 
 import { useParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { isApplicationCheckoutReady } from "@/features/payments/checkout-types"
+import { launchApplicationFeeCheckout } from "@/features/payments/online-checkout"
+import { initiateApplicationFeePayment } from "@/features/payments/payment-api"
 import { schoolApi } from "@/lib/api"
 import { readApplicantToken } from "@/lib/applicant-session"
 import { formatDisplayDate } from "@/lib/format-display-date"
+import { formatInr } from "@/lib/format-inr"
 
 type ApplicationDetail = {
   id: string
@@ -23,17 +27,38 @@ type ApplicationDetail = {
   activeCorrection?: { instructions: string; deadline?: string | null; fieldKeys: string[]; documentKeys: string[] } | null
 }
 
+function feeRequired(detail: ApplicationDetail) {
+  const amount = detail.applicationFeeAmountPaise ?? 0
+  return detail.status === "draft" && amount > 0 && detail.paymentStatus !== "not_required"
+}
+
+function canSubmit(detail: ApplicationDetail) {
+  if (detail.status !== "draft") {
+    return false
+  }
+  if (!feeRequired(detail)) {
+    return true
+  }
+  return detail.paymentStatus === "paid"
+}
+
 export default function ApplicationDetailPage() {
   const params = useParams<{ id: string }>()
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [loading, setLoading] = useState(true)
+  const [paying, setPaying] = useState(false)
+
+  const refresh = useCallback(async () => {
+    const data = await schoolApi<ApplicationDetail>(`/admissions/applicant/applications/${params.id}`)
+    setDetail(data)
+    return data
+  }, [params.id])
 
   useEffect(() => {
-    schoolApi<ApplicationDetail>(`/admissions/applicant/applications/${params.id}`)
-      .then(setDetail)
+    refresh()
       .catch(() => setDetail(null))
       .finally(() => setLoading(false))
-  }, [params.id])
+  }, [refresh])
 
   async function downloadPdf() {
     const token = readApplicantToken()
@@ -53,12 +78,40 @@ export default function ApplicationDetailPage() {
     URL.revokeObjectURL(url)
   }
 
+  async function payApplicationFee() {
+    if (!detail) {
+      return
+    }
+    setPaying(true)
+    try {
+      const idempotencyKey = `adm-${detail.id}-${Date.now()}`
+      const order = await initiateApplicationFeePayment(detail.id, idempotencyKey)
+      if (order.reused || !isApplicationCheckoutReady(order.checkout)) {
+        await refresh()
+        toast.success("Application fee is already paid.")
+        return
+      }
+      await launchApplicationFeeCheckout(order.checkout, {
+        onComplete: async () => {
+          toast.success("Payment submitted.", "Your application will update when the gateway confirms payment.")
+          await refresh()
+        },
+        onClose: () => {
+          void refresh()
+        },
+      })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not start payment.")
+    } finally {
+      setPaying(false)
+    }
+  }
+
   async function submitApplication() {
     try {
       await schoolApi(`/admissions/applicant/applications/${params.id}/submit`, { method: "POST" })
       toast.success("Application submitted.")
-      const refreshed = await schoolApi<ApplicationDetail>(`/admissions/applicant/applications/${params.id}`)
-      setDetail(refreshed)
+      await refresh()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Submission failed.")
     }
@@ -70,6 +123,10 @@ export default function ApplicationDetailPage() {
   if (!detail) {
     return <p className="text-muted-foreground text-sm">Application not found.</p>
   }
+
+  const showFeeCard = feeRequired(detail)
+  const feePaid = detail.paymentStatus === "paid"
+  const submitBlocked = showFeeCard && !feePaid
 
   return (
     <div className="space-y-4">
@@ -93,19 +150,53 @@ export default function ApplicationDetailPage() {
           </CardContent>
         </Card>
       ) : null}
+      {showFeeCard ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Application fee</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p>
+              Amount due:{" "}
+              <span className="font-semibold">{formatInr(detail.applicationFeeAmountPaise ?? 0)}</span>
+            </p>
+            <p className="text-muted-foreground">
+              Payment status: <StatusBadge value={detail.paymentStatus} />
+            </p>
+            <p className="text-muted-foreground text-xs">
+              Pay online with UPI, card, or net banking through the school&apos;s active payment gateway (same as parent
+              fee payments).
+            </p>
+            {!feePaid ? (
+              <Button type="button" disabled={paying} onClick={() => void payApplicationFee()}>
+                {paying ? "Opening payment…" : "Pay application fee"}
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">Actions</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {detail.status === "draft" ? (
-            <Button type="button" onClick={submitApplication}>
-              Submit application
+        <CardContent className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            {canSubmit(detail) ? (
+              <Button type="button" onClick={submitApplication}>
+                Submit application
+              </Button>
+            ) : detail.status === "draft" && submitBlocked ? (
+              <Button type="button" disabled>
+                Submit application
+              </Button>
+            ) : null}
+            <Button type="button" variant="outline" onClick={downloadPdf}>
+              Download PDF
             </Button>
+          </div>
+          {submitBlocked ? (
+            <p className="text-muted-foreground text-xs">Complete the application fee payment before submitting.</p>
           ) : null}
-          <Button type="button" variant="outline" onClick={downloadPdf}>
-            Download PDF
-          </Button>
         </CardContent>
       </Card>
       <Card>

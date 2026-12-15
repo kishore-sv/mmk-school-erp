@@ -111,7 +111,7 @@ async function loadPreviousTeacherStatuses(
   return map
 }
 
-/** Uses authoritative persisted status after write vs. pre-update DB state — not request intent alone. */
+/** Uses authoritative persisted status after write vs. pre-update DB state - not request intent alone. */
 export function absentTransitionsFromPersistedWrite<T extends "student" | "teacher">(input: {
   kind: T
   previous: Map<string, AttendanceRecordStatus>
@@ -425,7 +425,7 @@ export async function prepareTeacherRegisterNotifications(
   })
 }
 
-/** For tests and bulk validation — does not persist. */
+/** For tests and bulk validation - does not persist. */
 export function buildStudentAbsentRecipientsForTest(
   studentAccountId: string,
   parentAccountIds: string[],

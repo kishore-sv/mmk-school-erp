@@ -122,7 +122,7 @@ export function PortalNotificationsInbox() {
         </div>
         <PortalEmptyState
           title="No notifications yet"
-          description="Alerts from your school—attendance updates, fee reminders, announcements, and more—will appear here."
+          description="Alerts from your school-attendance updates, fee reminders, announcements, and more-will appear here."
           illustrationSrc="/illustrations/notifications_empty.svg"
         />
       </div>

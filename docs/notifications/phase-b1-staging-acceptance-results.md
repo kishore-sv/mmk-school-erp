@@ -1,4 +1,4 @@
-# Phase B.1 — Staging acceptance execution record
+# Phase B.1 - Staging acceptance execution record
 
 **Execution attempt date:** 2026-11-30 (local operator environment)  
 **Staging target defined in:** `phase-b1-staging.md`
@@ -8,10 +8,10 @@
 | Prerequisite | Required | Actual | Notes |
 | --- | --- | --- | --- |
 | Two API instances | Yes | **No** | No staging API deployment or runbook in repo; no second `server` process started for acceptance |
-| Shared PostgreSQL (staging) | Yes | **Local only** | `schoolerp_postgres` (Docker) — dev DB `schoolerp`, tests use `schoolerp_test` |
+| Shared PostgreSQL (staging) | Yes | **Local only** | `schoolerp_postgres` (Docker) - dev DB `schoolerp`, tests use `schoolerp_test` |
 | Shared Redis (staging) | Yes | **Local only** | `schoolerp_redis` (Docker), AOF enabled in compose |
 | Push worker | Yes | **Not running** | `worker/.env` present; worker not started for E2E |
-| Staging Firebase (`FCM_*`) | Yes | **Not configured** | `worker/.env` defines `FIREBASE_*` keys, but worker reads `FCM_PROJECT_ID` / `FCM_CLIENT_EMAIL` / `FCM_PRIVATE_KEY` — no `PUSH_PROVIDER=fcm` keys present |
+| Staging Firebase (`FCM_*`) | Yes | **Not configured** | `worker/.env` defines `FIREBASE_*` keys, but worker reads `FCM_PROJECT_ID` / `FCM_CLIENT_EMAIL` / `FCM_PRIVATE_KEY` - no `PUSH_PROVIDER=fcm` keys present |
 | Android native dev build | Yes | **Not available** to agent | No connected device / build executed in this session |
 | iOS native dev build | If APNs | **Not available** to agent | Not configured in worker env |
 
@@ -34,20 +34,20 @@
 
 ## Scenario results (13)
 
-### STG-01 — Notification created and persisted
+### STG-01 - Notification created and persisted
 
 | Field | Value |
 | --- | --- |
 | **Status** | **NOT EXECUTED** (staging blocked) |
 | Preconditions | Authenticated API trigger; staging DB |
-| Actions | N/A — no staging API instance |
+| Actions | N/A - no staging API instance |
 | Expected | Rows in `notifications`, `notification_recipients`, outbox/deliveries |
-| Actual | — |
-| Evidence | — |
+| Actual | - |
+| Evidence | - |
 
 ---
 
-### STG-02 — In-app delivery (active device)
+### STG-02 - In-app delivery (active device)
 
 | Field | Value |
 | --- | --- |
@@ -55,12 +55,12 @@
 | Preconditions | Mobile/web client connected to Socket.IO; outbox or inline path |
 | Actions | N/A |
 | Expected | `notification:new`, client ack → delivery `acknowledged` |
-| Actual | — |
-| Evidence | — |
+| Actual | - |
+| Evidence | - |
 
 ---
 
-### STG-03 — Push delivery (inactive device)
+### STG-03 - Push delivery (inactive device)
 
 | Field | Value |
 | --- | --- |
@@ -68,12 +68,12 @@
 | Preconditions | Staging FCM credentials; worker `PUSH_PROVIDER=fcm`; device token |
 | Actions | N/A |
 | Expected | FCM accept + `push_delivery_jobs.status=sent` |
-| Actual | — |
+| Actual | - |
 | Evidence | Worker env lacks `FCM_*` / `PUSH_PROVIDER`; cannot call staging FCM |
 
 ---
 
-### STG-04 — Multiple devices
+### STG-04 - Multiple devices
 
 | Field | Value |
 | --- | --- |
@@ -81,11 +81,11 @@
 | Preconditions | ≥2 device tokens per recipient |
 | Actions | N/A |
 | Expected | Per-device push jobs / delivery rows |
-| Actual | — |
+| Actual | - |
 
 ---
 
-### STG-05 — Cross-instance acknowledgement
+### STG-05 - Cross-instance acknowledgement
 
 | Field | Value |
 | --- | --- |
@@ -95,11 +95,11 @@
 | Expected (staging) | Ack on API B clears waiter on API A during real outbox in-app wait |
 | Actual (component) | 3 tests pass: cross-instance ack, timeout, late ack |
 | Evidence | Test log 2026-11-30; Redis `mmk:notif:ack:*` keys in integration harness |
-| **Staging pass/fail** | **FAIL** — *not demonstrated on two running API replicas* |
+| **Staging pass/fail** | **FAIL** - *not demonstrated on two running API replicas* |
 
 ---
 
-### STG-06 — Ack timeout → push fallback
+### STG-06 - Ack timeout → push fallback
 
 | Field | Value |
 | --- | --- |
@@ -107,25 +107,25 @@
 | Preconditions | In-app waiter + outbox runner + inactive device |
 | Actions | N/A |
 | Expected | In-app `ACK_TIMEOUT`, push job enqueued |
-| Actual | — |
+| Actual | - |
 | Note | `delivery-ack-coordination` tests timeout in Redis only, not full outbox → push pipeline |
 
 ---
 
-### STG-07 — Worker kill during processing
+### STG-07 - Worker kill during processing
 
 | Field | Value |
 | --- | --- |
 | **Status** | **NOT EXECUTED** (staging); **component check PASS** (local) |
 | Preconditions | Running worker; job in `mmk:push:processing` |
-| Actions (component) | `push-claim.integration.test.ts` — lease expiry reclaim |
+| Actions (component) | `push-claim.integration.test.ts` - lease expiry reclaim |
 | Expected (staging) | Job reprocessed after `PUSH_JOB_LEASE_MS` without manual fix |
-| Actual (component) | `crash after claim leaves recoverable processing entry` — pass |
-| **Staging pass/fail** | **FAIL** — no live worker kill observed |
+| Actual (component) | `crash after claim leaves recoverable processing entry` - pass |
+| **Staging pass/fail** | **FAIL** - no live worker kill observed |
 
 ---
 
-### STG-08 — Worker restart + lease recovery
+### STG-08 - Worker restart + lease recovery
 
 | Field | Value |
 | --- | --- |
@@ -138,7 +138,7 @@
 
 ---
 
-### STG-09 — Redis flush + PostgreSQL reconcile
+### STG-09 - Redis flush + PostgreSQL reconcile
 
 | Field | Value |
 | --- | --- |
@@ -148,11 +148,11 @@
 | Expected | Eligible jobs restored with priority scores; no duplicate ZADD |
 | Actual | Test pass; log `restored: N` on reconcile |
 | Evidence | Worker log sample: `push queue reconcile complete` with scanned/restored counts |
-| **Staging pass/fail** | **FAIL** — flush drill not run against staging Redis with live worker |
+| **Staging pass/fail** | **FAIL** - flush drill not run against staging Redis with live worker |
 
 ---
 
-### STG-10 — Priority ordering
+### STG-10 - Priority ordering
 
 | Field | Value |
 | --- | --- |
@@ -160,11 +160,11 @@
 | Actions (component) | `push-claim.integration.test.ts` + reconcile test score comparison |
 | Expected | `high`/`critical` before `low` in worker processing |
 | Actual | ZSET scores verified in tests |
-| **Staging pass/fail** | **FAIL** — no worker log capture on staging |
+| **Staging pass/fail** | **FAIL** - no worker log capture on staging |
 
 ---
 
-### STG-11 — Sensitive lock-screen content (physical device)
+### STG-11 - Sensitive lock-screen content (physical device)
 
 | Field | Value |
 | --- | --- |
@@ -172,25 +172,25 @@
 | Preconditions | Android/iOS build; real FCM notification on lock screen |
 | Actions | Send `CUSTOM` / `STUDENT_ABSENT` with sensitive body |
 | Expected | Generic FCM title/body on lock screen; detail in-app only |
-| Actual | — |
+| Actual | - |
 | Note | Unit tests (`push-privacy.test.ts`) pass; **not** device evidence |
 
 ---
 
-### STG-12 — Duplicate delivery behavior
+### STG-12 - Duplicate delivery behavior
 
 | Field | Value |
 | --- | --- |
 | **Status** | **NOT EXECUTED** (device); **documented + partial component check** |
 | Preconditions | FCM at-least-once; worker crash window |
-| Actions (component) | `push-job-lifecycle.test.ts` — no second FCM when `provider-accepted` exists |
+| Actions (component) | `push-job-lifecycle.test.ts` - no second FCM when `provider-accepted` exists |
 | Expected | Duplicates possible if acceptance marker missing; recovery avoids resend when marker present |
 | Actual | Test pass for recovery path; **no** on-device duplicate measurement |
 | **Staging pass/fail** | **NOT VERIFIED** |
 
 ---
 
-### STG-13 — Dead-letter handling
+### STG-13 - Dead-letter handling
 
 | Field | Value |
 | --- | --- |
@@ -198,11 +198,11 @@
 | Preconditions | Permanent FCM failure or max attempts |
 | Actions | N/A |
 | Expected | PG `status=dead`, Redis `mmk:push:dead` LPUSH |
-| Actual | — |
+| Actual | - |
 
 ---
 
-### STG-14 (extra) — Inline delivery disabled on all API instances
+### STG-14 (extra) - Inline delivery disabled on all API instances
 
 | Field | Value |
 | --- | --- |
@@ -218,13 +218,13 @@
 
 | Check | Finding |
 | --- | --- |
-| HTTP API exposes `pushSurfacePolicy`? | **No** — `realtime.controller.ts` has list/read/push-token handlers only; no create-notification HTTP handler in grep scope |
+| HTTP API exposes `pushSurfacePolicy`? | **No** - `realtime.controller.ts` has list/read/push-token handlers only; no create-notification HTTP handler in grep scope |
 | Client `metadata.pushSurfacePolicy` | **Stripped** in `createNotificationsTransactional` before persist |
 | Who can set `approved_non_sensitive`? | Only callers passing `pushSurfacePolicy: "approved_non_sensitive"` on `CreateNotificationInput` / `persistAndDeliverNotification` (TypeScript server modules) |
-| Formal allowlist registry? | **No** — any future server import of `createTypedNotification` could set the flag; not restricted to named modules yet |
+| Formal allowlist registry? | **No** - any future server import of `createTypedNotification` could set the flag; not restricted to named modules yet |
 | Push dispatch trust | Reads **stored** `metadata.pushSurfacePolicy` from DB (server-authored at create time) |
 
-**Review verdict:** Client bypass is **prevented**; server-side misuse is **possible** without an explicit allowlist — recommend a small internal helper (e.g. `createApprovedCustomNotification`) for production callers only (follow-up, not in this acceptance run).
+**Review verdict:** Client bypass is **prevented**; server-side misuse is **possible** without an explicit allowlist - recommend a small internal helper (e.g. `createApprovedCustomNotification`) for production callers only (follow-up, not in this acceptance run).
 
 ---
 

@@ -1,4 +1,4 @@
-# Phase B.2 — Final report
+# Phase B.2 - Final report
 
 **Staging acceptance:** Still **0/13** executed on a real staging stack (see `phase-b1-staging-acceptance-results.md`).  
 **Production approval:** **Not granted.**
@@ -23,15 +23,15 @@
 
 ## 2. Database migrations
 
-**0029** — `push_delivery_jobs.provider_accepted_at` (timestamptz) + partial index for pending acceptance recovery.
+**0029** - `push_delivery_jobs.provider_accepted_at` (timestamptz) + partial index for pending acceptance recovery.
 
 Apply: `bun --cwd server db:migrate`
 
 ## 3. Privacy allowlist
 
-- `resolveAuthoritativePushSurfacePolicy()` — single gate at create time.
-- `DETAILED_PUSH_NOTIFICATION_TYPES` — explicit typed notifications (empty by default; CUSTOM excluded).
-- `DETAILED_PUSH_SOURCE_MODULES` — e.g. `system:operational-maintenance` for detailed CUSTOM push.
+- `resolveAuthoritativePushSurfacePolicy()` - single gate at create time.
+- `DETAILED_PUSH_NOTIFICATION_TYPES` - explicit typed notifications (empty by default; CUSTOM excluded).
+- `DETAILED_PUSH_SOURCE_MODULES` - e.g. `system:operational-maintenance` for detailed CUSTOM push.
 - Removed direct `pushSurfacePolicy` from create input; replaced with `detailedPushSourceModule` validated against allowlist.
 - Client metadata `pushSurfacePolicy` still stripped.
 

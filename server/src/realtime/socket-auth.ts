@@ -53,7 +53,7 @@ function pseudoRequest(request: IncomingMessage) {
 
 /**
  * Socket.IO is often proxied from Next.js to the API with `Host: 127.0.0.1:4000`.
- * REST calls get `x-mmk-school-host` from middleware; handshake requests do not — use `Origin` instead.
+ * REST calls get `x-mmk-school-host` from middleware; handshake requests do not - use `Origin` instead.
  */
 export function tenantHostFromSocketHandshake(request: IncomingMessage): string {
   const forwarded = headerFromHandshake(request, "x-mmk-school-host")

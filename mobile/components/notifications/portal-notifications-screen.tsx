@@ -176,7 +176,7 @@ export function PortalNotificationsScreen({
           <ScreenState
             illustration={require("../../assets/illustrations/no-content.png")}
             title="No notifications yet"
-            description="Alerts from your school—attendance updates, fee reminders, announcements, and more—will appear here."
+            description="Alerts from your school-attendance updates, fee reminders, announcements, and more-will appear here."
           />
         </ScrollView>
       ) : (

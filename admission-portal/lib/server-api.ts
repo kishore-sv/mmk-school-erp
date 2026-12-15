@@ -7,12 +7,26 @@ async function schoolHostHeader(): Promise<string> {
   return headerList.get("x-mmk-school-host") ?? headerList.get("host") ?? ""
 }
 
+function schoolCodeFromHost(host: string): string {
+  return host.split(".")[0]?.toLowerCase() ?? host.toLowerCase()
+}
+
+const isDev = process.env.NODE_ENV === "development"
+
 export async function serverSchoolApi<T>(path: string): Promise<T> {
   const host = await schoolHostHeader()
   const normalized = path.startsWith("/") ? path : `/${path}`
+  const schoolCode = schoolCodeFromHost(host)
   const response = await fetch(`${API_BASE}/v1/school${normalized}`, {
     headers: { "x-mmk-school-host": host },
-    cache: "no-store",
+    ...(isDev
+      ? { cache: "no-store" as const }
+      : {
+          next: {
+            tags: [`admission-public:${schoolCode}`],
+            revalidate: 86_400,
+          },
+        }),
   })
   if (!response.ok) {
     throw new Error(`Admissions API ${normalized} failed with ${response.status}`)

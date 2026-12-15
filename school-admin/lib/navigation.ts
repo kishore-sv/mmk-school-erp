@@ -92,7 +92,7 @@ export const navigation: NavSection[] = [
         title: "Enrollment",
         href: "/student-management/enrollment",
         description:
-          "Enroll accepted admission applications into student records with class placement—manual confirmation, no auto-enroll on accept.",
+          "Enroll accepted admission applications into student records with class placement-manual confirmation, no auto-enroll on accept.",
       },
     ],
   },
@@ -117,13 +117,18 @@ export const navigation: NavSection[] = [
       {
         title: "Enquiries",
         href: "/admission-management/enquiries",
-        description: "Parent portal queries and public contact enquiries—kept in separate channels.",
+        description: "Parent portal queries and public contact enquiries-kept in separate channels.",
+      },
+      {
+        title: "Public website",
+        href: "/admission-management/website",
+        description:
+          "Draft and publish the standardized public school website: branding, pages, media, navigation, SEO, and publish.",
       },
       {
         title: "Admissions portal",
         href: "/admission-management/admissions-portal",
-        description:
-          "Draft and publish the public admissions website: templates, sections, theme, form, workflow, domains, and SEO.",
+        description: "Application form, admission cycles, custom domains, and portal operational settings.",
       },
     ],
   },

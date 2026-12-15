@@ -33,18 +33,20 @@ export function middleware(request: NextRequest) {
   const authed = Boolean(
     request.cookies.get(APPLICANT_TOKEN_COOKIE)?.value || request.headers.get("x-admission-applicant-token"),
   )
-  const isAuthRoute = pathname === "/login" || pathname === "/signup"
   const isProtected = pathname.startsWith("/portal")
+
+  if (pathname === "/login" || pathname === "/signup") {
+    const url = request.nextUrl.clone()
+    url.pathname = "/"
+    url.searchParams.set("auth", pathname === "/login" ? "login" : "signup")
+    return NextResponse.redirect(url)
+  }
 
   if (isProtected && !authed) {
     const url = request.nextUrl.clone()
-    url.pathname = "/login"
+    url.pathname = "/"
+    url.searchParams.set("auth", "login")
     url.searchParams.set("next", pathname)
-    return NextResponse.redirect(url)
-  }
-  if (isAuthRoute && authed) {
-    const url = request.nextUrl.clone()
-    url.pathname = "/portal"
     return NextResponse.redirect(url)
   }
 

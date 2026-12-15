@@ -164,7 +164,7 @@ test("tenant and parent isolation for admission applications", async () => {
   const { id: applicationId } = (await createRes.json()) as { id: string }
 
   await applicationService.addAdminNote(a.resolved, a.school.initialAdmin.id, applicationId, {
-    body: "Internal only — do not share",
+    body: "Internal only - do not share",
   })
 
   const detailForParentA = await applicantPortal.getApplicantApplication(a.resolved, acctA!.id, applicationId)

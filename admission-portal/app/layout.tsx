@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Inter } from "next/font/google"
+import { headers } from "next/headers"
 import Script from "next/script"
 import { webAppPageMetadata } from "@/lib/pwa"
 
 import { Toaster } from "@/components/ui/sonner"
+import { activeSchoolFromHost } from "@/lib/tenant-context"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -15,10 +17,22 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export const metadata: Metadata = {
-  title: "Admissions",
-  description: "MMK public admissions portal shell.",
-  ...webAppPageMetadata("Admissions"),
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host") ?? ""
+  const school = await activeSchoolFromHost(host)
+  if (!school) {
+    return {
+      title: "Admissions",
+      description: "MMK public admissions portal shell.",
+      ...webAppPageMetadata("Admissions"),
+    }
+  }
+  return {
+    title: `${school.name} Admissions`,
+    description: `Admissions for ${school.name}.`,
+    ...webAppPageMetadata("Admissions"),
+    ...(school.logoUrl ? { icons: { icon: school.logoUrl } } : {}),
+  }
 }
 
 export default function RootLayout({

@@ -15,6 +15,7 @@ const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   { key: "admission.applications", href: "/admission-management/dashboard" },
   { key: "admission.applications", href: "/admission-management/applications" },
   { key: "admission.enquiries", href: "/admission-management/enquiries" },
+  { key: "admission.portal", href: "/admission-management/website" },
   { key: "admission.portal", href: "/admission-management/admissions-portal" },
   { key: "teacher.directory", href: "/teacher-management/directory" },
   { key: "teacher.departments", href: "/teacher-management/departments" },

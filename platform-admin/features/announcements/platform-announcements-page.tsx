@@ -475,7 +475,7 @@ export function PlatformAnnouncementsPage() {
                     <TableCell className="pr-3">
                       <StatusBadge value={item.status} />
                     </TableCell>
-                    <TableCell className="pr-3 text-right tabular-nums">{item.recipientCount ?? "—"}</TableCell>
+                    <TableCell className="pr-3 text-right tabular-nums">{item.recipientCount ?? "-"}</TableCell>
                     <TableCell className="pr-3 text-sm">{formatDisplayDateTime(item.createdAt)}</TableCell>
                     <TableCell className="pr-3 text-sm">{formatDisplayDateTime(item.scheduledPublishAt)}</TableCell>
                     <TableCell className="pr-3 text-sm">{formatDisplayDateTime(item.publishedAt)}</TableCell>
@@ -624,7 +624,7 @@ export function PlatformAnnouncementsPage() {
                   {previewStale ? (
                     <span className="text-muted-foreground">Preview required</span>
                   ) : (
-                    <strong>{previewCount ?? "—"}</strong>
+                    <strong>{previewCount ?? "-"}</strong>
                   )}
                 </span>
                 {canEdit && !readOnly ? (

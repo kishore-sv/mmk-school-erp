@@ -1,4 +1,4 @@
-# Announcements — Phase D web UI
+# Announcements - Phase D web UI
 
 ## Summary
 

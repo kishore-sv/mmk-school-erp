@@ -32,7 +32,7 @@ export async function shouldSkipInlineInAppDelivery(notificationRecipientId: str
 
 /**
  * Records best-effort in-app delivery after legacy inline Socket.IO emit.
- * Does not modify notification_outbox — workers own outbox completion in Phase B.
+ * Does not modify notification_outbox - workers own outbox completion in Phase B.
  */
 export async function recordInlineInAppDelivery(notificationRecipientId: string): Promise<void> {
   const db = getDb()

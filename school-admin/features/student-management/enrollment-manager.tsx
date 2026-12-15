@@ -66,7 +66,7 @@ function portalLabel(status: string | null | undefined) {
   if (status === "not_provisioned") {
     return "Not provisioned"
   }
-  return status ?? "—"
+  return status ?? "-"
 }
 
 export function EnrollmentManager({ initialTab }: { initialTab?: string }) {
@@ -315,9 +315,9 @@ function PendingTable({
             <TableRow key={row.id}>
               <TableCell className="font-mono text-xs">{row.applicationNumber}</TableCell>
               <TableCell>{[row.applicantFirstName, row.applicantLastName].filter(Boolean).join(" ")}</TableCell>
-              <TableCell className="text-muted-foreground text-xs">{row.parentName ?? "—"}</TableCell>
-              <TableCell>{row.academicYearName ?? "—"}</TableCell>
-              <TableCell>{row.gradeName ?? "—"}</TableCell>
+              <TableCell className="text-muted-foreground text-xs">{row.parentName ?? "-"}</TableCell>
+              <TableCell>{row.academicYearName ?? "-"}</TableCell>
+              <TableCell>{row.gradeName ?? "-"}</TableCell>
               <TableCell className="text-muted-foreground text-xs">
                 {formatDisplayDateTime(row.acceptedAt ?? row.submittedAt)}
               </TableCell>
@@ -366,11 +366,11 @@ function EnrolledTable({ rows }: { rows: EnrolledAdmissionListItem[] }) {
                   [row.applicantFirstName, row.applicantLastName].filter(Boolean).join(" ")
                 )}
               </TableCell>
-              <TableCell className="font-mono text-xs">{row.enrollment?.admissionNumber ?? "—"}</TableCell>
-              <TableCell>{row.academicYearName ?? "—"}</TableCell>
-              <TableCell>{row.gradeName ?? "—"}</TableCell>
-              <TableCell>{row.enrollment?.sectionName ?? "—"}</TableCell>
-              <TableCell className="text-muted-foreground text-xs">{row.enrollment?.parentName ?? row.parentName ?? "—"}</TableCell>
+              <TableCell className="font-mono text-xs">{row.enrollment?.admissionNumber ?? "-"}</TableCell>
+              <TableCell>{row.academicYearName ?? "-"}</TableCell>
+              <TableCell>{row.gradeName ?? "-"}</TableCell>
+              <TableCell>{row.enrollment?.sectionName ?? "-"}</TableCell>
+              <TableCell className="text-muted-foreground text-xs">{row.enrollment?.parentName ?? row.parentName ?? "-"}</TableCell>
               <TableCell className="text-muted-foreground text-xs">
                 {formatDisplayDate(row.enrollment?.enrolledOn ?? row.enrollment?.enrolledAt)}
               </TableCell>
@@ -408,7 +408,7 @@ function HistoryTable({ rows }: { rows: EnrollmentActivityItem[] }) {
               <TableCell className="text-xs">{row.kind.replace(/_/g, " ")}</TableCell>
               <TableCell className="max-w-xs truncate text-xs">{row.summary}</TableCell>
               <TableCell className="text-muted-foreground text-xs">{formatDisplayDateTime(row.createdAt)}</TableCell>
-              <TableCell className="text-muted-foreground text-xs">{row.actorLabel ?? "—"}</TableCell>
+              <TableCell className="text-muted-foreground text-xs">{row.actorLabel ?? "-"}</TableCell>
             </TableRow>
           ))}
         </TableBody>

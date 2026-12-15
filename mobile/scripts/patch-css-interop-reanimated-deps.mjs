@@ -1,8 +1,8 @@
 /**
  * Patches react-native-css-interop (NativeWind):
- * 1. Reanimated 4+ — omit useAnimatedStyle dependency arrays on native.
- * 2. RN 0.88+ — avoid deprecated ImageBackground import; use View + Image.
- * Re-apply after installs — idempotent.
+ * 1. Reanimated 4+ - omit useAnimatedStyle dependency arrays on native.
+ * 2. RN 0.88+ - avoid deprecated ImageBackground import; use View + Image.
+ * Re-apply after installs - idempotent.
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs"
 import { dirname, join } from "node:path"

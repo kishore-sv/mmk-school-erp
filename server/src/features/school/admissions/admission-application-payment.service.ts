@@ -332,6 +332,81 @@ export async function markApplicationPaymentSuccess(
   return payment
 }
 
+export async function confirmRazorpayApplicationPayment(
+  school: ResolvedSchool,
+  applicantAccountId: string,
+  body: {
+    paymentId: string
+    razorpayOrderId: string
+    razorpayPaymentId: string
+    razorpaySignature: string
+  },
+) {
+  const db = getDb()
+  const [payment] = await db
+    .select()
+    .from(admissionApplicationPayments)
+    .where(
+      and(
+        eq(admissionApplicationPayments.schoolId, school.id),
+        eq(admissionApplicationPayments.id, body.paymentId),
+        eq(admissionApplicationPayments.applicantAccountId, applicantAccountId),
+      ),
+    )
+    .limit(1)
+  if (!payment) {
+    throw new ApiError(404, "NOT_FOUND", "Payment order not found.")
+  }
+  if (payment.status === "success") {
+    return { payment, idempotent: true as const }
+  }
+  if (payment.provider !== "razorpay") {
+    throw new ApiError(400, "VALIDATION_ERROR", "This payment was not created with Razorpay.")
+  }
+  if (payment.providerOrderId && payment.providerOrderId !== body.razorpayOrderId) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Razorpay order id does not match.")
+  }
+
+  const config = await getProviderConfigForPayment(school.id, "razorpay")
+  if (!config) {
+    throw new ApiError(400, "PROVIDER_NOT_CONFIGURED", "Razorpay is not configured for this school.")
+  }
+  const adapter = getPaymentProviderAdapter("razorpay")
+  if (
+    !adapter.verifyClientPayment?.(config.secrets, {
+      orderId: body.razorpayOrderId,
+      paymentId: body.razorpayPaymentId,
+      signature: body.razorpaySignature,
+    })
+  ) {
+    throw new ApiError(400, "CHECKSUM_INVALID", "Razorpay signature verification failed.")
+  }
+  const status = await adapter.fetchStatus(
+    config.row.merchantId!,
+    config.secrets,
+    config.row.environment as "staging" | "production",
+    body.razorpayPaymentId,
+  )
+  if (status.status !== "success") {
+    throw new ApiError(400, "PAYMENT_NOT_CONFIRMED", "Razorpay payment could not be confirmed.")
+  }
+  const statusAmount =
+    typeof status.raw.amount === "number"
+      ? status.raw.amount
+      : typeof status.raw.amount === "string"
+        ? Number(status.raw.amount)
+        : null
+  if (statusAmount != null && statusAmount !== payment.amountPaise) {
+    throw new ApiError(400, "AMOUNT_MISMATCH", "Razorpay captured amount does not match the application fee.")
+  }
+
+  const updated = await markApplicationPaymentSuccess(school, payment.internalOrderId, {
+    razorpay: body,
+    status: status.raw,
+  })
+  return { payment: updated, idempotent: false as const }
+}
+
 export function resolveApplicationFeePaise(
   cycle: typeof admissionCycles.$inferSelect | null,
   gradeId: string,

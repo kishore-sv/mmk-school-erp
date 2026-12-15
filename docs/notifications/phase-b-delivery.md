@@ -1,4 +1,4 @@
-# Notifications — Phase B delivery infrastructure
+# Notifications - Phase B delivery infrastructure
 
 ## Ownership model
 

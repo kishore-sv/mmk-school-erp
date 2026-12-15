@@ -303,7 +303,7 @@ export const notificationRegistry = {
     category: "admissions",
     priority: "normal",
     icon: "bell",
-    title: "Application accepted — enrollment queue",
+    title: "Application accepted - enrollment queue",
     message: "Application {applicationNumber} was accepted and is available for enrollment.",
     destination: { type: "route", routeKey: "admission.enrollment" },
     channels: { inApp: true, push: false },

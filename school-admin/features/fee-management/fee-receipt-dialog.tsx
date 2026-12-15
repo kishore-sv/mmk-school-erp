@@ -51,7 +51,7 @@ function ReceiptBody({ snapshot, generatedAt }: { snapshot: FeeReceiptSnapshot; 
       <dl className="grid gap-2 sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground text-xs uppercase">Student</dt>
-          <dd className="font-medium">{snapshot.student?.name ?? "—"}</dd>
+          <dd className="font-medium">{snapshot.student?.name ?? "-"}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground text-xs uppercase">Payment date</dt>

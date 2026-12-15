@@ -194,12 +194,12 @@ export function PlatformQueuesPage() {
                     {data.recentFailures.map((row) => (
                       <TableRow key={`${row.kind}-${row.id}`}>
                         <TableCell className="capitalize">{row.kind}</TableCell>
-                        <TableCell>{row.jobType ?? "—"}</TableCell>
+                        <TableCell>{row.jobType ?? "-"}</TableCell>
                         <TableCell>
                           <StatusBadge value={row.status} />
                         </TableCell>
                         <TableCell className="max-w-xs truncate" title={row.lastError ?? undefined}>
-                          {row.lastError ?? "—"}
+                          {row.lastError ?? "-"}
                         </TableCell>
                         <TableCell className="text-muted-foreground whitespace-nowrap">
                           {formatDisplayDateTime(row.updatedAt)}

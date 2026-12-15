@@ -11,7 +11,7 @@ export default function Page() {
     <PortalExamsScreen
       role="student"
       initialExaminationId={initial}
-      subtitle="Published examination results only — draft marks are never shown."
+      subtitle="Published examination results only - draft marks are never shown."
     />
   )
 }

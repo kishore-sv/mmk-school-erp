@@ -1,18 +1,21 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { schoolApi } from "@/lib/api"
 import { writeApplicantToken } from "@/lib/applicant-session"
 
-export function LoginForm() {
+type Props = {
+  onSuccess?: () => void
+  onSwitchToSignup?: () => void
+}
+
+export function LoginForm({ onSuccess, onSwitchToSignup }: Props) {
   const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -28,7 +31,11 @@ export function LoginForm() {
       })
       writeApplicantToken(result.token)
       toast.success("Signed in.")
-      router.replace("/portal")
+      if (onSuccess) {
+        onSuccess()
+      } else {
+        router.replace("/portal")
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Sign in failed.")
     } finally {
@@ -37,39 +44,44 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Sign in</CardTitle>
-        <CardDescription>Access your applications, queries, and payment history.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form className="space-y-4" onSubmit={onSubmit}>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <Button type="submit" disabled={loading} className="w-full">
-            Sign in
-          </Button>
-        </form>
-        <p className="text-muted-foreground mt-4 text-center text-sm">
-          New here?{" "}
-          <Link href="/signup" className="text-foreground underline-offset-4 hover:underline">
-            Create an account
-          </Link>
-        </p>
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <form className="space-y-4" onSubmit={onSubmit}>
+        <div className="space-y-2">
+          <Label htmlFor="login-email">Email</Label>
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="login-password">Password</Label>
+          <Input
+            id="login-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <Button type="submit" disabled={loading} className="w-full">
+          Sign in
+        </Button>
+      </form>
+      <p className="text-muted-foreground text-center text-sm">
+        New here?{" "}
+        <button
+          type="button"
+          className="text-foreground underline-offset-4 hover:underline"
+          onClick={onSwitchToSignup}
+        >
+          Create an account
+        </button>
+      </p>
+    </div>
   )
 }

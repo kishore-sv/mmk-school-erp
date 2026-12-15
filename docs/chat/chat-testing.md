@@ -20,7 +20,7 @@ cd mobile && bunx tsc --noEmit
 ## Security coverage
 
 - Permission unit tests for group read-only and messaging lock.
-- Integration tests for full authorization matrix (cross-school, reassignment, idempotent groups) require seeded DB fixtures — **not fully automated in this pass**.
+- Integration tests for full authorization matrix (cross-school, reassignment, idempotent groups) require seeded DB fixtures - **not fully automated in this pass**.
 
 ## Known gaps
 

@@ -140,7 +140,7 @@ export function PublicAdmissionsSiteRenderer({ school, website, context }: Rende
               <Card key={`${item.author}-${item.quote.slice(0, 12)}`}>
                 <CardContent className="p-4 text-sm">
                   <p className="italic">&ldquo;{item.quote}&rdquo;</p>
-                  <p className="text-muted-foreground mt-2 text-xs">— {item.author}</p>
+                  <p className="text-muted-foreground mt-2 text-xs">- {item.author}</p>
                 </CardContent>
               </Card>
             ))}

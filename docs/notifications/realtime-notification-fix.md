@@ -4,15 +4,15 @@
 
 ### Post-fix: tenant subdomain CORS (Dec 2026)
 
-Portal and school apps are opened at **`{school-code}.localhost:3002`** (not plain `localhost:3002`). Express REST already allowed these via `isAllowedBrowserOrigin`, but **Socket.IO used only the static `CORS_ORIGINS` list**, so handshakes from `http://bharath-school.localhost:3002` were rejected. Server logs showed `notification event emitted` with **no** `socket connected` lines—clients never joined user rooms. **Fix:** align Socket.IO `cors.origin` with `isAllowedBrowserOrigin` (same as `app.ts`).
+Portal and school apps are opened at **`{school-code}.localhost:3002`** (not plain `localhost:3002`). Express REST already allowed these via `isAllowedBrowserOrigin`, but **Socket.IO used only the static `CORS_ORIGINS` list**, so handshakes from `http://bharath-school.localhost:3002` were rejected. Server logs showed `notification event emitted` with **no** `socket connected` lines-clients never joined user rooms. **Fix:** align Socket.IO `cors.origin` with `isAllowedBrowserOrigin` (same as `app.ts`).
 
 ### Post-fix: Socket auth tenant host via Origin (Dec 2026)
 
-Next.js rewrites Socket.IO to `127.0.0.1:4000` without `x-mmk-school-host`. Handshake `Host` is the API address, so `hostLooksValid` rejected portal/school-admin clients (`UNAUTHENTICATED`). **Fix:** `tenantHostFromSocketHandshake()` in `socket-auth.ts` uses `Origin` (e.g. `http://bharath-school.localhost:3002`) when the forwarded host header is missing—same tenant resolution as REST middleware.
+Next.js rewrites Socket.IO to `127.0.0.1:4000` without `x-mmk-school-host`. Handshake `Host` is the API address, so `hostLooksValid` rejected portal/school-admin clients (`UNAUTHENTICATED`). **Fix:** `tenantHostFromSocketHandshake()` in `socket-auth.ts` uses `Origin` (e.g. `http://bharath-school.localhost:3002`) when the forwarded host header is missing-same tenant resolution as REST middleware.
 
 ### Post-fix: Next.js Socket.IO proxy / trailing slash (Dec 2026)
 
-Socket.IO polling uses **`/socket.io/?EIO=…`**. Next.js dev was issuing a **308 redirect** that stripped the slash (`/socket.io?…`), which missed the API rewrite and returned **404**—so the portal/school-admin bell, notifications page, and announcements inbox never received live events (only REST refresh worked). **Fix:** `skipTrailingSlashRedirect: true` and `beforeFiles` rewrites in `portal`, `school-admin`, and `platform-admin` `next.config.ts` so `/socket.io/` proxies to the API unchanged.
+Socket.IO polling uses **`/socket.io/?EIO=…`**. Next.js dev was issuing a **308 redirect** that stripped the slash (`/socket.io?…`), which missed the API rewrite and returned **404**-so the portal/school-admin bell, notifications page, and announcements inbox never received live events (only REST refresh worked). **Fix:** `skipTrailingSlashRedirect: true` and `beforeFiles` rewrites in `portal`, `school-admin`, and `platform-admin` `next.config.ts` so `/socket.io/` proxies to the API unchanged.
 
 ## Root cause (original issue)
 

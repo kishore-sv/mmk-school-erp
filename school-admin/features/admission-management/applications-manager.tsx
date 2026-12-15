@@ -297,9 +297,9 @@ export function ApplicationsManager({ initialTab }: { initialTab?: string }) {
                 <TableRow key={row.id}>
                   <TableCell className="font-mono text-xs">{row.applicationNumber}</TableCell>
                   <TableCell>{applicantName(row)}</TableCell>
-                  <TableCell className="hidden md:table-cell">{row.gradeName ?? "—"}</TableCell>
+                  <TableCell className="hidden md:table-cell">{row.gradeName ?? "-"}</TableCell>
                   <TableCell className="hidden lg:table-cell text-muted-foreground text-xs">
-                    {[row.parentPhone, row.parentEmail].filter(Boolean).join(" · ") || "—"}
+                    {[row.parentPhone, row.parentEmail].filter(Boolean).join(" · ") || "-"}
                   </TableCell>
                   <TableCell>
                     <ApplicationStatusBadge status={row.status} />
@@ -308,7 +308,7 @@ export function ApplicationsManager({ initialTab }: { initialTab?: string }) {
                     ) : null}
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-xs capitalize">
-                    {row.paymentStatus?.replaceAll("_", " ") ?? "—"}
+                    {row.paymentStatus?.replaceAll("_", " ") ?? "-"}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-muted-foreground text-xs">
                     {formatDisplayDateTime(row.submittedAt)}

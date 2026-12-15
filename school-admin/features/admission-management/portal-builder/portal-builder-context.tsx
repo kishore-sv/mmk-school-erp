@@ -18,75 +18,137 @@ type PortalBuilderContextValue = {
   apiAvailable: boolean
   state: PortalBuilderState | null
   saveState: SaveState
+  hasUnsavedChanges: boolean
   previewViewport: "desktop" | "tablet" | "mobile"
   setPreviewViewport: (value: "desktop" | "tablet" | "mobile") => void
   refresh: () => Promise<void>
-  patchDraft: (body: Record<string, unknown>, options?: { silent?: boolean }) => Promise<void>
-  publish: () => Promise<void>
+  patchDraft: (body: Record<string, unknown>, options?: { silent?: boolean }) => void
+  saveAndPublish: () => Promise<void>
+  canSaveAndPublish: boolean
 }
 
 const PortalBuilderContext = createContext<PortalBuilderContextValue | null>(null)
+
+function draftSnapshotKey(draft: PortalBuilderState["draft"]): string {
+  return JSON.stringify(draft)
+}
+
+function applyDraftPatch(draft: PortalBuilderState["draft"], body: Record<string, unknown>): PortalBuilderState["draft"] {
+  const next: PortalBuilderState["draft"] = {
+    website: { ...draft.website },
+    formConfig: { ...draft.formConfig },
+    settings: { ...draft.settings },
+  }
+  if (body.website !== undefined) {
+    next.website = body.website as Record<string, unknown>
+  }
+  if (body.formConfig !== undefined) {
+    next.formConfig = body.formConfig as Record<string, unknown>
+  }
+  if (body.settings !== undefined) {
+    next.settings = body.settings as Record<string, unknown>
+  }
+  if (typeof body.templateId === "string") {
+    next.website = { ...next.website, templateId: body.templateId }
+  }
+  return next
+}
 
 export function PortalBuilderProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [apiAvailable, setApiAvailable] = useState(false)
   const [state, setState] = useState<PortalBuilderState | null>(null)
+  const [savedDraftKey, setSavedDraftKey] = useState("")
   const [saveState, setSaveState] = useState<SaveState>("idle")
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "tablet" | "mobile">("desktop")
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
+  const syncSavedDraft = useCallback((next: PortalBuilderState) => {
+    setSavedDraftKey(draftSnapshotKey(next.draft))
+  }, [])
+
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setLoading(true)
+    }
     try {
       const availability = await probeAdmissionPortalBuilderApi()
       setApiAvailable(availability === "available")
       if (availability !== "available") {
         setState(null)
+        setSavedDraftKey("")
         return
       }
-      setState(await fetchPortalBuilderState())
+      const next = await fetchPortalBuilderState()
+      setState(next)
+      syncSavedDraft(next)
+      setSaveState("idle")
     } catch (error) {
       setApiAvailable(false)
       toast.error(error instanceof Error ? error.message : "Could not load portal builder.")
     } finally {
-      setLoading(false)
+      if (!options?.silent) {
+        setLoading(false)
+      }
     }
-  }, [])
+  }, [syncSavedDraft])
 
   useEffect(() => {
     void refresh()
   }, [refresh])
 
-  const patchDraft = useCallback(async (body: Record<string, unknown>, options?: { silent?: boolean }) => {
+  const hasUnsavedChanges = useMemo(() => {
+    if (!state) {
+      return false
+    }
+    return draftSnapshotKey(state.draft) !== savedDraftKey
+  }, [savedDraftKey, state])
+
+  const canSaveAndPublish = useMemo(() => {
+    if (!state) {
+      return false
+    }
+    return hasUnsavedChanges || state.publication.hasUnpublishedChanges
+  }, [hasUnsavedChanges, state])
+
+  const patchDraft = useCallback((body: Record<string, unknown>, _options?: { silent?: boolean }) => {
+    setState((prev) => {
+      if (!prev) {
+        return prev
+      }
+      return { ...prev, draft: applyDraftPatch(prev.draft, body) }
+    })
+    setSaveState((current) => (current === "saving" ? current : "idle"))
+  }, [])
+
+  const saveAndPublish = useCallback(async () => {
+    if (!state || !canSaveAndPublish) {
+      return
+    }
     setSaveState("saving")
+    const draftPayload = {
+      website: state.draft.website,
+      formConfig: state.draft.formConfig,
+      settings: state.draft.settings,
+    }
     const task = saveQueue.current.then(async () => {
       try {
-        await savePortalBuilderDraft(body)
-        await refresh()
-        setSaveState("saved")
-        if (!options?.silent) {
-          toast.success("Draft saved.")
+        if (hasUnsavedChanges) {
+          await savePortalBuilderDraft(draftPayload)
         }
+        await publishPortalBuilder()
+        await refresh({ silent: true })
+        setSaveState("saved")
+        toast.success("Saved and published.")
       } catch (error) {
         setSaveState("error")
-        toast.error(error instanceof Error ? error.message : "Draft save failed.")
+        toast.error(error instanceof Error ? error.message : "Save and publish failed.")
         throw error
       }
     })
     saveQueue.current = task.catch(() => undefined)
     await task
-  }, [refresh])
-
-  const publish = useCallback(async () => {
-    try {
-      await publishPortalBuilder()
-      toast.success("Published admissions website.")
-      await refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Publish failed.")
-      throw error
-    }
-  }, [refresh])
+  }, [canSaveAndPublish, hasUnsavedChanges, refresh, state])
 
   const value = useMemo(
     () => ({
@@ -94,13 +156,26 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
       apiAvailable,
       state,
       saveState,
+      hasUnsavedChanges,
       previewViewport,
       setPreviewViewport,
       refresh,
       patchDraft,
-      publish,
+      saveAndPublish,
+      canSaveAndPublish,
     }),
-    [apiAvailable, loading, patchDraft, previewViewport, publish, refresh, saveState, state],
+    [
+      apiAvailable,
+      canSaveAndPublish,
+      hasUnsavedChanges,
+      loading,
+      patchDraft,
+      previewViewport,
+      refresh,
+      saveAndPublish,
+      saveState,
+      state,
+    ],
   )
 
   return <PortalBuilderContext.Provider value={value}>{children}</PortalBuilderContext.Provider>

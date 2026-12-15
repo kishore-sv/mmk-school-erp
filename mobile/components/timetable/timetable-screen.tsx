@@ -152,7 +152,7 @@ function ScheduleRowView({
   const title = card
     ? `${card.subjectCode} - ${card.subjectName}`
     : `${period.label} (suspended)`
-  const initial = card ? (card.subjectName.trim()[0] ?? "?").toUpperCase() : "—"
+  const initial = card ? (card.subjectName.trim()[0] ?? "?").toUpperCase() : "-"
   const seed = card?.entryId ?? period.id
   const tag = card
     ? role === "teacher"

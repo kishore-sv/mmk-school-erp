@@ -64,7 +64,7 @@ function DashboardOverview({ context }: { context: PortalContextResponse }) {
     <div className="space-y-2">
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="text-muted-foreground text-sm">
-        Admission year {context.academicYear?.name ?? "—"} ·{" "}
+        Admission year {context.academicYear?.name ?? "-"} ·{" "}
         {formatDisplayDate(context.academicYear?.admissionStartDate)} to{" "}
         {formatDisplayDate(context.academicYear?.admissionEndDate)}
       </p>

@@ -45,7 +45,7 @@ export function emitToRecipient(input: {
   payload: unknown
 }): void {
   if (!ioRef) {
-    log("warn", "notification emit skipped — socket.io not ready", {
+    log("warn", "notification emit skipped - socket.io not ready", {
       event: input.event,
       recipientKind: input.kind,
     })
@@ -68,7 +68,7 @@ export function emitToRecipient(input: {
     return
   }
   if (!input.schoolId) {
-    log("warn", "notification emit skipped — school context required", {
+    log("warn", "notification emit skipped - school context required", {
       event: input.event,
       recipientKind: input.kind,
     })

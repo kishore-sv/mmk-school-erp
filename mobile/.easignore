@@ -1,6 +1,6 @@
 # EAS upload ignore list (replaces .gitignore when present).
 # Keep EXPO_PUBLIC_* in .env uploadable so cloud builds inline the API URL.
-# Do not add .env here — only public EXPO_PUBLIC_* belong in that file.
+# Do not add .env here - only public EXPO_PUBLIC_* belong in that file.
 
 node_modules/
 .expo/
@@ -22,6 +22,6 @@ yarn-error.*
 *.pem
 .env*.local
 *.tsbuildinfo
-# Root-only generated native dirs (do not use a bare `android/` pattern — it strips assets/android)
+# Root-only generated native dirs (do not use a bare `android/` pattern - it strips assets/android)
 /ios
 /android

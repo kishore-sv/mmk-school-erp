@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Staging readiness probe — never prints secret values.
+ * Staging readiness probe - never prints secret values.
  */
 
 import { RedisClient } from "bun"
@@ -130,7 +130,7 @@ async function main(): Promise<void> {
   console.log("TIME:", new Date().toISOString())
   console.log("")
   for (const row of rows) {
-    console.log(`${row.status.padEnd(16)} | ${row.name} — ${row.detail}`)
+    console.log(`${row.status.padEnd(16)} | ${row.name} - ${row.detail}`)
   }
 
   const blockers = rows.filter((r) => r.status === "missing" || r.status === "unreachable")

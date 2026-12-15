@@ -17,7 +17,7 @@ export function getCachedNativePushToken(): string | null {
 
 /**
  * Returns the **native** device push token (FCM on Android, APNs on iOS).
- * Requires a development or production native build — not Expo Go.
+ * Requires a development or production native build - not Expo Go.
  */
 export async function getNativeDevicePushToken(): Promise<string | null> {
   if (!supportsNativePushSetup()) {

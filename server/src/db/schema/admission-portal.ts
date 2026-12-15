@@ -227,6 +227,88 @@ export const admissionApplicationPayments = pgTable(
   ],
 )
 
+export const admissionPortalMedia = pgTable(
+  "admission_portal_media",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    storageUploadId: uuid("storage_upload_id")
+      .notNull()
+      .references(() => storageUploads.id, { onDelete: "restrict" }),
+    category: text("category").notNull().default(""),
+    caption: text("caption").notNull().default(""),
+    altText: text("alt_text").notNull().default(""),
+    sortOrder: integer("sort_order").notNull().default(0),
+    visible: boolean("visible").notNull().default(true),
+    mediaKind: text("media_kind").notNull().default("image"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("admission_portal_media_school_idx").on(table.schoolId, table.archivedAt, table.sortOrder)],
+)
+
+export const admissionPortalFacilities = pgTable(
+  "admission_portal_facilities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    imageStorageKey: text("image_storage_key"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    visible: boolean("visible").notNull().default(true),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("admission_portal_facilities_school_idx").on(table.schoolId, table.archivedAt, table.sortOrder)],
+)
+
+export const admissionPortalAnnouncements = pgTable(
+  "admission_portal_announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    imageStorageKey: text("image_storage_key"),
+    publishAt: date("publish_at"),
+    expiresAt: date("expires_at"),
+    published: boolean("published").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("admission_portal_announcements_school_idx").on(table.schoolId, table.archivedAt, table.published)],
+)
+
+export const admissionPortalTestimonials = pgTable(
+  "admission_portal_testimonials",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    displayName: text("display_name").notNull(),
+    relationship: text("relationship").notNull().default(""),
+    body: text("body").notNull(),
+    imageStorageKey: text("image_storage_key"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    visible: boolean("visible").notNull().default(true),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("admission_portal_testimonials_school_idx").on(table.schoolId, table.archivedAt, table.sortOrder)],
+)
+
 export const admissionPortalTables = {
   admissionCycles,
   admissionPortalSite,
@@ -237,4 +319,8 @@ export const admissionPortalTables = {
   admissionEnquiryMessages,
   admissionEnquiryStatusHistory,
   admissionApplicationPayments,
+  admissionPortalMedia,
+  admissionPortalFacilities,
+  admissionPortalAnnouncements,
+  admissionPortalTestimonials,
 }

@@ -60,7 +60,7 @@ export function attachNotificationRealtimeHandlers(socket: Socket): void {
   const onNew = (envelope: RealtimeEnvelope) => {
     const payload = envelope?.payload as NotificationDto | undefined
     const inboxId = payload?.id
-    // Only ack in-app delivery when the user can see the app — otherwise the server
+    // Only ack in-app delivery when the user can see the app - otherwise the server
     // marks the notification acknowledged and suppresses FCM while the phone is locked.
     if (inboxId && AppState.currentState === "active") {
       socket.emit(RealtimeEvents.notificationDelivered, { notificationId: inboxId })

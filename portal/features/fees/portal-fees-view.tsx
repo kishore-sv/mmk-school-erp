@@ -263,7 +263,7 @@ export function PortalFeesView({
                 {payments.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>{new Date(row.paymentDate).toLocaleDateString("en-IN")}</TableCell>
-                    <TableCell>{row.structureName ?? "—"}</TableCell>
+                    <TableCell>{row.structureName ?? "-"}</TableCell>
                     <TableCell className="capitalize">{paymentMethodLabel(row)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatInr(row.amountPaise)}</TableCell>
                     <TableCell className="text-right">

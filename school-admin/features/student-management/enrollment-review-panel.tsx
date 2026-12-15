@@ -277,11 +277,11 @@ export function EnrollmentReviewPanel({
             <span className="text-muted-foreground">DOB:</span> {formatDisplayDate(detail.dateOfBirth)}
           </p>
           <p>
-            <span className="text-muted-foreground">Parent (on application):</span> {parentOnApplication ?? "—"}
+            <span className="text-muted-foreground">Parent (on application):</span> {parentOnApplication ?? "-"}
           </p>
           <p>
-            <span className="text-muted-foreground">Applied class:</span> {detail.gradeName ?? "—"} ·{" "}
-            {detail.academicYearName ?? "—"}
+            <span className="text-muted-foreground">Applied class:</span> {detail.gradeName ?? "-"} ·{" "}
+            {detail.academicYearName ?? "-"}
           </p>
           {detail.address ? (
             <p>

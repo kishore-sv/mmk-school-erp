@@ -14,11 +14,11 @@ import {
   defaultFormConfig,
   defaultPortalSeo,
   defaultPortalSettings,
-  defaultPublishedWebsite,
   type AdmissionPortalDraftSettings,
   type AdmissionPublishedFormConfig,
-  type AdmissionPublishedWebsite,
 } from "./admission-portal-defaults"
+import { buildPublishedStandardWebsite } from "./admission-website-publish.service"
+import { ensureStandardWebsiteDraft } from "./admission-website-model"
 
 function publishedPortalSettings(
   row: typeof admissionPortalSite.$inferSelect | null | undefined,
@@ -58,11 +58,16 @@ export async function getPublishedAdmissionWebsite(school: ResolvedSchool) {
     .from(admissionPortalSite)
     .where(eq(admissionPortalSite.schoolId, school.id))
     .limit(1)
-  const published = (row?.publishedWebsite as AdmissionPublishedWebsite | null) ?? defaultPublishedWebsite(school.name)
   const settings = publishedPortalSettings(row, school.name)
+  const websiteSource = row?.publishedWebsite
+    ? row.publishedWebsite
+    : ensureStandardWebsiteDraft(row?.draftWebsite ?? null, school.name, school.description)
+  const published = await buildPublishedStandardWebsite(school, websiteSource)
   const defaultAddress = [school.addressLine1, school.addressLine2, school.city, school.state, school.postalCode, school.country]
     .filter(Boolean)
     .join(", ")
+  const logoUrl = await assetUrl(school.logoStorageKey)
+  const bannerUrl = await assetUrl(school.bannerStorageKey)
   return {
     school: {
       name: school.name,
@@ -71,18 +76,19 @@ export async function getPublishedAdmissionWebsite(school: ResolvedSchool) {
       phone: settings.general.contactPhone?.trim() || school.phone,
       website: school.website,
       description: school.description,
-      logoUrl: await assetUrl(school.logoStorageKey),
-      bannerUrl: await assetUrl(school.bannerStorageKey),
+      logoUrl,
+      bannerUrl,
       address: settings.general.contactAddress?.trim() || defaultAddress,
     },
     website: published,
     settings: settings.general,
     seo: {
       ...settings.seo,
-      ogImageUrl: settings.seo.ogImageStorageKey ? await assetUrl(settings.seo.ogImageStorageKey) : null,
-      faviconUrl: settings.seo.faviconStorageKey ? await assetUrl(settings.seo.faviconStorageKey) : null,
+      ogImageUrl: settings.seo.ogImageStorageKey ? await assetUrl(settings.seo.ogImageStorageKey) : logoUrl,
+      faviconUrl: settings.seo.faviconStorageKey ? await assetUrl(settings.seo.faviconStorageKey) : logoUrl,
     },
     publishedAt: row?.publishedAt?.toISOString() ?? null,
+    publicationVersion: row?.publicationVersion ?? 0,
   }
 }
 
@@ -143,6 +149,11 @@ export async function getAdmissionPortalContext(school: ResolvedSchool) {
   }
 
   const gradeFeeOverrides = (cycle?.gradeFeeOverrides as Record<string, number> | null) ?? {}
+  const websiteDraft = ensureStandardWebsiteDraft(
+    site?.publishedWebsite ?? site?.draftWebsite ?? null,
+    school.name,
+    school.description,
+  )
 
   return {
     school: {
@@ -150,6 +161,7 @@ export async function getAdmissionPortalContext(school: ResolvedSchool) {
       schoolCode: school.schoolCode,
       logoUrl: await assetUrl(school.logoStorageKey),
     },
+    portalTheme: websiteDraft.theme,
     academicYear: activeYear
       ? {
           id: activeYear.id,

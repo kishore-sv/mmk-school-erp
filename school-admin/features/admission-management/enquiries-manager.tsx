@@ -559,7 +559,7 @@ export function EnquiriesManager() {
             <SheetTitle>Enquiry details</SheetTitle>
             <SheetDescription>
               {detail?.channel === "public_contact"
-                ? "Public contact request—not a parent-portal conversation."
+                ? "Public contact request-not a parent-portal conversation."
                 : "Parent query with email notification on admin replies."}
             </SheetDescription>
           </SheetHeader>
@@ -765,7 +765,7 @@ export function EnquiriesManager() {
                     <ul className="text-muted-foreground space-y-1 text-xs">
                       {detail.statusHistory?.map((entry) => (
                         <li key={entry.id}>
-                          {formatDisplayDateTime(entry.createdAt)}: {entry.fromStatus ?? "—"} → {entry.toStatus}
+                          {formatDisplayDateTime(entry.createdAt)}: {entry.fromStatus ?? "-"} → {entry.toStatus}
                           {entry.note ? ` (${entry.note})` : ""}
                         </li>
                       ))}

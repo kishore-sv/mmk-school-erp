@@ -1,3 +1,5 @@
+import { defaultStandardWebsite } from "./admission-website-model"
+
 export type AdmissionFormFieldConfig = {
   key: string
   label: string
@@ -40,11 +42,13 @@ export type AdmissionWebsiteSection = {
   variant?: string
 } & Record<string, unknown>
 
-export type AdmissionPublishedWebsite = {
-  templateId: string
-  theme: AdmissionThemeTokens
-  sections: AdmissionWebsiteSection[]
-}
+export type AdmissionPublishedWebsite =
+  | import("./admission-website-model").AdmissionPublishedStandardWebsite
+  | {
+      templateId: string
+      theme: AdmissionThemeTokens
+      sections: AdmissionWebsiteSection[]
+    }
 
 export type AdmissionPortalSettings = {
   websiteEnabled: boolean
@@ -124,51 +128,6 @@ export function defaultFormConfig(version = 1): AdmissionPublishedFormConfig {
   }
 }
 
-export function defaultPublishedWebsite(schoolName: string): AdmissionPublishedWebsite {
-  return {
-    templateId: "classic",
-    theme: {
-      primary: "oklch(0.45 0.12 250)",
-      accent: "oklch(0.55 0.08 250)",
-      muted: "oklch(0.97 0.01 250)",
-    },
-    sections: ensureSectionIds([
-      { id: "announcement-1", type: "announcement", enabled: true, text: `Admissions are open at ${schoolName}.` },
-      {
-        id: "navigation-1",
-        type: "navigation",
-        enabled: true,
-        variant: "simple",
-        showCta: true,
-        ctaLabel: "Apply",
-      },
-      {
-        id: "hero-1",
-        type: "hero",
-        enabled: true,
-        variant: "static",
-        headline: `Welcome to ${schoolName}`,
-        subheadline: "Explore admission details and submit an application for your child online.",
-        ctaLabel: "Start application",
-      },
-      {
-        id: "about-1",
-        type: "about",
-        enabled: true,
-        variant: "text-image",
-        title: "About our school",
-        body: "We provide a safe, inclusive learning environment focused on academic excellence and character development.",
-      },
-      { id: "admission-info-1", type: "admission_info", enabled: true, title: "Admission information" },
-      { id: "contact-1", type: "contact", enabled: true, title: "Contact us" },
-      {
-        id: "cta-1",
-        type: "cta",
-        enabled: true,
-        title: "Ready to apply?",
-        body: "Create your account to save a draft and submit when you are ready.",
-      },
-      { id: "footer-1", type: "footer", enabled: true, variant: "simple", note: `© ${new Date().getFullYear()} ${schoolName}` },
-    ]),
-  }
+export function defaultPublishedWebsite(schoolName: string, description?: string | null): AdmissionPublishedWebsite {
+  return defaultStandardWebsite(schoolName, description)
 }

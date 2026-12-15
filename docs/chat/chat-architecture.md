@@ -4,8 +4,8 @@
 
 Additive migration `0033_parent_teacher_chat.sql` extends:
 
-- `chat_conversations` — `conversation_type`, `student_id`, `parent_account_id`, academic scope FKs, `status`, `messaging_enabled`, partial unique indexes for PRIVATE and CLASS_GROUP.
-- `chat_conversation_participants` — `participant_role`, `membership_status`, `left_at`, `last_read_at`.
+- `chat_conversations` - `conversation_type`, `student_id`, `parent_account_id`, academic scope FKs, `status`, `messaging_enabled`, partial unique indexes for PRIVATE and CLASS_GROUP.
+- `chat_conversation_participants` - `participant_role`, `membership_status`, `left_at`, `last_read_at`.
 
 Existing message, read receipt, and idempotency tables are unchanged.
 

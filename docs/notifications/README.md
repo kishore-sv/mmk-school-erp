@@ -2,8 +2,8 @@
 
 | Phase | Document |
 | --- | --- |
-| A — schema, registry, APIs | [phase-a-core.md](./phase-a-core.md) |
-| B — delivery, presence, FCM, reliability | [phase-b-delivery.md](./phase-b-delivery.md) |
+| A - schema, registry, APIs | [phase-a-core.md](./phase-a-core.md) |
+| B - delivery, presence, FCM, reliability | [phase-b-delivery.md](./phase-b-delivery.md) |
 | Academic & attendance templates | [academic-attendance-notification-templates.md](./academic-attendance-notification-templates.md) |
 
 Real-time transport overview: [../realtime/README.md](../realtime/README.md).

@@ -99,12 +99,12 @@ const SCENARIOS: Scenario[] = [
 ]
 
 function printChecklist(): void {
-  console.log("# MMK School ERP — Phase B.1 staging acceptance checklist")
+  console.log("# MMK School ERP - Phase B.1 staging acceptance checklist")
   console.log("# Generated:", new Date().toISOString())
   console.log("# Operator: fill RESULT and EVIDENCE after each test. Do not pre-mark PASS.\n")
 
   for (const scenario of SCENARIOS) {
-    console.log(`## ${scenario.id} — ${scenario.description}`)
+    console.log(`## ${scenario.id} - ${scenario.description}`)
     console.log(`Preconditions: ${scenario.preconditions}`)
     console.log(`Evidence required: ${scenario.evidenceRequired}`)
     console.log("RESULT: [ PASS | FAIL | NOT RUN ]")

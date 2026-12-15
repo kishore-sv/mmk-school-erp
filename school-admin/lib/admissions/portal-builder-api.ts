@@ -90,3 +90,105 @@ export async function setPrimaryAdmissionDomain(id: string) {
 export async function deleteAdmissionDomain(id: string) {
   return api<{ ok: boolean }>(`/admission-portal-builder/domains/${id}`, { method: "DELETE" })
 }
+
+export type PortalWebsiteMediaItem = {
+  id: string
+  category: string
+  caption: string
+  altText: string
+  sortOrder: number
+  visible: boolean
+  mediaKind: string
+  storageUploadId: string
+  storageKey: string
+  url: string | null
+  contentType: string
+  archivedAt: string | null
+}
+
+export async function fetchWebsiteMedia() {
+  return api<{ media: PortalWebsiteMediaItem[] }>("/admission-portal-builder/website/media")
+}
+
+export async function patchWebsiteMedia(
+  id: string,
+  body: Partial<Pick<PortalWebsiteMediaItem, "category" | "caption" | "altText" | "sortOrder" | "visible">>,
+) {
+  return api<{ ok: boolean }>(`/admission-portal-builder/website/media/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function archiveWebsiteMedia(id: string) {
+  return api<{ ok: boolean }>(`/admission-portal-builder/website/media/${id}/archive`, { method: "POST" })
+}
+
+export async function fetchWebsiteFacilities() {
+  return api<{ facilities: Array<Record<string, unknown>> }>("/admission-portal-builder/website/facilities")
+}
+
+export async function createWebsiteFacility(body: Record<string, unknown>) {
+  return api<{ id: string }>("/admission-portal-builder/website/facilities", {
+    method: "POST",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function fetchWebsiteAnnouncements() {
+  return api<{ announcements: Array<Record<string, unknown>> }>("/admission-portal-builder/website/announcements")
+}
+
+export type PortalWebsiteTestimonialItem = {
+  id: string
+  displayName: string
+  relationship: string
+  body: string
+  imageStorageKey: string | null
+  imageUrl: string | null
+  sortOrder: number
+  visible: boolean
+}
+
+export async function fetchWebsiteTestimonials() {
+  return api<{ testimonials: PortalWebsiteTestimonialItem[] }>("/admission-portal-builder/website/testimonials")
+}
+
+export async function createWebsiteTestimonial(body: {
+  displayName: string
+  relationship?: string
+  body: string
+  imageStorageKey?: string
+  sortOrder?: number
+  visible?: boolean
+}) {
+  return api<{ id: string }>("/admission-portal-builder/website/testimonials", {
+    method: "POST",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function patchWebsiteTestimonial(
+  id: string,
+  body: Partial<{
+    displayName: string
+    relationship: string
+    body: string
+    imageStorageKey: string
+    sortOrder: number
+    visible: boolean
+  }>,
+) {
+  return api<{ ok: boolean }>(`/admission-portal-builder/website/testimonials/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function archiveWebsiteTestimonial(id: string) {
+  return api<{ ok: boolean }>(`/admission-portal-builder/website/testimonials/${id}/archive`, { method: "POST" })
+}
+
+export async function fetchWebsitePreview() {
+  return api<Record<string, unknown>>("/admission-portal-builder/preview")
+}

@@ -4,8 +4,8 @@ Daily subject-wise homework for class sections. Teachers assign homework for aut
 
 ## Data model
 
-- `section_homework` — one row per subject entry per section per calendar day (`homework_date` as PostgreSQL `DATE`, school-local).
-- `homework_attachments` — optional files linked to `storage_uploads` with purpose `homework_attachment`.
+- `section_homework` - one row per subject entry per section per calendar day (`homework_date` as PostgreSQL `DATE`, school-local).
+- `homework_attachments` - optional files linked to `storage_uploads` with purpose `homework_attachment`.
 - Status lifecycle: `draft` → `published` → `archived` (no hard delete).
 
 ## Permissions
@@ -23,7 +23,7 @@ Teacher assignment validation uses `teacher_subject_assignments`, `teacher_secti
 
 School admin (`/v1/school`):
 
-- `GET /homework` — list by academic year, class, section, date
+- `GET /homework` - list by academic year, class, section, date
 - `GET /homework/section-subjects`
 - `POST /homework`, `PATCH /homework/:id`, `POST /homework/:id/publish`, `POST /homework/:id/archive`
 - Attachment intent/complete under `/homework/:id/attachments/*`

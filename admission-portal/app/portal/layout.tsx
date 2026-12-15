@@ -7,7 +7,12 @@ import { serverSchoolApi } from "@/lib/server-api"
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const context = await serverSchoolApi<PortalContextResponse>("/admissions/public/context")
   return (
-    <ParentPortalShell schoolName={context.school.name} feesEnabled={context.applicationFeesEnabled}>
+    <ParentPortalShell
+      schoolName={context.school.name}
+      logoUrl={context.school.logoUrl}
+      feesEnabled={context.applicationFeesEnabled}
+      portalTheme={context.portalTheme}
+    >
       {children}
     </ParentPortalShell>
   )

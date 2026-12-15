@@ -42,7 +42,7 @@ export function FeeReceiptDocument({
       <dl className="grid gap-2 sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground text-xs uppercase">Student</dt>
-          <dd className="font-medium">{snapshot.student?.name ?? "—"}</dd>
+          <dd className="font-medium">{snapshot.student?.name ?? "-"}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground text-xs uppercase">Payment date</dt>
@@ -104,7 +104,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;")
 }
 
-/** Standalone print HTML (inline styles — Tailwind classes do not apply in a new print window). */
+/** Standalone print HTML (inline styles - Tailwind classes do not apply in a new print window). */
 export function buildFeeReceiptPrintHtml(snapshot: FeeReceiptSnapshot, generatedAt: string): string {
   const paymentDate = snapshot.payment.date ?? generatedAt
   const logo = snapshot.school.logoUrl
@@ -143,7 +143,7 @@ export function buildFeeReceiptPrintHtml(snapshot: FeeReceiptSnapshot, generated
 <p class="muted" style="font-family:ui-monospace,monospace">${escapeHtml(snapshot.receiptNumber)}</p>
 </div></div>
 <dl>
-<div><dt>Student</dt><dd>${escapeHtml(snapshot.student?.name ?? "—")}</dd></div>
+<div><dt>Student</dt><dd>${escapeHtml(snapshot.student?.name ?? "-")}</dd></div>
 <div><dt>Payment date</dt><dd>${escapeHtml(new Date(paymentDate).toLocaleDateString("en-IN"))}</dd></div>
 <div><dt>Amount received</dt><dd class="amount">${escapeHtml(snapshot.payment.amountFormatted)}</dd></div>
 <div><dt>Payment mode</dt><dd style="text-transform:capitalize">${escapeHtml(snapshot.payment.method.replaceAll("_", " "))}</dd></div>

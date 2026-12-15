@@ -67,7 +67,7 @@ Default navigation headers are hidden; screen titles are set in custom headers.
 
 ## Fee payments
 
-Native fields never collect payment credentials. **Pay fees** calls `POST /v1/mobile/portal/auth/payment-handoff`; the JSON `url` is the school portal handoff (e.g. `https://bharath-school.mmkerp.com/api/v1/school/portal/auth/mobile-handoff/:token`). The WebView loads that host; the portal sets cookies and redirects to `/parent/fees` or `/student/fees`. The app never configures per-school hostnames—only `EXPO_PUBLIC_API_BASE_URL` for API calls.
+Native fields never collect payment credentials. **Pay fees** calls `POST /v1/mobile/portal/auth/payment-handoff`; the JSON `url` is the school portal handoff (e.g. `https://bharath-school.mmkerp.com/api/v1/school/portal/auth/mobile-handoff/:token`). The WebView loads that host; the portal sets cookies and redirects to `/parent/fees` or `/student/fees`. The app never configures per-school hostnames-only `EXPO_PUBLIC_API_BASE_URL` for API calls.
 
 An optional API redirect exists at `GET /v1/mobile/portal/auth/payment-handoff/:token` (same token) for bookmarks; production fees flow uses the portal URL from POST.
 

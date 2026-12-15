@@ -111,22 +111,22 @@ export function PlatformHealthPage() {
                   <div>
                     <dt>Ready since</dt>
                     <dd className="text-foreground">
-                      {data.worker.readyAt ? formatDisplayDateTime(data.worker.readyAt) : "—"}
+                      {data.worker.readyAt ? formatDisplayDateTime(data.worker.readyAt) : "-"}
                     </dd>
                   </div>
                   <div>
                     <dt>Last heartbeat</dt>
                     <dd className="text-foreground">
-                      {data.worker.lastBeatAt ? formatDisplayDateTime(data.worker.lastBeatAt) : "—"}
+                      {data.worker.lastBeatAt ? formatDisplayDateTime(data.worker.lastBeatAt) : "-"}
                     </dd>
                   </div>
                   <div>
                     <dt>Email provider</dt>
-                    <dd className="text-foreground capitalize">{data.worker.emailProvider ?? "—"}</dd>
+                    <dd className="text-foreground capitalize">{data.worker.emailProvider ?? "-"}</dd>
                   </div>
                   <div>
                     <dt>Push provider</dt>
-                    <dd className="text-foreground capitalize">{data.worker.pushProvider ?? "—"}</dd>
+                    <dd className="text-foreground capitalize">{data.worker.pushProvider ?? "-"}</dd>
                   </div>
                 </dl>
               ) : (

@@ -97,7 +97,7 @@ export function FeeReceiptSheet({
             </View>
             <View className="mt-4 rounded-xl border border-border bg-card p-4">
               <Text className="text-xs text-muted-foreground">Student</Text>
-              <Text className="text-sm font-medium text-foreground">{snapshot.student?.name ?? "—"}</Text>
+              <Text className="text-sm font-medium text-foreground">{snapshot.student?.name ?? "-"}</Text>
               <Text className="mt-3 text-xs text-muted-foreground">Amount received</Text>
               <Text className="text-xl font-bold text-foreground">{snapshot.payment.amountFormatted}</Text>
               <Text className="mt-3 text-xs text-muted-foreground">Payment mode</Text>

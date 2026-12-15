@@ -128,7 +128,7 @@ test("1. FCM accepts and PostgreSQL updates successfully", async () => {
   await completePushClaim(redis, pushJobId)
 })
 
-test("2. FCM accepts but PostgreSQL sent update fails — durable acceptance in PG", async () => {
+test("2. FCM accepts but PostgreSQL sent update fails - durable acceptance in PG", async () => {
   if (!redisUp || !redis || !pgUp || !sql) {
     console.warn("SKIP")
     return
@@ -147,7 +147,7 @@ test("2. FCM accepts but PostgreSQL sent update fails — durable acceptance in 
   expect(sentAttempt.status).toBe("sent")
 })
 
-test("3. Redis loses provider-accepted marker — PostgreSQL recovery", async () => {
+test("3. Redis loses provider-accepted marker - PostgreSQL recovery", async () => {
   if (!redisUp || !redis || !pgUp || !sql) {
     console.warn("SKIP")
     return

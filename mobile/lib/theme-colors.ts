@@ -1,4 +1,4 @@
-/** Matches `tailwind.config.js` — use for inline styles (e.g. Modal) where NativeWind may not apply */
+/** Matches `tailwind.config.js` - use for inline styles (e.g. Modal) where NativeWind may not apply */
 export const PRIMARY_COLOR = "#1447e6"
 
 export const APP_THEME = {

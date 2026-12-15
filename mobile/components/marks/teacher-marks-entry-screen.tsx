@@ -61,7 +61,7 @@ const StudentMarksRow = memo(function StudentMarksRow({
             {student.studentName}
           </Text>
           <Text className="mt-0.5 text-xs text-muted-foreground">
-            Roll {student.rollNumber?.trim() ? student.rollNumber : "—"}
+            Roll {student.rollNumber?.trim() ? student.rollNumber : "-"}
           </Text>
         </View>
         <View className="w-[4.5rem]">
@@ -70,7 +70,7 @@ const StudentMarksRow = memo(function StudentMarksRow({
               className="min-h-11 rounded-xl border border-input bg-background px-2 text-center text-base font-semibold text-foreground"
               value={student.marksObtained === null || student.marksObtained === undefined ? "" : String(student.marksObtained)}
               keyboardType={Platform.OS === "ios" ? "number-pad" : "numeric"}
-              placeholder="—"
+              placeholder="-"
               placeholderTextColor="#a3a3a3"
               maxLength={4}
               selectTextOnFocus
@@ -83,7 +83,7 @@ const StudentMarksRow = memo(function StudentMarksRow({
             />
           ) : (
             <View className="min-h-11 items-center justify-center rounded-xl bg-muted px-2">
-              <Text className="text-sm font-medium text-muted-foreground">—</Text>
+              <Text className="text-sm font-medium text-muted-foreground">-</Text>
             </View>
           )}
           {maxMarks > 0 ? (
