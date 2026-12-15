@@ -295,6 +295,13 @@
       "when": 1798987200000,
       "tag": "0041_portal_public_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1799073600000,
+      "tag": "0042_email_delivery_resend",
+      "breakpoints": true
     }
   ]
 }

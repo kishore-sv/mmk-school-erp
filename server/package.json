@@ -17,6 +17,7 @@
     "test": "NODE_ENV=test bun test"
   },
   "dependencies": {
+    "@mmk/email": "file:../packages/email",
     "@aws-sdk/client-s3": "^3.1173.0",
     "@aws-sdk/s3-request-presigner": "^3.1175.0",
     "@socket.io/redis-adapter": "^8.3.0",

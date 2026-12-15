@@ -6,6 +6,7 @@ import { errorHandler } from "./middleware/error-handler"
 import { requestId } from "./middleware/request-id"
 import { healthRouter } from "./routes/health"
 import { platformRouter } from "./features/platform/platform.routes"
+import { resendWebhookRouter } from "./features/platform/email/resend-webhook.routes"
 import { mobileRouter } from "./features/mobile/mobile.routes"
 import { schoolRouter } from "./features/school/school.routes"
 import { isAllowedBrowserOrigin } from "./tenant/origins"
@@ -14,6 +15,7 @@ export function createApp() {
   const app = express()
   app.disable("x-powered-by")
   app.use(requestId)
+  app.use("/v1/webhooks", express.raw({ type: "application/json", limit: "1mb" }), resendWebhookRouter)
   app.use(express.json({ limit: "1mb" }))
 
   app.use(

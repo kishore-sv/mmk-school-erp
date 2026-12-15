@@ -30,5 +30,6 @@ export type EmailJobPayload = {
   attempt: number
   maxAttempts: number
   correlationId: string | null
+  schoolId?: string | null
   devOnlyOtp?: string
 }

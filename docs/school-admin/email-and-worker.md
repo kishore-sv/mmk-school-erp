@@ -1,19 +1,53 @@
 # Email and worker
 
-`EmailProvider.send` is implemented by `ConsoleEmailProvider` and `AmazonSesEmailProvider`. `EMAIL_PROVIDER=console` logs a preview and reports `delivered: false`. The job status is `previewed`, not `sent`. `EMAIL_PROVIDER=ses` is a stub and fails until SES is configured. The failure does not roll back a school that was already created.
+Transactional email is sent through a provider-independent `@mmk/email` package. Business modules enqueue jobs only via `enqueueEmail` in `server/src/queue/email-queue.ts`; they never call Resend or SES directly.
 
-Jobs are stored in `email_jobs` and queued in Redis under `mmk:email:ready`. The score is the priority rank plus the available time, so critical jobs run before high, normal, and low jobs. The worker uses Bun's Redis client. BullMQ was not added; the previous worker only pinged Redis and had no queue library.
+## Providers
 
-Priorities:
+| `EMAIL_PROVIDER` | Behavior |
+|------------------|----------|
+| `console` | Logs a redacted preview in the worker. Job status `previewed` (not delivered). Allowed only in development/test. |
+| `resend` | Sends via Resend. Job status `sent` when Resend accepts the message. Webhooks update `delivered`, `bounced`, and `complained`. |
+| `ses` | Stub only — fails until AWS SES is implemented. Switch provider without changing enqueue payloads. |
 
-1. `critical` - password reset and platform lifecycle verification
-2. `high` - school welcome email
-3. `normal` - reserved for later school notifications
-4. `low` - reserved for non-urgent mail
+## Queue and worker
 
-Failed jobs retry with exponential backoff, then move to `mmk:email:dead`. Idempotency keys prevent a duplicate welcome email for the same school. The worker updates `invitation_delivery` to `previewed`, `sent`, or `failed`.
+Jobs are stored in `email_jobs` and queued in Redis under `mmk:email:ready` (priority ZSET + payload keys). The worker process (`worker/`) consumes jobs and calls `EmailService`.
 
-Welcome email includes the school name, school code, administrator email, login URL, and support contact. It does not include a password.
+Idempotency keys on enqueue (Postgres unique + Redis) and Resend idempotency keys on send prevent duplicate delivery when jobs retry.
+
+## Environment variables
+
+**Worker (sending):**
+
+- `EMAIL_PROVIDER` — `console` \| `resend` \| `ses`
+- `EMAIL_FROM` — e.g. `MMK School <notifications@notify.mmkerp.com>`
+- `EMAIL_REPLY_TO` — e.g. `support@mmkerp.com`
+- `RESEND_API_KEY` — required when `EMAIL_PROVIDER=resend`
+- `SUPPORT_EMAIL` — footer support address in templates
+
+**API server (webhooks):**
+
+- `RESEND_WEBHOOK_SECRET` — required in production when using Resend (signature verification)
+- Webhook URL: `POST https://www.mmkerp.com/v1/webhooks/resend`
+
+## Resend setup (outside the repo)
+
+1. Verify sending domain (e.g. `notify.mmkerp.com`) in Resend.
+2. Create a **sending-only** API key restricted to that domain.
+3. Add webhook endpoint for `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.failed`, `email.delivery_delayed`.
+4. Store the webhook signing secret in `RESEND_WEBHOOK_SECRET`.
+
+## Testing a real email
+
+1. Set worker env: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
+2. Run `bun run infra:up`, `bun --cwd server run db:migrate`, `bun run dev:server`, `bun run dev:worker`.
+3. Trigger a flow (password reset, school welcome, admission OTP).
+4. Confirm `email_jobs.status` moves to `sent`, then `delivered` after webhook (use Resend dashboard or test addresses like `delivered@resend.dev`).
+
+## Future AWS SES
+
+Set `EMAIL_PROVIDER=ses` and implement `AwsSesEmailProvider` in `packages/email` (same `EmailService` / worker path). No changes to business modules or queue payloads.
 
 Local commands:
 

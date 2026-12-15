@@ -104,7 +104,7 @@ export async function sendApplicantSignupOtp(
     devOnlyOtp: otp,
   }).catch(() => undefined)
 
-  const exposeDevOtp = env.NODE_ENV !== "production" || env.EMAIL_PROVIDER === "console"
+  const exposeDevOtp = env.NODE_ENV !== "production" && env.EMAIL_PROVIDER === "console"
   return {
     message: "If the address is valid, a verification code has been sent.",
     ...(exposeDevOtp ? { devOnlyOtp: otp } : {}),

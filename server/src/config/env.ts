@@ -52,9 +52,11 @@ const envSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
-  EMAIL_PROVIDER: z.enum(["console", "ses"]).default("console"),
+  EMAIL_PROVIDER: z.enum(["console", "resend", "ses"]).default("console"),
   EMAIL_FROM: z.string().min(3).default("MMK School ERP <noreply@mmkerp.com>"),
   EMAIL_REPLY_TO: z.string().default(""),
+  RESEND_API_KEY: z.string().default(""),
+  RESEND_WEBHOOK_SECRET: z.string().default(""),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
   SUPPORT_EMAIL: z.string().default("support@mmkerp.com"),
   SOCKET_IO_PATH: z.string().min(1).default("/socket.io"),
@@ -100,6 +102,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (env.NODE_ENV === "production" && !source.FEE_CREDENTIAL_ENCRYPTION_KEY?.trim()) {
     throw new Error(
       "Invalid server environment: FEE_CREDENTIAL_ENCRYPTION_KEY is required in production for fee payment providers.",
+    )
+  }
+  if (env.NODE_ENV === "production" && env.EMAIL_PROVIDER === "resend" && !env.RESEND_WEBHOOK_SECRET.trim()) {
+    throw new Error(
+      "Invalid server environment: RESEND_WEBHOOK_SECRET is required in production when EMAIL_PROVIDER=resend.",
     )
   }
   return env

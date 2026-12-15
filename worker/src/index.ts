@@ -42,9 +42,7 @@ await Promise.all([
   runEmailWorker({
     redisUrl: env.REDIS_URL,
     postgresUrl: env.POSTGRES_URL,
-    emailProvider: env.EMAIL_PROVIDER,
-    nodeEnv: env.NODE_ENV,
-    concurrency: env.WORKER_CONCURRENCY,
+    env,
     stopping: () => stopping,
   }),
   runPushWorker({

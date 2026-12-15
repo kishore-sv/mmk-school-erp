@@ -90,6 +90,7 @@ export async function enqueueEmail(input: EnqueueEmailInput): Promise<string | n
     attempt: 0,
     maxAttempts: row.maxAttempts,
     correlationId: input.correlationId ?? null,
+    schoolId: input.schoolId ?? null,
     ...(env.NODE_ENV === "development" && input.devOnlyOtp ? { devOnlyOtp: input.devOnlyOtp } : {}),
   }
   try {

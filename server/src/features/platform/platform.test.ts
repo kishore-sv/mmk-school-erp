@@ -53,6 +53,7 @@ beforeEach(async () => {
   await getDb().execute(sql`
     truncate table
       platform_idempotency_keys,
+      email_webhook_events,
       email_job_attempts,
       email_jobs,
       storage_uploads,
@@ -310,11 +311,12 @@ test("monitoring health and queues require a changed password", async () => {
   expect(health.status).toBe(200)
   const healthBody = (await health.json()) as {
     status: string
-    dependencies: { postgres: string; storage: string; redis: string }
+    dependencies: { postgres: string; storage: string; redis: string; email: string }
     worker: { status: string }
   }
   expect(["ok", "degraded"]).toContain(healthBody.status)
   expect(healthBody.dependencies.postgres).toBe("up")
+  expect(["up", "down"]).toContain(healthBody.dependencies.email)
   expect(["ready", "stopped"]).toContain(healthBody.worker.status)
 
   const queues = await authed("/v1/platform/monitoring/queues", {}, cookie)

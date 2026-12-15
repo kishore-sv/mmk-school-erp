@@ -24,8 +24,8 @@ export async function getSystemHealth() {
     pingQueue(),
     getWorkerHeartbeatStatus(),
   ])
-  const workerHealthy = !redis || worker.status === "ready"
-  const status = postgres && storage && redis && workerHealthy ? "ok" : "degraded"
+  const email = Boolean(redis && worker.status === "ready")
+  const status = postgres && storage && redis && email ? "ok" : "degraded"
   return {
     status,
     checkedAt,
@@ -33,6 +33,7 @@ export async function getSystemHealth() {
       postgres: postgres ? "up" : "down",
       storage: storage ? "up" : "down",
       redis: redis ? "up" : "down",
+      email: email ? "up" : "down",
     },
     worker: {
       status: worker.status,

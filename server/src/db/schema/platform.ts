@@ -78,8 +78,11 @@ export const emailJobStatus = pgEnum("email_job_status", [
   "processing",
   "previewed",
   "sent",
+  "delivered",
   "failed",
   "dead",
+  "bounced",
+  "complained",
 ])
 
 export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
@@ -1195,6 +1198,11 @@ export const emailJobs = pgTable(
     maxAttempts: integer("max_attempts").notNull().default(5),
     lastError: text("last_error"),
     correlationId: text("correlation_id"),
+    provider: text("provider"),
+    providerMessageId: text("provider_message_id"),
+    sender: text("sender"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     availableAt: timestamp("available_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1208,7 +1216,25 @@ export const emailJobs = pgTable(
   (table) => [
     uniqueIndex("email_jobs_idempotency_key").on(table.idempotencyKey),
     index("email_jobs_status_idx").on(table.status, table.priority),
+    index("email_jobs_provider_message_id_idx").on(table.providerMessageId),
   ],
+)
+
+export const emailWebhookEvents = pgTable(
+  "email_webhook_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull(),
+    eventId: text("event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    providerMessageId: text("provider_message_id"),
+    emailJobId: uuid("email_job_id").references(() => emailJobs.id),
+    processError: text("process_error"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("email_webhook_events_provider_event_id").on(table.provider, table.eventId)],
 )
 
 export const emailJobAttempts = pgTable(
@@ -1266,6 +1292,7 @@ export const platformTables = {
   studentPromotionItems,
   storageUploads,
   emailJobs,
+  emailWebhookEvents,
   emailJobAttempts,
   platformIdempotencyKeys,
 }

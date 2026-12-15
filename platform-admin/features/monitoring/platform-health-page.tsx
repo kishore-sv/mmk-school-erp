@@ -18,6 +18,7 @@ type SystemHealth = {
     postgres: string
     storage: string
     redis: string
+    email: string
   }
   worker: {
     status: "ready" | "stopped"
@@ -32,6 +33,7 @@ const dependencyLabels: Record<keyof SystemHealth["dependencies"], string> = {
   postgres: "PostgreSQL",
   storage: "Object storage",
   redis: "Redis (queues)",
+  email: "Email delivery",
 }
 
 export function PlatformHealthPage() {
@@ -82,7 +84,7 @@ export function PlatformHealthPage() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(Object.keys(dependencyLabels) as Array<keyof SystemHealth["dependencies"]>).map((key) => (
               <Card key={key}>
                 <CardHeader>

@@ -1,12 +1,26 @@
-import { ConsoleEmailProvider } from "./console-provider"
-import { AmazonSesEmailProvider } from "./ses-provider"
-import type { EmailProvider } from "./types"
+export {
+  AwsSesEmailProvider,
+  ConsoleEmailProvider,
+  EmailSendError,
+  EmailService,
+  ResendEmailProvider,
+  createEmailProvider,
+  normalizeResendError,
+  resendEventToStatus,
+  shouldApplyEmailStatusUpdate,
+  validateEmailProviderConfig,
+  verifyResendWebhook,
+  wrapTransactionalHtml,
+  wrapTransactionalText,
+  type EmailJobStatus,
+  type VerifiedResendWebhook,
+  type EmailProvider,
+  type EmailProviderName,
+  type EmailServiceConfig,
+  type NormalizedEmailError,
+  type SendEmailInput,
+  type SendEmailResult,
+} from "@mmk/email"
 
-export function createEmailProvider(name: "console" | "ses"): EmailProvider {
-  if (name === "ses") {
-    return new AmazonSesEmailProvider()
-  }
-  return new ConsoleEmailProvider()
-}
-
-export type { EmailJobPayload, EmailMessage, EmailPriority, EmailProvider, EmailResult } from "./types"
+export type { EmailJobPayload, EmailPriority } from "./types"
+export type { EmailMessage, EmailResult } from "./types"

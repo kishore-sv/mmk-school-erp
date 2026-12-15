@@ -1,7 +1,14 @@
 import { RedisClient, SQL } from "bun"
+import {
+  EmailSendError,
+  EmailService,
+  wrapTransactionalHtml,
+  wrapTransactionalText,
+  type EmailProviderName,
+} from "@mmk/email"
 
-import { AmazonSesEmailProvider, ConsoleEmailProvider } from "../email/provider"
 import { log } from "../logger"
+import type { Env } from "../config/env"
 
 type Priority = "critical" | "high" | "normal" | "low"
 
@@ -14,6 +21,8 @@ type JobPayload = {
   subject: string
   text: string
   html: string
+  idempotencyKey: string
+  schoolId?: string | null
   attempt: number
   maxAttempts: number
   devOnlyOtp?: string
@@ -28,17 +37,43 @@ function score(priority: Priority, availableAt: number): number {
   return RANK[priority] * 1e15 + availableAt
 }
 
+function isRetryableError(error: unknown): boolean {
+  if (error instanceof EmailSendError) {
+    return error.normalized.retryable
+  }
+  return true
+}
+
+function jobStatusAfterSend(provider: EmailProviderName, accepted: boolean): "previewed" | "sent" | "failed" {
+  if (provider === "console") {
+    return "previewed"
+  }
+  return accepted ? "sent" : "failed"
+}
+
 export async function runEmailWorker(options: {
   redisUrl: string
   postgresUrl: string
-  emailProvider: "console" | "ses"
-  nodeEnv: string
-  concurrency: number
+  env: Env
   stopping: () => boolean
 }): Promise<void> {
   const redis = new RedisClient(options.redisUrl)
   const sql = new SQL(options.postgresUrl)
-  const provider = options.emailProvider === "ses" ? new AmazonSesEmailProvider() : new ConsoleEmailProvider()
+  const email = new EmailService({
+    providerName: options.env.EMAIL_PROVIDER,
+    from: options.env.EMAIL_FROM,
+    replyTo: options.env.EMAIL_REPLY_TO || undefined,
+    resendApiKey: options.env.RESEND_API_KEY,
+  })
+
+  async function schoolNameForJob(schoolId: string | null | undefined): Promise<string | undefined> {
+    if (!schoolId) {
+      return undefined
+    }
+    const rows = await sql`select name from schools where id = ${schoolId}::uuid limit 1`
+    const name = rows[0]?.name
+    return typeof name === "string" ? name : undefined
+  }
 
   async function once(): Promise<boolean> {
     const popped = await redis.send("ZPOPMIN", [READY_KEY])
@@ -52,30 +87,71 @@ export async function runEmailWorker(options: {
       return true
     }
     const job = JSON.parse(raw) as JobPayload
-    if (options.nodeEnv === "development" && job.devOnlyOtp) {
-      log("info", "development-only password reset code", { jobId: job.id, otp: job.devOnlyOtp })
-    } else if (options.nodeEnv !== "development" && job.devOnlyOtp) {
+    if (options.env.NODE_ENV === "development" && job.devOnlyOtp) {
+      log("info", "development-only otp reference", { jobId: job.id, jobType: job.jobType })
+    } else if (options.env.NODE_ENV !== "development" && job.devOnlyOtp) {
       delete job.devOnlyOtp
     }
     await sql`update email_jobs set status = 'processing', attempts = attempts + 1, updated_at = now() where id = ${job.emailJobId}::uuid`
     try {
-      const result = await provider.send({ to: job.to, subject: job.subject, text: job.text, html: job.html })
-      const status = result.provider === "console" ? "previewed" : result.delivered ? "sent" : "failed"
+      const schoolName = await schoolNameForJob(job.schoolId)
+      const html = wrapTransactionalHtml({
+        schoolName,
+        bodyHtml: job.html,
+        supportEmail: options.env.SUPPORT_EMAIL,
+      })
+      const text = wrapTransactionalText({
+        schoolName,
+        bodyText: job.text,
+        supportEmail: options.env.SUPPORT_EMAIL,
+      })
+      const result = await email.sendEmail({
+        to: job.to,
+        subject: job.subject,
+        text,
+        html,
+        idempotencyKey: job.idempotencyKey,
+      })
+      const status = jobStatusAfterSend(result.provider, result.accepted)
       const invitation = status === "previewed" ? "previewed" : status === "sent" ? "sent" : "failed"
-      await sql`update email_jobs set status = ${status}::email_job_status, last_error = null, updated_at = now() where id = ${job.emailJobId}::uuid`
+      const sentAt = status === "sent" ? new Date().toISOString() : null
+      await sql`
+        update email_jobs set
+          status = ${status}::email_job_status,
+          provider = ${result.provider},
+          provider_message_id = ${result.providerMessageId},
+          sender = ${options.env.EMAIL_FROM},
+          sent_at = ${sentAt}::timestamptz,
+          last_error = null,
+          updated_at = now()
+        where id = ${job.emailJobId}::uuid
+      `
       if (job.jobType === "school.welcome") {
         await sql`update school_admin_accounts set invitation_delivery = ${invitation}::invitation_delivery_status, updated_at = now() where school_id = (select school_id from email_jobs where id = ${job.emailJobId}::uuid)`
       }
       await redis.del(PAYLOAD_PREFIX + id)
-      log("info", "email job processed", { jobId: job.id, jobType: job.jobType, provider: result.provider, delivered: result.delivered, status })
+      log("info", "email job processed", {
+        jobId: job.id,
+        jobType: job.jobType,
+        provider: result.provider,
+        accepted: result.accepted,
+        status,
+        providerMessageId: result.providerMessageId,
+      })
       return true
     } catch (error) {
-      const message = error instanceof Error ? error.message : "send failed"
+      const message =
+        error instanceof EmailSendError
+          ? error.normalized.message
+          : error instanceof Error
+            ? error.message
+            : "send failed"
+      const retryable = isRetryableError(error)
       const nextAttempt = job.attempt + 1
-      if (nextAttempt >= job.maxAttempts) {
+      if (!retryable || nextAttempt >= job.maxAttempts) {
         await redis.send("LPUSH", [DEAD_KEY, id])
         await sql`update email_jobs set status = 'dead', last_error = ${message.slice(0, 500)}, updated_at = now() where id = ${job.emailJobId}::uuid`
-        log("error", "email job dead-lettered", { jobId: job.id })
+        log("error", "email job dead-lettered", { jobId: job.id, retryable })
       } else {
         const delay = Math.min(60_000, 1000 * 2 ** nextAttempt)
         job.attempt = nextAttempt
@@ -88,7 +164,7 @@ export async function runEmailWorker(options: {
     }
   }
 
-  const loops = Array.from({ length: options.concurrency }, async () => {
+  const loops = Array.from({ length: options.env.WORKER_CONCURRENCY }, async () => {
     while (!options.stopping()) {
       const worked = await once().catch((error: unknown) => {
         log("error", "email worker iteration failed", { error: error instanceof Error ? error.name : "unknown" })

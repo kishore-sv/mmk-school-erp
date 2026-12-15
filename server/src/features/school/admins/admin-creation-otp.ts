@@ -125,7 +125,10 @@ export async function sendAdminCreationOtp(
   }
 
   return {
-    message: `A verification code was prepared for ${actor.email}. Email delivery is not fully configured yet; check the API server log in development.`,
+    message:
+      env.NODE_ENV === "development" && env.EMAIL_PROVIDER === "console"
+        ? `A verification code was prepared for ${actor.email}. Check the worker log for the console email preview.`
+        : `If the address is valid, a verification code has been sent to ${actor.email}.`,
   }
 }
 
