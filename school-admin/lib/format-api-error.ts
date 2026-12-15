@@ -19,9 +19,12 @@ const CODE_MESSAGES: Record<string, string> = {
     "Something went wrong on our side. Try again in a moment, or contact support if it keeps happening.",
   FEE_CREDENTIALS_NOT_CONFIGURED:
     "The server is not configured to store payment gateway secrets. Ask your platform team to set FEE_CREDENTIAL_ENCRYPTION_KEY and redeploy.",
-  PROVIDER_NOT_CONFIGURED: "Payment gateway credentials are incomplete. Re-save Paytm settings in Fee Management.",
+  PROVIDER_NOT_CONFIGURED:
+    "Payment gateway credentials are incomplete. Re-save settings under Settings → Payment gateways.",
   PROVIDER_INACTIVE:
-    "Online payments are not enabled yet. In Fee Management → Collections → Payment providers, activate Paytm for online payments.",
+    "Online payments are not enabled yet. In Settings → Payment gateways, configure and activate Paytm or Razorpay.",
+  PROVIDER_DISABLED:
+    "This payment gateway is not available for your school. Contact platform support or choose another gateway.",
 }
 
 const FIELD_LABELS: Record<string, string> = {

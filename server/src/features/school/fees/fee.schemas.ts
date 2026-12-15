@@ -189,8 +189,22 @@ export const paytmProviderConfigSchema = z.object({
   environment: z.enum(["staging", "production"]).default("staging"),
 })
 
+export const razorpayProviderConfigSchema = z.object({
+  keyId: z.string().trim().min(1).max(120),
+  keySecret: z.string().trim().min(1).max(256).optional(),
+  webhookSecret: z.string().trim().min(8).max(256).optional(),
+  environment: z.enum(["staging", "production"]).default("staging"),
+})
+
 export const providerActivateSchema = z.object({
   active: z.boolean(),
+})
+
+export const razorpayPaymentConfirmSchema = z.object({
+  feePaymentId: z.string().uuid(),
+  razorpayOrderId: z.string().trim().min(1),
+  razorpayPaymentId: z.string().trim().min(1),
+  razorpaySignature: z.string().trim().min(1),
 })
 
 export const onlinePaymentCreateSchema = z.object({

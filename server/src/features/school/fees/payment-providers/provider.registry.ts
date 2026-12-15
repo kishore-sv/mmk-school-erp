@@ -10,6 +10,12 @@ const adapterState = new Map<PaymentProviderId, AdapterState>()
 
 const moduleByProvider: Partial<Record<PaymentProviderId, string>> = {
   paytm: "./paytm.adapter",
+  razorpay: "./razorpay.adapter",
+}
+
+const exportNameByProvider: Partial<Record<PaymentProviderId, string>> = {
+  paytm: "paytmAdapter",
+  razorpay: "razorpayAdapter",
 }
 
 function loadAdapter(provider: PaymentProviderId): PaymentProviderAdapter | null {
@@ -28,8 +34,9 @@ function loadAdapter(provider: PaymentProviderId): PaymentProviderAdapter | null
   }
 
   try {
-    const mod = require(modulePath) as { paytmAdapter?: PaymentProviderAdapter }
-    const adapter = mod.paytmAdapter
+    const mod = require(modulePath) as Record<string, PaymentProviderAdapter | undefined>
+    const exportName = exportNameByProvider[provider] ?? `${provider}Adapter`
+    const adapter = mod[exportName]
     if (!adapter || adapter.id !== provider) {
       throw new Error(`Adapter export missing or mismatched for provider ${provider}`)
     }

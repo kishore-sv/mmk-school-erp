@@ -1,10 +1,12 @@
-export type PaymentProviderId = "paytm" | "phonepe" | "cashfree"
+export type PaymentProviderId = "paytm" | "phonepe" | "cashfree" | "razorpay"
 
 export type ProviderEnvironment = "staging" | "production"
 
 export type ProviderSecrets = {
+  /** Paytm merchant key or Razorpay key secret */
   merchantKey: string
   websiteName?: string
+  webhookSecret?: string
 }
 
 export type InitiatePaymentInput = {
@@ -32,6 +34,10 @@ export type PaymentStatusResult = {
 
 export type PaymentProviderAdapter = {
   id: PaymentProviderId
+  verifyClientPayment?: (
+    secrets: ProviderSecrets,
+    input: { orderId: string; paymentId: string; signature: string },
+  ) => boolean
   initiatePayment: (
     merchantId: string,
     secrets: ProviderSecrets,

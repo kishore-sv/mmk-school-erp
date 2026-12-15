@@ -8,7 +8,7 @@ import {
   requireMobilePortalUser,
   requireMobileSchoolFromHeader,
 } from "./middleware"
-import { requirePortalCsrf, requirePortalOrigin, requirePortalPasswordChanged } from "../school/portal-auth/middleware"
+import { requirePortalPasswordChanged } from "../school/portal-auth/middleware"
 import * as portalFeaturesController from "../school/portal-features/controller"
 import * as homework from "../homework/portal-homework.controller"
 import { mobileRealtimeRouter } from "../realtime/realtime.routes"
@@ -76,6 +76,7 @@ portalFeatures.get("/fees/obligations", portalFeaturesController.feesObligations
 portalFeatures.get("/fees/payments", portalFeaturesController.feesPayments)
 portalFeatures.get("/fees/receipts/:receiptId", portalFeaturesController.feesReceipt)
 portalFeatures.post("/fees/payments/online", portalFeaturesController.feesCreateOnlinePayment)
+portalFeatures.post("/fees/payments/online/confirm", portalFeaturesController.feesConfirmRazorpayPayment)
 portalFeatures.get("/transport/routes", portalFeaturesController.transportRoutes)
 portalFeatures.get("/transport/routes/:routeId", portalFeaturesController.transportRoute)
 portalFeatures.get("/exams/results", portalFeaturesController.examResults)
@@ -92,29 +93,12 @@ portalFeatures.get(
 portalFeatures.get("/homework/teacher/active-year", homework.portalTeacherActiveYear)
 portalFeatures.get("/homework/teacher/scopes", homework.portalTeacherScopes)
 portalFeatures.get("/homework/teacher/daily", homework.portalTeacherDailyHomework)
-portalFeatures.post("/homework/teacher", requirePortalOrigin, requirePortalCsrf, homework.portalTeacherCreateHomework)
-portalFeatures.patch(
-  "/homework/teacher/:id",
-  requirePortalOrigin,
-  requirePortalCsrf,
-  homework.portalTeacherUpdateHomework,
-)
-portalFeatures.post(
-  "/homework/teacher/:id/publish",
-  requirePortalOrigin,
-  requirePortalCsrf,
-  homework.portalTeacherPublishHomework,
-)
-portalFeatures.post(
-  "/homework/teacher/:id/attachments/intent",
-  requirePortalOrigin,
-  requirePortalCsrf,
-  homework.portalTeacherAttachmentIntent,
-)
+portalFeatures.post("/homework/teacher", homework.portalTeacherCreateHomework)
+portalFeatures.patch("/homework/teacher/:id", homework.portalTeacherUpdateHomework)
+portalFeatures.post("/homework/teacher/:id/publish", homework.portalTeacherPublishHomework)
+portalFeatures.post("/homework/teacher/:id/attachments/intent", homework.portalTeacherAttachmentIntent)
 portalFeatures.post(
   "/homework/teacher/:id/attachments/uploads/:uploadId/complete",
-  requirePortalOrigin,
-  requirePortalCsrf,
   homework.portalTeacherCompleteAttachment,
 )
 portalFeatures.use("/realtime", mobileRealtimeRouter)

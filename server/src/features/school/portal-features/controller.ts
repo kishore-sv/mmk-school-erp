@@ -20,8 +20,9 @@ import {
 } from "./schemas"
 import * as portalTransport from "../transport/portal-transport.service"
 import * as portalFees from "../fees/portal-fees.service"
-import { onlinePaymentCreateSchema } from "../fees/fee.schemas"
+import { onlinePaymentCreateSchema, razorpayPaymentConfirmSchema } from "../fees/fee.schemas"
 import { resolveFeePaymentCallbackBase } from "../fees/payment-callback-base"
+import * as onlinePayments from "../fees/payment-providers/payments-online.service"
 import * as portalTeacherClasses from "./teacher-classes.service"
 
 function meta(req: Parameters<RequestHandler>[0]) {
@@ -189,6 +190,21 @@ export const feesObligations: RequestHandler = async (req, res, next) => {
       throw new ApiError(403, "FORBIDDEN", "You do not have access to fee balances.")
     }
     res.status(200).json(await portalFees.listPortalFeeObligations(req.school, portalActor(req), sessionSlice(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const feesConfirmRazorpayPayment: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to online fee payments.")
+    }
+    const body = razorpayPaymentConfirmSchema.parse(req.body)
+    res.status(200).json(await onlinePayments.confirmRazorpayFeePayment(req.school, body))
   } catch (error) {
     next(error)
   }

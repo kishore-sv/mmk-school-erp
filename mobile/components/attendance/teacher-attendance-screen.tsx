@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import { Picker } from "@react-native-picker/picker"
 import { Ionicons } from "@expo/vector-icons"
 
 import { useAuth } from "../../hooks/use-auth"
+import { useAcknowledgeModal } from "../../hooks/use-acknowledge-modal"
 import { ATTENDANCE_STATUS_OPTIONS, attendanceStatusLabels } from "../../lib/attendance-status-styles"
 import { formatDisplayDateLong } from "../../lib/format-display-date"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
@@ -33,6 +33,7 @@ import type {
 import { ScreenHeader } from "../navigation/screen-header"
 import { ErrorState, ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
+import { ActionConfirmModal } from "../ui/action-confirm-modal"
 import { PrimaryButton } from "../ui/primary-button"
 import { AttendanceStatusBadge } from "./attendance-status-badge"
 
@@ -52,6 +53,7 @@ export function TeacherAttendanceScreen() {
   const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const acknowledge = useAcknowledgeModal()
 
   const readOnly = !context?.canMarkAttendance || session?.status === "submitted"
 
@@ -140,15 +142,15 @@ export function TeacherAttendanceScreen() {
         setSession(submitted.session)
         setStudents(submitted.students)
         setContext(submitted.context)
-        Alert.alert("Submitted", "Student attendance submitted for the day.")
+        acknowledge.show("Submitted", "Student attendance submitted for the day.")
       } else {
         if (saved.session) setSession(saved.session)
         setStudents(saved.students)
         setContext(saved.context)
-        Alert.alert("Saved", "Attendance saved as draft.")
+        acknowledge.show("Saved", "Attendance saved as draft.")
       }
     } catch (caught) {
-      Alert.alert(
+      acknowledge.show(
         submit ? "Could not submit" : "Could not save",
         caught instanceof Error ? caught.message : "Please try again.",
       )
@@ -167,6 +169,15 @@ export function TeacherAttendanceScreen() {
 
   return (
     <View className="flex-1 bg-background">
+      <ActionConfirmModal
+        visible={acknowledge.visible}
+        title={acknowledge.title}
+        message={acknowledge.message}
+        confirmLabel="OK"
+        acknowledgeOnly
+        onConfirm={acknowledge.dismiss}
+        onCancel={acknowledge.dismiss}
+      />
       <ScreenHeader title="Attendance" right={null} />
       {error && !loadingMeta && !loadingRegister && !meta ? (
         <ErrorState message={error} onRetry={() => void loadMeta()} />

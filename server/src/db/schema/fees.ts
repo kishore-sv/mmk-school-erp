@@ -72,7 +72,7 @@ export const feePaymentStatus = pgEnum("fee_payment_status", [
   "refunded",
   "partially_refunded",
 ])
-export const feePaymentProvider = pgEnum("fee_payment_provider", ["paytm", "phonepe", "cashfree"])
+export const feePaymentProvider = pgEnum("fee_payment_provider", ["paytm", "phonepe", "cashfree", "razorpay"])
 export const feeProviderConfigStatus = pgEnum("fee_provider_config_status", [
   "not_configured",
   "configured",
@@ -485,4 +485,24 @@ export const feePaymentProviderConfigs = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("fee_payment_provider_configs_school_provider_key").on(table.schoolId, table.provider)],
+)
+
+export const paymentWebhookEvents = pgTable(
+  "payment_webhook_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerEventId: text("provider_event_id").notNull(),
+    eventType: text("event_type"),
+    internalPaymentId: uuid("internal_payment_id"),
+    payload: jsonb("payload"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payment_webhook_events_provider_event_key").on(table.provider, table.providerEventId),
+    index("payment_webhook_events_school_created_idx").on(table.schoolId, table.createdAt),
+  ],
 )

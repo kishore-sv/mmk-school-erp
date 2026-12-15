@@ -8,6 +8,7 @@
         "@aws-sdk/client-s3": "^3.1173.0",
         "@aws-sdk/s3-request-presigner": "^3.1175.0",
         "@mmk/email": "file:../packages/email",
+        "@mmk/payment": "file:../packages/payment",
         "@socket.io/redis-adapter": "^8.3.0",
         "cors": "^2.8.6",
         "drizzle-orm": "^0.45.4",
@@ -156,6 +157,8 @@
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
     "@mmk/email": ["@mmk/email@file:../packages/email", { "dependencies": { "resend": "^6.14.0" } }],
+
+    "@mmk/payment": ["@mmk/payment@file:../packages/payment", { "devDependencies": { "@types/bun": "^1.4.5", "typescript": "5.9.3" } }],
 
     "@redis/bloom": ["@redis/bloom@6.4.0", "", { "peerDependencies": { "@redis/client": "^6.4.0" } }, "sha512-haBv1OKeJoKxoAxwKEHPDKdoZaLIuWAKNr4VFRF2C3Rjjn7Ese5fijEW6295rMBIyddZfuIOcvH1aZ/yKzy8vQ=="],
 

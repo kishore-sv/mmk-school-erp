@@ -150,7 +150,8 @@ export function AppSidebar() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logoUrl} alt="" className="size-8 rounded-md border object-contain" />
               ) : (
-                <div className="bg-muted flex size-8 items-center justify-center rounded-md text-xs font-medium">SA</div>
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/logo/mmk-wordmark.svg" alt="MMK School ERP" className="h-6 w-auto max-w-[7rem] object-contain" />
               )}
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{user?.schoolName ?? "School Admin"}</span>

@@ -11,7 +11,11 @@ import {
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
 import { getPaymentProviderAdapter } from "../fees/payment-providers/provider.registry"
-import { requireActivePaytmConfig } from "../fees/payment-providers/payment-providers.service"
+import {
+  getProviderConfigForPayment,
+  requireActiveOnlinePaymentProvider,
+} from "../fees/payment-providers/payment-providers.service"
+import type { PaymentProviderId } from "../fees/payment-providers/provider.types"
 import { emailParentAboutApplication } from "./admission-notifications.service"
 import { insertApplicationEvent } from "./admissions.shared"
 
@@ -72,16 +76,10 @@ export async function markApplicationPaymentFailed(
 }
 
 export async function handleAdmissionPaytmCallback(school: ResolvedSchool, params: Record<string, string>) {
-  const config = await requireActivePaytmConfig(school.id)
-  const adapter = getPaymentProviderAdapter("paytm")
-  if (!adapter.verifyCallbackChecksum(config.secrets, params)) {
-    throw new ApiError(400, "CHECKSUM_INVALID", "Paytm callback checksum verification failed.")
-  }
   const orderId = params.ORDERID ?? params.orderId
   if (!orderId || !orderId.startsWith("ADM-")) {
     throw new ApiError(400, "VALIDATION_ERROR", "Invalid admission payment order.")
   }
-
   const db = getDb()
   const [payment] = await db
     .select()
@@ -92,6 +90,15 @@ export async function handleAdmissionPaytmCallback(school: ResolvedSchool, param
     .limit(1)
   if (!payment) {
     throw new ApiError(404, "NOT_FOUND", "Payment order not found.")
+  }
+  const provider = (payment.provider ?? "paytm") as PaymentProviderId
+  const config = await getProviderConfigForPayment(school.id, provider)
+  if (!config) {
+    throw new ApiError(400, "PROVIDER_NOT_CONFIGURED", "Payment gateway configuration was not found.")
+  }
+  const adapter = getPaymentProviderAdapter(provider)
+  if (!adapter.verifyCallbackChecksum(config.secrets, params)) {
+    throw new ApiError(400, "CHECKSUM_INVALID", "Paytm callback checksum verification failed.")
   }
   if (payment.status === "success") {
     return { payment, idempotent: true as const }
@@ -178,9 +185,14 @@ export async function initiateApplicationPayment(
     throw new ApiError(409, "INVALID_STATE", "This application fee has already been paid.")
   }
 
-  const config = await requireActivePaytmConfig(school.id)
+  const config = await requireActiveOnlinePaymentProvider(school.id)
+  const provider = config.provider
   const internalOrderId = `ADM-${randomUUID()}`
-  const adapter = getPaymentProviderAdapter("paytm")
+  const adapter = getPaymentProviderAdapter(provider)
+  const callbackPath =
+    provider === "paytm"
+      ? "/v1/school/admissions/applicant/payments/webhooks/paytm/callback"
+      : "/v1/school/admissions/applicant/payments/webhooks/razorpay/callback"
   const initiate = await adapter.initiatePayment(
     config.row.merchantId!,
     config.secrets,
@@ -190,7 +202,7 @@ export async function initiateApplicationPayment(
       internalOrderId,
       amountPaise,
       studentId: applicationId,
-      callbackUrl: `${callbackBaseUrl}/v1/school/admissions/applicant/payments/webhooks/paytm/callback`,
+      callbackUrl: `${callbackBaseUrl}${callbackPath}`,
     },
   )
 
@@ -202,7 +214,7 @@ export async function initiateApplicationPayment(
       applicantAccountId,
       amountPaise,
       status: "initiated",
-      provider: "paytm",
+      provider,
       internalOrderId,
       providerOrderId: initiate.providerOrderId,
       idempotencyKey: idempotencyKey ?? null,
@@ -220,7 +232,7 @@ export async function initiateApplicationPayment(
     reused: false,
     paymentId: payment!.id,
     checkout:
-      initiate.providerTransactionToken && config.row.merchantId
+      provider === "paytm" && initiate.providerTransactionToken && config.row.merchantId
         ? {
             provider: "paytm" as const,
             mid: config.row.merchantId,
@@ -229,7 +241,18 @@ export async function initiateApplicationPayment(
             amountInr,
             environment: config.row.environment as "staging" | "production",
           }
-        : null,
+        : provider === "razorpay" && config.row.merchantId
+          ? {
+              provider: "razorpay" as const,
+              keyId: config.row.merchantId,
+              razorpayOrderId: initiate.providerOrderId,
+              internalOrderId,
+              amountPaise,
+              paymentId: payment!.id,
+              schoolName: school.name,
+              environment: config.row.environment as "staging" | "production",
+            }
+          : null,
   }
 }
 

@@ -8,6 +8,9 @@ import { decryptSecret, type EncryptedSecretPayload } from "../../../lib/secret-
 import { findUserByEmail } from "../../platform/auth/auth.repository"
 import { createSchool } from "../../platform/schools/schools.service"
 import { eq } from "drizzle-orm"
+import { verifyRazorpayPaymentSignature } from "@mmk/payment"
+import { createHmac } from "node:crypto"
+
 import { buildPaytmChecksum, verifyPaytmChecksum } from "./payment-providers/paytm.adapter"
 
 let server: Server
@@ -324,4 +327,13 @@ test("paytm checksum verify rejects tampered callback", () => {
   const checksum = buildPaytmChecksum(params, key)
   expect(verifyPaytmChecksum({ ...params, CHECKSUMHASH: checksum }, key)).toBe(true)
   expect(verifyPaytmChecksum({ ...params, STATUS: "TXN_FAILURE", CHECKSUMHASH: checksum }, key)).toBe(false)
+})
+
+test("razorpay payment signature rejects invalid signature", () => {
+  const keySecret = "rzp_test_secret"
+  const orderId = "order_test"
+  const paymentId = "pay_test"
+  const signature = createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex")
+  expect(verifyRazorpayPaymentSignature({ orderId, paymentId, signature, keySecret })).toBe(true)
+  expect(verifyRazorpayPaymentSignature({ orderId, paymentId, signature: "bad", keySecret })).toBe(false)
 })

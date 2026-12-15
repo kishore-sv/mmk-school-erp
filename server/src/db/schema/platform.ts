@@ -479,6 +479,15 @@ export const platformAdminPasswordResets = pgTable(
   (table) => [index("platform_admin_password_resets_user_idx").on(table.adminUserId, table.createdAt)],
 )
 
+export const platformPaymentGatewaySettings = pgTable("platform_payment_gateway_settings", {
+  provider: text("provider").primaryKey(),
+  enabled: boolean("enabled").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedByPlatformAdminId: uuid("updated_by_platform_admin_id").references(() => platformAdminUsers.id, {
+    onDelete: "set null",
+  }),
+})
+
 export const platformIdempotencyKeys = pgTable(
   "platform_idempotency_keys",
   {

@@ -65,6 +65,19 @@ export type PaytmCheckoutSession = {
   environment: "staging" | "production"
 }
 
+export type RazorpayCheckoutSession = {
+  provider: "razorpay"
+  keyId: string
+  razorpayOrderId: string
+  internalOrderId: string
+  amountPaise: number
+  paymentId: string
+  schoolName: string
+  environment: "staging" | "production"
+}
+
+export type PortalOnlineCheckout = PaytmCheckoutSession | RazorpayCheckoutSession
+
 export async function fetchPortalFeeObligations() {
   return portalApi<{ obligations: PortalFeeObligation[] }>("/fees/obligations")
 }
@@ -93,8 +106,20 @@ export async function createPortalOnlinePayment(body: {
   return portalApi<{
     payment: { id: string; internalOrderId: string; amountPaise: number; status: string }
     reused: boolean
-    checkout: PaytmCheckoutSession | null
+    checkout: PortalOnlineCheckout | null
   }>("/fees/payments/online", {
+    method: "POST",
+    body: JSON.stringify(body),
+  })
+}
+
+export async function confirmPortalRazorpayPayment(body: {
+  feePaymentId: string
+  razorpayOrderId: string
+  razorpayPaymentId: string
+  razorpaySignature: string
+}) {
+  return portalApi<{ payment: unknown; idempotent: boolean }>("/fees/payments/online/confirm", {
     method: "POST",
     body: JSON.stringify(body),
   })

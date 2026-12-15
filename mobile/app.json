@@ -57,7 +57,8 @@
         {
           "backgroundColor": "#FFFFFF"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "router": {

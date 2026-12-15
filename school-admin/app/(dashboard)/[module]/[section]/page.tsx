@@ -27,6 +27,7 @@ import { SchoolAnnouncementsManager } from "@/features/communication/school-anno
 import { ReportCatalogue } from "@/features/reports-analytics/report-catalogue"
 import { HomeworkManager } from "@/features/learning/homework-manager"
 import { AuditLog } from "@/features/settings-permissions/audit-log"
+import { PaymentGatewaysSettings } from "@/features/settings-permissions/payment-gateways-settings"
 import { SecuritySettings } from "@/features/settings-permissions/security-settings"
 import { navigation } from "@/lib/navigation"
 
@@ -104,6 +105,7 @@ export default async function SectionPage({
       {item.href === "/notifications-communication/notifications" ? <NotificationsInbox /> : null}
       {item.href === "/reports-analytics/catalogue" ? <ReportCatalogue /> : null}
       {item.href === "/settings-permissions/security" ? <SecuritySettings /> : null}
+      {item.href === "/settings-permissions/payment-gateways" ? <PaymentGatewaysSettings /> : null}
       {item.href === "/settings-permissions/audit" ? <AuditLog /> : null}
     </ModuleScreen>
   )

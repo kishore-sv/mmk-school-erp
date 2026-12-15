@@ -1,19 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from "@tabler/icons-react"
 
 import { PortalEmptyState } from "@/components/portal-empty-state"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -25,7 +18,7 @@ import {
   publishTeacherHomework,
 } from "@/lib/homework/api"
 import { formatDisplayDate, formatDisplayDateLong } from "@/lib/format-display-date"
-import { notifyApiFailure, notifySuccess } from "@/lib/notify"
+import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
 function shiftDate(iso: string, days: number) {
   const date = new Date(`${iso}T12:00:00`)
@@ -45,7 +38,7 @@ export function PortalTeacherHomeworkView() {
   const [scopes, setScopes] = useState<Awaited<ReturnType<typeof fetchTeacherScopes>> | null>(null)
   const [items, setItems] = useState<Awaited<ReturnType<typeof fetchTeacherDailyHomework>>["items"]>([])
   const [loading, setLoading] = useState(true)
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [composing, setComposing] = useState(false)
   const [subjectId, setSubjectId] = useState("")
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -53,6 +46,10 @@ export function PortalTeacherHomeworkView() {
 
   const sectionOptions = scopes?.sections ?? []
   const subjectOptions = useMemo(() => scopes?.subjectsBySection[sectionId] ?? [], [scopes, sectionId])
+  const sectionLabel = sectionOptions.find((row) => row.sectionId === sectionId)?.label ?? "this section"
+  const selectedSubjectLabel = subjectOptions.find((subject) => subject.id === subjectId)?.label ?? null
+  const subjectsSummary =
+    subjectOptions.length > 0 ? subjectOptions.map((subject) => subject.label).join(", ") : null
 
   const bootstrap = useCallback(async () => {
     try {
@@ -96,13 +93,33 @@ export function PortalTeacherHomeworkView() {
   }, [loadDaily])
 
   useEffect(() => {
-    if (subjectOptions[0]) {
-      setSubjectId(subjectOptions[0].id)
+    if (subjectOptions.length === 0) {
+      setSubjectId("")
+      return
     }
+    setSubjectId((current) => {
+      if (current && subjectOptions.some((subject) => subject.id === current)) {
+        return current
+      }
+      return subjectOptions[0].id
+    })
   }, [subjectOptions])
 
   async function saveHomework() {
-    if (!academicYearId || !gradeId || !sectionId || !subjectId || !title.trim() || !description.trim()) {
+    if (!academicYearId || !gradeId || !sectionId) {
+      notifyError("Section required", "Choose a section before saving homework.")
+      return
+    }
+    if (!subjectId) {
+      notifyError("Subject required", "Choose a subject you teach in this section.")
+      return
+    }
+    if (!title.trim()) {
+      notifyError("Title required", "Enter a homework title.")
+      return
+    }
+    if (!description.trim()) {
+      notifyError("Instructions required", "Enter what students should do.")
       return
     }
     setSaving(true)
@@ -118,7 +135,7 @@ export function PortalTeacherHomeworkView() {
         status: "draft",
       })
       notifySuccess("Homework saved as draft.")
-      setDialogOpen(false)
+      setComposing(false)
       setTitle("")
       setDescription("")
       await loadDaily()
@@ -131,45 +148,95 @@ export function PortalTeacherHomeworkView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <FieldBlock label="Section">
-          <select
-            className="h-9 min-w-52 rounded-lg border bg-background px-2 text-sm"
-            value={sectionId}
-            onChange={(event) => {
-              const value = event.target.value
-              setSectionId(value)
-              const match = sectionOptions.find((row) => row.sectionId === value)
-              if (match) {
-                setGradeId(match.gradeId)
-              }
-            }}
-          >
-            <option value="">Section</option>
-            {sectionOptions.map((row) => (
-              <option key={row.sectionId} value={row.sectionId}>
-                {row.label}
-              </option>
-            ))}
-          </select>
-        </FieldBlock>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="icon" onClick={() => setDate(shiftDate(date, -1))}>
-            <IconChevronLeft className="size-4" />
-          </Button>
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-          <Button type="button" variant="outline" size="icon" onClick={() => setDate(shiftDate(date, 1))}>
-            <IconChevronRight className="size-4" />
-          </Button>
+      {sectionOptions.length > 0 ? (
+        <ScopeChipGroup
+          label="Section"
+          options={sectionOptions.map((row) => ({ id: row.sectionId, label: row.label }))}
+          value={sectionId}
+          onChange={(value) => {
+            setSectionId(value)
+            const match = sectionOptions.find((row) => row.sectionId === value)
+            if (match) {
+              setGradeId(match.gradeId)
+            }
+          }}
+        />
+      ) : null}
+
+      {sectionId ? (
+        <div className="grid gap-2">
+          <Label className="text-muted-foreground text-xs uppercase tracking-wide">Your subjects</Label>
+          {subjectOptions.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No subjects are assigned to you for {sectionLabel}. Contact the school office if this looks wrong.
+            </p>
+          ) : (
+            <>
+              <p className="text-muted-foreground text-sm">
+                {subjectsSummary
+                  ? `You teach ${subjectsSummary} in ${sectionLabel}. Pick a subject, choose the date, then add homework.`
+                  : `Pick a subject for ${sectionLabel}.`}
+              </p>
+              <ScopeChipGroup
+                label=""
+                options={subjectOptions}
+                value={subjectId}
+                onChange={setSubjectId}
+              />
+              {selectedSubjectLabel ? (
+                <p className="text-muted-foreground text-xs">Selected: {selectedSubjectLabel}</p>
+              ) : null}
+            </>
+          )}
         </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="icon" onClick={() => setDate(shiftDate(date, -1))}>
+          <IconChevronLeft className="size-4" />
+        </Button>
+        <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-auto" />
+        <Button type="button" variant="outline" size="icon" onClick={() => setDate(shiftDate(date, 1))}>
+          <IconChevronRight className="size-4" />
+        </Button>
         <Button type="button" variant="link" className="h-auto px-0" onClick={() => setDate(todayIso())}>
           Today · {formatDisplayDate(todayIso())}
         </Button>
-        <Button type="button" onClick={() => setDialogOpen(true)} disabled={!sectionId || subjectOptions.length === 0}>
-          <IconPlus className="size-4" />
-          Add homework
-        </Button>
       </div>
+
+      <Button
+        type="button"
+        onClick={() => setComposing((value) => !value)}
+        disabled={!subjectId || subjectOptions.length === 0}
+        className="w-fit"
+      >
+        {composing ? <IconX className="size-4" /> : <IconPlus className="size-4" />}
+        {composing ? "Cancel" : "Add homework"}
+      </Button>
+
+      {composing ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">New homework</CardTitle>
+            {selectedSubjectLabel ? (
+              <p className="text-muted-foreground text-sm">
+                {selectedSubjectLabel} · {formatDisplayDate(date)}
+              </p>
+            ) : null}
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <FieldBlock label="Title">
+              <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+            </FieldBlock>
+            <FieldBlock label="Instructions">
+              <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} />
+            </FieldBlock>
+            <Button type="button" onClick={() => void saveHomework()} disabled={saving}>
+              {saving ? "Saving…" : "Save draft"}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
       {!loading && items.length === 0 ? (
@@ -210,31 +277,41 @@ export function PortalTeacherHomeworkView() {
           ))}
         </div>
       ) : null}
+    </div>
+  )
+}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add homework</DialogTitle>
-          </DialogHeader>
-          <HomeworkFormFields
-            subjectId={subjectId}
-            setSubjectId={setSubjectId}
-            subjectOptions={subjectOptions}
-            title={title}
-            setTitle={setTitle}
-            description={description}
-            setDescription={setDescription}
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
+function ScopeChipGroup({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: Array<{ id: string; label: string }>
+  value: string
+  onChange: (id: string) => void
+}) {
+  return (
+    <div className="grid gap-2">
+      {label ? <Label className="text-muted-foreground text-xs uppercase tracking-wide">{label}</Label> : null}
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const selected = option.id === value
+          return (
+            <Button
+              key={option.id}
+              type="button"
+              size="sm"
+              variant={selected ? "default" : "outline"}
+              className="rounded-full"
+              onClick={() => onChange(option.id)}
+            >
+              {option.label}
             </Button>
-            <Button type="button" onClick={() => void saveHomework()} disabled={saving}>
-              {saving ? "Saving…" : "Save draft"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -244,41 +321,6 @@ function FieldBlock({ label, children }: { label: string; children: React.ReactN
     <div className="grid gap-2">
       <Label>{label}</Label>
       {children}
-    </div>
-  )
-}
-
-function HomeworkFormFields(props: {
-  subjectId: string
-  setSubjectId: (value: string) => void
-  subjectOptions: Array<{ id: string; label: string }>
-  title: string
-  setTitle: (value: string) => void
-  description: string
-  setDescription: (value: string) => void
-}) {
-  return (
-    <div className="grid gap-4">
-      <FieldBlock label="Subject">
-        <select
-          className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
-          value={props.subjectId}
-          onChange={(event) => props.setSubjectId(event.target.value)}
-        >
-          <option value="">Subject</option>
-          {props.subjectOptions.map((subject) => (
-            <option key={subject.id} value={subject.id}>
-              {subject.label}
-            </option>
-          ))}
-        </select>
-      </FieldBlock>
-      <FieldBlock label="Title">
-        <Input value={props.title} onChange={(event) => props.setTitle(event.target.value)} />
-      </FieldBlock>
-      <FieldBlock label="Instructions">
-        <Textarea value={props.description} onChange={(event) => props.setDescription(event.target.value)} rows={4} />
-      </FieldBlock>
     </div>
   )
 }

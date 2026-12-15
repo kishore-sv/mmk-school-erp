@@ -32,6 +32,12 @@ portalFeaturesRouter.post(
   requirePortalCsrf,
   controller.feesCreateOnlinePayment,
 )
+portalFeaturesRouter.post(
+  "/fees/payments/online/confirm",
+  requirePortalOrigin,
+  requirePortalCsrf,
+  controller.feesConfirmRazorpayPayment,
+)
 portalFeaturesRouter.get("/exams/results", controller.examResults)
 portalFeaturesRouter.get("/exams/report-card", controller.examReportCard)
 portalFeaturesRouter.get("/marks/queue", controller.teacherMarksQueue)

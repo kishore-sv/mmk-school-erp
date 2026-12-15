@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react"
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
+import { useAcknowledgeModal } from "../../hooks/use-acknowledge-modal"
 import {
   buildMarksDraftBody,
   formatMarksEntryWindow,
@@ -31,6 +31,7 @@ import type { MarksResultStatus, TeacherMarksStudentLine, TeacherMarksSubmission
 import { ScreenHeader } from "../navigation/screen-header"
 import { ErrorState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
+import { ActionConfirmModal } from "../ui/action-confirm-modal"
 import { PrimaryButton } from "../ui/primary-button"
 import { MarksWorkflowBadge } from "./marks-workflow-badge"
 
@@ -125,6 +126,8 @@ export function TeacherMarksEntryScreen() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false)
+  const acknowledge = useAcknowledgeModal()
 
   const load = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -222,43 +225,36 @@ export function TeacherMarksEntryScreen() {
     setSaving(true)
     try {
       await persistDraft()
-      Alert.alert("Draft saved", "Your marks are saved but not submitted for review yet.")
+      acknowledge.show("Draft saved", "Your marks are saved but not submitted for review yet.")
     } catch (caught) {
-      Alert.alert("Could not save", caught instanceof Error ? caught.message : "Please try again.")
+      acknowledge.show("Could not save", caught instanceof Error ? caught.message : "Please try again.")
     } finally {
       setSaving(false)
     }
   }
 
-  async function submitForReview() {
+  function requestSubmitForReview() {
     if (!detail?.editable || !user) return
-    Alert.alert(
-      "Submit for review?",
-      "The school admin will review this sheet. You may not be able to edit after submission unless it is returned.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Submit",
-          onPress: () => {
-            void (async () => {
-              setSubmitting(true)
-              try {
-                const token = getAccessToken()
-                if (!token) return
-                await saveTeacherMarksDraft(user.schoolCode, token, detail.submissionId, buildMarksDraftBody(detail))
-                const submitted = await submitTeacherMarks(user.schoolCode, token, detail.submissionId)
-                setDetail(submitted)
-                Alert.alert("Marks submitted", "The school admin can now review and approve your submission.")
-              } catch (caught) {
-                Alert.alert("Could not submit", caught instanceof Error ? caught.message : "Please try again.")
-              } finally {
-                setSubmitting(false)
-              }
-            })()
-          },
-        },
-      ],
-    )
+    setSubmitConfirmOpen(true)
+  }
+
+  async function confirmSubmitForReview() {
+    if (!detail?.editable || !user) return
+    setSubmitting(true)
+    try {
+      const token = getAccessToken()
+      if (!token) return
+      await saveTeacherMarksDraft(user.schoolCode, token, detail.submissionId, buildMarksDraftBody(detail))
+      const submitted = await submitTeacherMarks(user.schoolCode, token, detail.submissionId)
+      setDetail(submitted)
+      setSubmitConfirmOpen(false)
+      acknowledge.show("Marks submitted", "The school admin can now review and approve your submission.")
+    } catch (caught) {
+      setSubmitConfirmOpen(false)
+      acknowledge.show("Could not submit", caught instanceof Error ? caught.message : "Please try again.")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const headerMeta = detail ? (
@@ -317,6 +313,29 @@ export function TeacherMarksEntryScreen() {
 
   return (
     <View className="flex-1 bg-background">
+      <ActionConfirmModal
+        visible={submitConfirmOpen}
+        title="Submit for review?"
+        message="The school admin will review this sheet. You may not be able to edit after submission unless it is returned."
+        confirmLabel="Submit"
+        cancelLabel="Cancel"
+        loading={submitting}
+        onCancel={() => {
+          if (!submitting) {
+            setSubmitConfirmOpen(false)
+          }
+        }}
+        onConfirm={() => void confirmSubmitForReview()}
+      />
+      <ActionConfirmModal
+        visible={acknowledge.visible}
+        title={acknowledge.title}
+        message={acknowledge.message}
+        confirmLabel="OK"
+        acknowledgeOnly
+        onConfirm={acknowledge.dismiss}
+        onCancel={acknowledge.dismiss}
+      />
       <ScreenHeader title="Marks sheet" showBack />
       <KeyboardAvoidingView
         className="flex-1"
@@ -389,7 +408,7 @@ export function TeacherMarksEntryScreen() {
                   <View className="min-h-12 flex-1">
                     <PrimaryButton
                       label="Submit"
-                      onPress={() => void submitForReview()}
+                      onPress={() => requestSubmitForReview()}
                       disabled={saving || submitting}
                       loading={submitting}
                     />

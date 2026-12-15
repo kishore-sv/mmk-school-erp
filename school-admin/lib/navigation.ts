@@ -310,6 +310,11 @@ export const navigation: NavSection[] = [
     description: "School users, roles, security preferences, and audit history. Multi-factor authentication is not enabled yet.",
     items: [
       { title: "Security", href: "/settings-permissions/security", description: "Change your password, review session timeouts, and sign out other browsers. Multi-factor authentication is not enabled yet." },
+      {
+        title: "Payment gateways",
+        href: "/settings-permissions/payment-gateways",
+        description: "Configure Paytm or Razorpay, verify credentials, and choose the active gateway for new online payments.",
+      },
       { title: "Audit", href: "/settings-permissions/audit", description: "Searchable school audit history for administrators, with before and after snapshots." },
     ],
   },

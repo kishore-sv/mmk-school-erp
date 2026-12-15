@@ -18,7 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { FeeReceiptDialog } from "@/features/fees/fee-receipt-dialog"
-import { launchPaytmCheckout } from "@/features/fees/paytm-checkout"
+import { launchOnlineFeeCheckout } from "@/features/fees/online-checkout"
 import {
   createPortalOnlinePayment,
   fetchPortalFeeObligations,
@@ -111,7 +111,7 @@ export function PortalFeesView({
         notifyApiFailure(new Error("Checkout unavailable."), "Payment could not be started")
         return
       }
-      await launchPaytmCheckout(order.checkout, {
+      await launchOnlineFeeCheckout(order.checkout, {
         onComplete: () => {
           notifySuccess("Payment submitted.", "Balances refresh when the gateway confirms payment.")
           void load()
@@ -162,7 +162,7 @@ export function PortalFeesView({
             <p className="text-muted-foreground mt-2 text-sm">You have no outstanding fee balance.</p>
           ) : (
             <p className="text-muted-foreground mt-2 text-sm">
-              Pay online with UPI, card, or net banking through the school&apos;s Paytm gateway.
+              Pay online with UPI, card, or net banking through the school&apos;s payment gateway.
             </p>
           )}
         </CardContent>
@@ -229,7 +229,7 @@ export function PortalFeesView({
                     disabled={payingAssignmentId === obligation.assignmentId}
                     onClick={() => void payBalance(obligation)}
                   >
-                    {payingAssignmentId === obligation.assignmentId ? "Opening Paytm…" : "Pay balance"}
+                    {payingAssignmentId === obligation.assignmentId ? "Opening payment…" : "Pay balance"}
                   </Button>
                 ) : (
                   <p className="text-muted-foreground text-sm">No balance due. Download receipts from payment history below.</p>

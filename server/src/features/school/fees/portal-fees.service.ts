@@ -16,6 +16,7 @@ import type { z } from "zod"
 
 import { getFeeAssignment } from "./fee.context"
 import type { onlinePaymentCreateSchema } from "./fee.schemas"
+import { isOnlineCheckoutReady } from "./payment-providers/checkout.types"
 import { createOnlinePaymentOrder } from "./payment-providers/payments-online.service"
 import { getFeeReceipt } from "./fee-receipts.service"
 import type {
@@ -218,22 +219,7 @@ export async function createPortalOnlinePayment(
     callbackBaseUrl,
   )
 
-  if (!result.reused && !result.checkout?.txnToken) {
-    // #region agent log
-    fetch("http://127.0.0.1:7583/ingest/64e822e7-5ab6-4c30-9c15-e35a88406adc", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "d0cc37" },
-      body: JSON.stringify({
-        sessionId: "d0cc37",
-        runId: "pre-fix",
-        hypothesisId: "E",
-        location: "portal-fees.service.ts:createPortalOnlinePayment",
-        message: "PAYMENT_INIT_FAILED — missing checkout txnToken",
-        data: { reused: result.reused, hasCheckout: Boolean(result.checkout), assignmentId: body.assignmentId },
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {})
-    // #endregion
+  if (!result.reused && !isOnlineCheckoutReady(result.checkout)) {
     throw new ApiError(502, "PAYMENT_INIT_FAILED", "The payment gateway could not start this transaction. Try again later.")
   }
 

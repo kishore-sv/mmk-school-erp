@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api"
 import { notifyApiFailure } from "@/lib/notify"
 
+import { PlatformPaymentGatewaysCard } from "./platform-payment-gateways"
+
 type PlatformSettings = {
   environment: string
   supportEmail: string
@@ -177,6 +179,8 @@ export function PlatformSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <PlatformPaymentGatewaysCard />
 
       <Card>
         <CardHeader>

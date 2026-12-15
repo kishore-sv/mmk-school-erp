@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
 
 import { useAuth } from "../../hooks/use-auth"
+import { useAcknowledgeModal } from "../../hooks/use-acknowledge-modal"
 import { formatDisplayDate, formatDisplayDateLong } from "../../lib/format-display-date"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import { addDays, schoolToday } from "../../lib/timetable-dates"
@@ -18,6 +19,7 @@ import type { HomeworkItem, TeacherHomeworkScopes } from "../../types/homework"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ErrorState, ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
+import { ActionConfirmModal } from "../ui/action-confirm-modal"
 import { PrimaryButton } from "../ui/primary-button"
 import { TextField } from "../ui/text-field"
 
@@ -38,6 +40,7 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [saving, setSaving] = useState(false)
+  const acknowledge = useAcknowledgeModal()
 
   const subjectOptions = useMemo(
     () => (sectionId ? scopes?.subjectsBySection[sectionId] ?? [] : []),
@@ -106,18 +109,53 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
   }, [loadDaily, ready])
 
   useEffect(() => {
-    if (subjectOptions[0]) {
-      setSubjectId(subjectOptions[0].id)
+    if (subjectOptions.length === 0) {
+      setSubjectId("")
+      return
     }
+    setSubjectId((current) => {
+      if (current && subjectOptions.some((subject) => subject.id === current)) {
+        return current
+      }
+      return subjectOptions[0].id
+    })
   }, [subjectOptions])
 
+  const selectedSubjectLabel = subjectOptions.find((subject) => subject.id === subjectId)?.label ?? null
+  const subjectsSummary =
+    subjectOptions.length > 0 ? subjectOptions.map((subject) => subject.label).join(", ") : null
+
   async function saveDraft() {
-    if (!user || !academicYearId || !gradeId || !sectionId || !subjectId || !title.trim() || !description.trim()) {
+    if (!user) {
+      acknowledge.show("Sign in required", "Sign in again to save homework.")
       return
     }
     const token = getAccessToken()
-    if (!token) return
+    if (!token) {
+      acknowledge.show("Sign in required", "Your session expired. Sign in again to save homework.")
+      return
+    }
+    if (!academicYearId || !gradeId || !sectionId) {
+      acknowledge.show("Section required", "Choose a section before saving homework.")
+      return
+    }
+    if (!subjectId) {
+      acknowledge.show(
+        "Subject required",
+        "No subject is assigned for this section. Contact the school office.",
+      )
+      return
+    }
+    if (!title.trim()) {
+      acknowledge.show("Title required", "Enter a homework title.")
+      return
+    }
+    if (!description.trim()) {
+      acknowledge.show("Instructions required", "Enter what students should do.")
+      return
+    }
     setSaving(true)
+    setError(null)
     try {
       await createTeacherHomework(user.schoolCode, token, {
         academicYearId,
@@ -133,8 +171,13 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
       setDescription("")
       setComposing(false)
       await loadDaily()
+      acknowledge.show(
+        "Draft saved",
+        "Homework is saved as a draft. Publish when you are ready for students to see it.",
+      )
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Homework could not be saved.")
+      const message = caught instanceof Error ? caught.message : "Homework could not be saved."
+      acknowledge.show("Could not save", message)
     } finally {
       setSaving(false)
     }
@@ -144,6 +187,15 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
 
   return (
     <View className="flex-1 bg-background">
+      <ActionConfirmModal
+        visible={acknowledge.visible}
+        title={acknowledge.title}
+        message={acknowledge.message}
+        confirmLabel="OK"
+        acknowledgeOnly
+        onConfirm={acknowledge.dismiss}
+        onCancel={acknowledge.dismiss}
+      />
       <ScreenHeader title="Homework" showBack={showBack} right={null} />
       {error && !loading ? (
         <ErrorState message={error} onRetry={() => void loadDaily()} />
@@ -183,7 +235,44 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
                   )
                 })}
               </ScrollView>
-              <Text className="text-sm text-muted-foreground">{sectionLabel}</Text>
+            </View>
+          ) : null}
+
+          {scopes && sectionId ? (
+            <View className="gap-2">
+              <Text className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Your subjects</Text>
+              {subjectOptions.length === 0 ? (
+                <Text className="text-sm text-muted-foreground">
+                  No subjects are assigned to you for {sectionLabel}. Contact the school office if this looks wrong.
+                </Text>
+              ) : (
+                <>
+                  <Text className="text-sm text-muted-foreground">
+                    {subjectsSummary
+                      ? `You teach ${subjectsSummary} in ${sectionLabel}. Pick a subject, choose the date, then add homework.`
+                      : `Pick a subject for ${sectionLabel}.`}
+                  </Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                    {subjectOptions.map((subject) => {
+                      const selected = subject.id === subjectId
+                      return (
+                        <Pressable
+                          key={subject.id}
+                          onPress={() => setSubjectId(subject.id)}
+                          className={`rounded-full border px-3 py-2 ${selected ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+                        >
+                          <Text className={`text-sm font-medium ${selected ? "text-primary" : "text-foreground"}`}>
+                            {subject.label}
+                          </Text>
+                        </Pressable>
+                      )
+                    })}
+                  </ScrollView>
+                  {selectedSubjectLabel ? (
+                    <Text className="text-xs text-muted-foreground">Selected: {selectedSubjectLabel}</Text>
+                  ) : null}
+                </>
+              )}
             </View>
           ) : null}
 
@@ -208,7 +297,7 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
 
           <Pressable
             onPress={() => setComposing((value) => !value)}
-            disabled={subjectOptions.length === 0}
+            disabled={!subjectId || subjectOptions.length === 0}
             className="flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card py-3 active:bg-muted disabled:opacity-50"
           >
             <Ionicons name={composing ? "close" : "add"} size={20} color={PRIMARY_COLOR} />
@@ -217,26 +306,11 @@ export function TeacherHomeworkScreen({ showBack }: { showBack?: boolean }) {
 
           {composing ? (
             <View className="gap-3 rounded-2xl border border-border bg-card p-4">
-              {subjectOptions.length > 1 ? (
-                <View className="gap-2">
-                  <Text className="text-sm font-medium text-foreground">Subject</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                    {subjectOptions.map((subject) => {
-                      const selected = subject.id === subjectId
-                      return (
-                        <Pressable
-                          key={subject.id}
-                          onPress={() => setSubjectId(subject.id)}
-                          className={`rounded-full border px-3 py-2 ${selected ? "border-primary bg-primary/10" : "border-border"}`}
-                        >
-                          <Text className={`text-xs font-medium ${selected ? "text-primary" : "text-foreground"}`}>
-                            {subject.label}
-                          </Text>
-                        </Pressable>
-                      )
-                    })}
-                  </ScrollView>
-                </View>
+              {selectedSubjectLabel ? (
+                <Text className="text-sm text-muted-foreground">
+                  Homework for <Text className="font-medium text-foreground">{selectedSubjectLabel}</Text> ·{" "}
+                  {formatDisplayDate(date)}
+                </Text>
               ) : null}
               <TextField label="Title" value={title} onChangeText={setTitle} placeholder="Homework title" />
               <TextField

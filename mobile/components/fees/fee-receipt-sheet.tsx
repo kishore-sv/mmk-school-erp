@@ -1,24 +1,12 @@
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Share, Text, View } from "react-native"
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from "react-native"
 import { useCallback, useEffect, useState } from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
+import Toast from "react-native-toast-message"
 
 import { formatInr } from "../../lib/money"
+import { downloadFeeReceiptPdf } from "../../lib/fees/download-fee-receipt"
 import { fetchPortalFeeReceipt, type FeeReceiptSnapshot } from "../../services/portal/fees-api"
-
-function receiptShareText(snapshot: FeeReceiptSnapshot, generatedAt: string): string {
-  const lines = [
-    `${snapshot.school.name} — Fee receipt`,
-    snapshot.receiptNumber,
-    snapshot.student?.name ? `Student: ${snapshot.student.name}` : "",
-    `Amount: ${snapshot.payment.amountFormatted}`,
-    `Mode: ${snapshot.payment.method.replaceAll("_", " ")}`,
-    snapshot.assignment?.structureName ? `Fee: ${snapshot.assignment.structureName}` : "",
-    `Date: ${new Date(snapshot.payment.date).toLocaleDateString("en-IN")}`,
-    `Generated: ${new Date(generatedAt).toLocaleString("en-IN")}`,
-  ].filter(Boolean)
-  return lines.join("\n")
-}
 
 export function FeeReceiptSheet({
   visible,
@@ -35,6 +23,7 @@ export function FeeReceiptSheet({
 }) {
   const insets = useSafeAreaInsets()
   const [loading, setLoading] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [snapshot, setSnapshot] = useState<FeeReceiptSnapshot | null>(null)
   const [meta, setMeta] = useState<{ receiptNumber: string; generatedAt: string } | null>(null)
   const [error, setError] = useState("")
@@ -61,9 +50,17 @@ export function FeeReceiptSheet({
     }
   }, [load, receiptId, visible])
 
-  async function onShare() {
-    if (!snapshot || !meta) return
-    await Share.share({ message: receiptShareText(snapshot, meta.generatedAt), title: meta.receiptNumber })
+  async function onDownload() {
+    if (!snapshot || !meta || downloading) return
+    setDownloading(true)
+    try {
+      await downloadFeeReceiptPdf(snapshot, meta.generatedAt)
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Receipt could not be saved."
+      Toast.show({ type: "error", text1: "Download failed", text2: message })
+    } finally {
+      setDownloading(false)
+    }
   }
 
   return (
@@ -124,11 +121,23 @@ export function FeeReceiptSheet({
             </View>
             <Pressable
               accessibilityRole="button"
-              className="mt-4 items-center rounded-xl bg-primary py-3"
-              onPress={() => void onShare()}
+              accessibilityLabel="Download receipt"
+              className="mt-4 flex-row items-center justify-center gap-2 rounded-xl bg-primary py-3"
+              disabled={downloading}
+              onPress={() => void onDownload()}
             >
-              <Text className="text-sm font-semibold text-primary-foreground">Share receipt</Text>
+              {downloading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Ionicons name="download-outline" size={20} color="#fff" />
+              )}
+              <Text className="text-sm font-semibold text-primary-foreground">
+                {downloading ? "Preparing PDF…" : "Download receipt"}
+              </Text>
             </Pressable>
+            <Text className="mt-2 text-center text-xs text-muted-foreground">
+              Save as PDF to Files or your device downloads folder.
+            </Text>
           </ScrollView>
         ) : null}
       </View>
