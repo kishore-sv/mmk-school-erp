@@ -15,6 +15,11 @@ import { subscribeChatListInvalidated } from "../../services/chat/chat-realtime"
 import { ScreenHeader } from "../navigation/screen-header"
 import { ScreenState } from "../states/screen-state"
 import { ChatListRow } from "./chat-list-row"
+import {
+  ChatListCategoryChips,
+  matchesChatListCategory,
+  type ChatListCategoryFilter,
+} from "./chat-list-category-chips"
 import { ChatNewConversationSheet, type ChatCandidateUser } from "./chat-new-conversation-sheet"
 
 type ChatListScreenProps = {
@@ -49,6 +54,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  const [categoryFilter, setCategoryFilter] = useState<ChatListCategoryFilter>("all")
   const [openingChat, setOpeningChat] = useState(false)
   const newChatSheetRef = useRef<BottomSheetModal>(null)
 
@@ -110,11 +116,30 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
     })
   }, [ready, refreshConversations])
 
+  const unreadByCategory = useMemo(() => {
+    const counts: Partial<Record<ChatListCategoryFilter, number>> = { all: 0, group: 0, direct: 0 }
+    for (const item of items) {
+      counts.all = (counts.all ?? 0) + item.unreadCount
+      if (item.conversationType === "CLASS_GROUP") {
+        counts.group = (counts.group ?? 0) + item.unreadCount
+      } else if (item.conversationType === "PRIVATE") {
+        counts.direct = (counts.direct ?? 0) + item.unreadCount
+      }
+    }
+    return counts
+  }, [items])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const matched = !q
-      ? items
-      : items.filter((item) => (item.title ?? "Conversation").toLowerCase().includes(q))
+    const matched = items.filter((item) => {
+      if (!matchesChatListCategory(item.conversationType, categoryFilter)) {
+        return false
+      }
+      if (!q) {
+        return true
+      }
+      return (item.title ?? "Conversation").toLowerCase().includes(q)
+    })
     return [...matched].sort((a, b) => {
       const byActivity = Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
       if (byActivity !== 0) {
@@ -125,7 +150,7 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
       }
       return a.id.localeCompare(b.id)
     })
-  }, [items, query])
+  }, [categoryFilter, items, query])
 
   const openConversation = (item: ConversationSummary) => {
     const label = encodeURIComponent(item.title?.trim() || "Chat")
@@ -197,6 +222,14 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
             </Pressable>
           ) : null}
         </View>
+        <View className="-mx-4 mt-2">
+          <ChatListCategoryChips
+            role={role}
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            unreadCounts={unreadByCategory}
+          />
+        </View>
       </View>
 
       <View className="min-h-0 flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
@@ -221,7 +254,13 @@ export function ChatListScreen({ role, routePrefix }: ChatListScreenProps) {
               <ScreenState
                 illustration={require("../../assets/illustrations/no-content.png")}
                 title={text.emptyTitle}
-                description={query.trim() ? "No chats match your search." : text.emptyDescription}
+                description={
+                  query.trim()
+                    ? "No chats match your search."
+                    : categoryFilter !== "all"
+                      ? "No chats in this category yet."
+                      : text.emptyDescription
+                }
               />
             </View>
           ) : null}

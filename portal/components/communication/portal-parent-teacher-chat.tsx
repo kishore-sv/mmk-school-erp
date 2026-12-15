@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
+  IconArrowLeft,
   IconLoader2,
   IconMessage,
   IconPlus,
@@ -11,6 +12,11 @@ import {
 } from "@tabler/icons-react"
 
 import { ChatConversationAvatar } from "@/components/chat/chat-conversation-avatar"
+import {
+  ChatListCategoryChips,
+  matchesChatListCategory,
+  type ChatListCategoryFilter,
+} from "@/components/chat/chat-list-category-chips"
 import { ChatGroupInfoPanel } from "@/components/chat/chat-group-info-panel"
 import { ChatDateSeparator } from "@/components/chat/chat-date-separator"
 import { ChatMessageReceipt } from "@/components/chat/chat-message-receipt"
@@ -136,6 +142,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState<string | null>(null)
   const [listQuery, setListQuery] = useState("")
+  const [categoryFilter, setCategoryFilter] = useState<ChatListCategoryFilter>("all")
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [messages, setMessages] = useState<ChatMessageDto[]>([])
@@ -175,6 +182,15 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
     [pathname, router, searchParams],
   )
 
+  const clearConversation = useCallback(() => {
+    setSelectedId(null)
+    setGroupInfoOpen(false)
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("conversationId")
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }, [pathname, router, searchParams])
+
   const selected = useMemo(
     () => conversations.find((c) => c.id === selectedId) ?? null,
     [conversations, selectedId],
@@ -182,22 +198,39 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
 
   const messageListItems = useMemo(() => buildChatThreadListItems(messages), [messages])
 
+  const unreadByCategory = useMemo(() => {
+    const counts: Partial<Record<ChatListCategoryFilter, number>> = { all: 0, group: 0, direct: 0 }
+    for (const item of conversations) {
+      counts.all = (counts.all ?? 0) + item.unreadCount
+      if (item.conversationType === "CLASS_GROUP") {
+        counts.group = (counts.group ?? 0) + item.unreadCount
+      } else if (item.conversationType === "PRIVATE") {
+        counts.direct = (counts.direct ?? 0) + item.unreadCount
+      }
+    }
+    return counts
+  }, [conversations])
+
   const filteredConversations = useMemo(() => {
     const q = listQuery.trim().toLowerCase()
-    const matched = !q
-      ? conversations
-      : conversations.filter((item) => {
-          const haystack = [
-            conversationTitle(item),
-            item.lastMessagePreview ?? "",
-            item.studentName ?? "",
-            item.gradeName ?? "",
-            item.sectionName ?? "",
-          ]
-            .join(" ")
-            .toLowerCase()
-          return haystack.includes(q)
-        })
+    const matched = conversations.filter((item) => {
+      if (!matchesChatListCategory(item.conversationType, categoryFilter)) {
+        return false
+      }
+      if (!q) {
+        return true
+      }
+      const haystack = [
+        conversationTitle(item),
+        item.lastMessagePreview ?? "",
+        item.studentName ?? "",
+        item.gradeName ?? "",
+        item.sectionName ?? "",
+      ]
+        .join(" ")
+        .toLowerCase()
+      return haystack.includes(q)
+    })
     return [...matched].sort((a, b) => {
       const byActivity = Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
       if (byActivity !== 0) {
@@ -208,7 +241,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
       }
       return a.id.localeCompare(b.id)
     })
-  }, [conversations, listQuery])
+  }, [categoryFilter, conversations, listQuery])
 
   const refreshConversationList = useCallback(async (preferId?: string | null) => {
     setListError(null)
@@ -299,10 +332,15 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   }, [ready, refreshConversationList, conversationIdFromUrl])
 
   useEffect(() => {
-    if (!conversationIdFromUrl || conversationIdFromUrl === selectedId) {
+    if (conversationIdFromUrl) {
+      if (conversationIdFromUrl !== selectedId) {
+        setSelectedId(conversationIdFromUrl)
+      }
       return
     }
-    setSelectedId(conversationIdFromUrl)
+    if (selectedId) {
+      setSelectedId(null)
+    }
   }, [conversationIdFromUrl, selectedId])
 
   useEffect(() => {
@@ -432,12 +470,18 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
   }, [accountId])
 
   const showPrivateReceipts = selected?.conversationType === "PRIVATE"
+  const mobileThreadOpen = Boolean(selected)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden py-0 shadow-md">
+    <div className="flex min-h-0 flex-1 flex-col max-lg:-mx-4 max-lg:-mb-4">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden py-0 shadow-md max-lg:rounded-none max-lg:border-0 max-lg:shadow-none">
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <aside className="flex max-h-[42vh] min-h-0 w-full shrink-0 flex-col border-b lg:max-h-none lg:w-80 lg:border-b-0 lg:border-e">
+          <aside
+            className={cn(
+              "flex min-h-0 w-full shrink-0 flex-col border-b lg:w-80 lg:border-b-0 lg:border-e",
+              mobileThreadOpen ? "max-lg:hidden" : "max-lg:flex-1",
+            )}
+          >
             <CardHeader className="shrink-0 space-y-3 border-b py-4">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">Conversations</CardTitle>
@@ -453,7 +497,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                   </Button>
                 ) : null}
               </div>
-              <CardDescription>
+              <CardDescription className="max-lg:hidden">
                 {role === "teacher"
                   ? "Message parents of students in your classes."
                   : "Message your child’s teachers."}
@@ -467,6 +511,12 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                   className="pl-8"
                 />
               </div>
+              <ChatListCategoryChips
+                role={role}
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                unreadCounts={unreadByCategory}
+              />
             </CardHeader>
 
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -482,13 +532,21 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                 <div className="flex min-h-0 flex-1 overflow-y-auto p-4">
                   <PortalEmptyState
                     className="w-full border-0 py-8"
-                    title={conversations.length === 0 ? "No conversations yet" : "No matches"}
+                    title={
+                      conversations.length === 0
+                        ? "No conversations yet"
+                        : categoryFilter !== "all"
+                          ? "No chats in this category"
+                          : "No matches"
+                    }
                     description={
                       conversations.length === 0
                         ? role === "teacher"
                           ? "Class groups and parent chats appear here once your school enables messaging."
                           : "When your school enables parent–teacher chat, conversations will show up here."
-                        : "Try a different search term."
+                        : categoryFilter !== "all"
+                          ? "Switch to All or pick another category."
+                          : "Try a different search term."
                     }
                     illustrationSrc="/illustrations/list_empty_dark.svg"
                   />
@@ -508,7 +566,13 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                             active && "bg-muted",
                           )}
                         >
-                          <ChatConversationAvatar avatar={item.avatar} size="lg" className="mt-0.5" />
+                          <ChatConversationAvatar
+                            avatar={item.avatar}
+                            size="lg"
+                            className="mt-0.5"
+                            gradeName={item.gradeName}
+                            sectionName={item.sectionName}
+                          />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 flex-1">
@@ -539,9 +603,14 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
             </div>
           </aside>
 
-          <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <section
+            className={cn(
+              "min-h-0 min-w-0 flex-1 flex-col",
+              mobileThreadOpen ? "flex" : "hidden lg:flex",
+            )}
+          >
             {!selected ? (
-              <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6 max-lg:hidden">
                 <PortalEmptyState
                   className="max-w-md border-0"
                   title="Select a conversation"
@@ -555,30 +624,48 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
               </div>
             ) : (
               <>
-                <CardHeader className="shrink-0 border-b py-4">
-                  <button
-                    type="button"
-                    className={cn(
-                      "flex w-full items-start gap-3 text-left",
-                      selected.conversationType === "CLASS_GROUP" && "rounded-lg transition-colors hover:bg-muted/50",
-                    )}
-                    disabled={selected.conversationType !== "CLASS_GROUP"}
-                    onClick={() => {
-                      if (selected.conversationType === "CLASS_GROUP") {
-                        setGroupInfoOpen(true)
-                      }
-                    }}
-                  >
-                    <ChatConversationAvatar avatar={selected.avatar} size="lg" className="mt-0.5" />
-                    <div className="min-w-0">
-                      <CardTitle className="text-base">{conversationTitle(selected)}</CardTitle>
-                      <CardDescription className="text-sm">
-                        {[selected.studentName, selected.gradeName, selected.sectionName].filter(Boolean).join(" · ") ||
-                          conversationSubtitle(selected) ||
-                          "Messages"}
-                      </CardDescription>
-                    </div>
-                  </button>
+                <CardHeader className="shrink-0 space-y-0 border-b py-3">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0 lg:hidden"
+                      aria-label="Back to conversations"
+                      onClick={clearConversation}
+                    >
+                      <IconArrowLeft className="size-5" />
+                    </Button>
+                    <button
+                      type="button"
+                      className={cn(
+                        "flex min-w-0 flex-1 items-center gap-3 text-left",
+                        selected.conversationType === "CLASS_GROUP" && "rounded-lg transition-colors hover:bg-muted/50",
+                      )}
+                      disabled={selected.conversationType !== "CLASS_GROUP"}
+                      onClick={() => {
+                        if (selected.conversationType === "CLASS_GROUP") {
+                          setGroupInfoOpen(true)
+                        }
+                      }}
+                    >
+                      <ChatConversationAvatar
+                        avatar={selected.avatar}
+                        size="lg"
+                        className="shrink-0"
+                        gradeName={selected.gradeName}
+                        sectionName={selected.sectionName}
+                      />
+                      <div className="min-w-0">
+                        <CardTitle className="truncate text-base">{conversationTitle(selected)}</CardTitle>
+                        <CardDescription className="truncate text-sm">
+                          {[selected.studentName, selected.gradeName, selected.sectionName].filter(Boolean).join(" · ") ||
+                            conversationSubtitle(selected) ||
+                            "Messages"}
+                        </CardDescription>
+                      </div>
+                    </button>
+                  </div>
                 </CardHeader>
                 {selected.conversationType === "CLASS_GROUP" ? (
                   <ChatGroupInfoPanel
@@ -629,7 +716,13 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                                     className={cn("flex items-end gap-2", own ? "justify-end" : "justify-start")}
                                   >
                                     {showPeerAvatar ? (
-                                      <ChatConversationAvatar avatar={selected.avatar} size="sm" className="mb-0.5" />
+                                      <ChatConversationAvatar
+                                        avatar={selected.avatar}
+                                        size="sm"
+                                        className="mb-0.5"
+                                        gradeName={selected.gradeName}
+                                        sectionName={selected.sectionName}
+                                      />
                                     ) : null}
                                     <div
                                       className={cn(
@@ -666,7 +759,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                     </MessageScrollerProvider>
                   )}
 
-                  <div className="shrink-0 space-y-2 border-t p-4">
+                  <div className="shrink-0 space-y-2 border-t p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-4">
                     {!selected.canSend && selected.readOnlyReason ? (
                       <p className="text-muted-foreground text-xs">{selected.readOnlyReason}</p>
                     ) : null}

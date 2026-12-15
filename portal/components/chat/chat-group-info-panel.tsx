@@ -224,7 +224,13 @@ export function ChatGroupInfoPanel({ conversationId, open, onOpenChange }: ChatG
           ) : group ? (
             <>
               <div className="bg-muted/40 border-b px-6 py-6 text-center">
-                <ChatConversationAvatar avatar={group.avatar} size="lg" className="mx-auto size-20! text-lg" />
+                <ChatConversationAvatar
+                  avatar={group.avatar}
+                  size="lg"
+                  className="mx-auto size-20! text-lg"
+                  gradeName={group.gradeName}
+                  sectionName={group.sectionName}
+                />
                 <h2 className="mt-4 text-lg font-semibold">{group.title ?? "Class group"}</h2>
                 <p className="text-muted-foreground mt-1 text-sm">
                   {[group.academicYearName, group.gradeName, group.sectionName].filter(Boolean).join(" · ")}

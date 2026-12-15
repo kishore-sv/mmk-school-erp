@@ -184,7 +184,7 @@ export function PortalStudentAttendanceView({
                 <SummaryChip label="Late" value={data.summary.late} />
                 <SummaryChip label="Leave" value={data.summary.leave} />
                 <SummaryChip label="Excused" value={data.summary.excused} />
-                <SummaryChip label="Unmarked" value={data.summary.unmarked} />
+                {/* <SummaryChip label="Unmarked" value={data.summary.unmarked} /> */}
                 <SummaryChip label="Holidays" value={data.summary.holiday} />
                 <SummaryChip label="Week-offs" value={data.summary.nonWorking} />
               </div>

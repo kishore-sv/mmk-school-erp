@@ -10,7 +10,7 @@
     "backgroundColor": "#ffffff",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mmk.erp",
+      "bundleIdentifier": "com.mmkerp.mmkschool",
       "icon": {
         "light": "./assets/ios/icon-light.png",
         "dark": "./assets/ios/icon-dark.png",
@@ -21,7 +21,7 @@
       }
     },
     "android": {
-      "package": "com.mmk.erp",
+      "package": "com.mmkerp.mmkschool",
       "icon": "./assets/android/full-1024.png",
       "backgroundColor": "#ffffff",
       "softwareKeyboardLayoutMode": "resize",
@@ -66,8 +66,9 @@
         }
       },
       "eas": {
-        "projectId": "486edda8-1591-49fe-a5a2-ef139555073d"
+        "projectId": "a211dea5-b12f-4151-9d82-56a6a3961892"
       }
-    }
+    },
+    "owner": "kishore-sv-07"
   }
 }

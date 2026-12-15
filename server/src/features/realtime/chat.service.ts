@@ -232,6 +232,8 @@ export async function listConversations(input: {
         conversationType: row.conversationType,
         parentAccountId: row.parentAccountId,
         sectionId: row.sectionId,
+        gradeName: row.gradeName,
+        sectionName: row.sectionName,
       },
       teacherByConversation,
       parentByAccount,

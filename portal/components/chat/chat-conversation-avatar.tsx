@@ -1,7 +1,6 @@
-import { IconUsersGroup } from "@tabler/icons-react"
-
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import type { ConversationAvatar } from "@/lib/chat/conversation-avatar-types"
+import { formatClassGroupAvatarLabel } from "@/lib/class-group-avatar-label"
 import { chatGroupAvatarColor } from "@/lib/chat-group-avatar-color"
 import { parentAvatarGradientStyle } from "@/lib/parent-avatar-gradient"
 import { cn } from "@/lib/utils"
@@ -10,29 +9,41 @@ type ChatConversationAvatarProps = {
   avatar: ConversationAvatar
   size?: "sm" | "default" | "lg"
   className?: string
+  gradeName?: string | null
+  sectionName?: string | null
 }
 
 function parentInitial(displayName: string): string {
   return displayName.trim().charAt(0).toUpperCase() || "P"
 }
 
-export function ChatConversationAvatar({ avatar, size = "default", className }: ChatConversationAvatarProps) {
+export function ChatConversationAvatar({
+  avatar,
+  size = "default",
+  className,
+  gradeName,
+  sectionName,
+}: ChatConversationAvatarProps) {
   if (avatar.kind === "class_group") {
+    const groupLabel =
+      avatar.shortLabel?.trim() || formatClassGroupAvatarLabel(gradeName, sectionName)
     const backgroundColor = chatGroupAvatarColor(avatar.seed, avatar.colorIndex)
-    const iconClass = size === "sm" ? "size-3.5" : size === "lg" ? "size-5" : "size-4"
+    const labelClass =
+      size === "sm" ? "text-[8px]" : size === "lg" ? "text-[11px]" : "text-[9px]"
     return (
       <div
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-full text-white",
-          size === "sm" && "size-6",
-          size === "default" && "size-8",
-          size === "lg" && "size-10",
+          "flex shrink-0 items-center justify-center rounded-full font-semibold text-white",
+          size === "sm" && "size-6 px-0.5",
+          size === "default" && "size-8 px-0.5",
+          size === "lg" && "size-10 px-1",
+          labelClass,
           className,
         )}
         style={{ backgroundColor }}
         aria-hidden
       >
-        <IconUsersGroup className={iconClass} stroke={2} />
+        <span className="max-w-full truncate leading-none">{groupLabel}</span>
       </div>
     )
   }

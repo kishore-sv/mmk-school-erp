@@ -1,7 +1,7 @@
 import { Text, View } from "react-native"
-import { Ionicons } from "@expo/vector-icons"
 import { LinearGradient } from "expo-linear-gradient"
 
+import { formatClassGroupAvatarLabel } from "../../lib/class-group-avatar-label"
 import { chatGroupAvatarColor } from "../../lib/chat-group-avatar-color"
 import type { ConversationAvatar } from "../../types/chat-avatar"
 import { parentAvatarGradientColors } from "../../utils/parent-avatar-gradient"
@@ -10,16 +10,25 @@ import { PhotoAvatar } from "../ui/photo-avatar"
 type ChatConversationAvatarProps = {
   avatar: ConversationAvatar
   size?: number
+  gradeName?: string | null
+  sectionName?: string | null
 }
 
 function parentInitial(displayName: string): string {
   return displayName.trim().charAt(0).toUpperCase() || "P"
 }
 
-export function ChatConversationAvatar({ avatar, size = 48 }: ChatConversationAvatarProps) {
+export function ChatConversationAvatar({
+  avatar,
+  size = 48,
+  gradeName,
+  sectionName,
+}: ChatConversationAvatarProps) {
   const radius = size / 2
 
   if (avatar.kind === "class_group") {
+    const groupLabel =
+      avatar.shortLabel?.trim() || formatClassGroupAvatarLabel(gradeName, sectionName)
     return (
       <View
         style={{
@@ -31,7 +40,15 @@ export function ChatConversationAvatar({ avatar, size = 48 }: ChatConversationAv
           justifyContent: "center",
         }}
       >
-        <Ionicons name="people" size={Math.round(size * 0.45)} color="#ffffff" />
+        <Text
+          className="font-semibold text-white"
+          style={{ fontSize: Math.max(10, Math.round(size * 0.26)) }}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.65}
+        >
+          {groupLabel}
+        </Text>
       </View>
     )
   }

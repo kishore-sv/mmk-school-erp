@@ -21,7 +21,12 @@ export function ChatListRow({ item, subtitle, onPress }: ChatListRowProps) {
       className="flex-row items-center gap-3 bg-background px-4 py-3.5 active:bg-[#f5f6f6]"
       accessibilityRole="button"
     >
-      <ChatConversationAvatar avatar={item.avatar} size={52} />
+      <ChatConversationAvatar
+        avatar={item.avatar}
+        size={52}
+        gradeName={item.gradeName}
+        sectionName={item.sectionName}
+      />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-2">
           <Text

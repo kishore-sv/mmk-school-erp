@@ -152,7 +152,12 @@ export function ChatGroupInfoScreen() {
           keyExtractor={(item) => item.staffAccountId ?? item.parentAccountId ?? item.displayName}
           ListHeaderComponent={
             <View className="items-center border-b border-border bg-muted/30 px-4 py-6">
-              <ChatConversationAvatar avatar={group.avatar} size={72} />
+              <ChatConversationAvatar
+                avatar={group.avatar}
+                size={72}
+                gradeName={group.gradeName}
+                sectionName={group.sectionName}
+              />
               <Text className="mt-3 text-center text-xl font-semibold">{group.title ?? "Class group"}</Text>
               <Text className="text-muted-foreground mt-1 text-center text-sm">
                 {[group.academicYearName, group.gradeName, group.sectionName].filter(Boolean).join(" · ")}

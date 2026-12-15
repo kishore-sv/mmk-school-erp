@@ -4,4 +4,5 @@ export type ConversationAvatar = {
   seed: string
   displayName: string
   colorIndex?: number
+  shortLabel?: string
 }

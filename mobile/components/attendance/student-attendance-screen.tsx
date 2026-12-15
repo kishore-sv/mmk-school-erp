@@ -202,7 +202,7 @@ export function StudentAttendanceScreen({
                   <SummaryChip label="Late" value={data.summary.late} accent="#f59e0b" />
                   <SummaryChip label="Leave" value={data.summary.leave} />
                   <SummaryChip label="Excused" value={data.summary.excused} />
-                  <SummaryChip label="Unmarked" value={data.summary.unmarked} />
+                  {/* <SummaryChip label="Unmarked" value={data.summary.unmarked} /> */}
                   <SummaryChip label="Holidays" value={data.summary.holiday} />
                   <SummaryChip label="Week-offs" value={data.summary.nonWorking} />
                 </ScrollView>

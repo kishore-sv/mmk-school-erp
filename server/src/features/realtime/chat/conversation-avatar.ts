@@ -4,14 +4,17 @@ import { getDb } from "../../../db"
 import {
   chatConversationParticipants,
   chatConversations,
+  grades,
   parentAccounts,
   parentProfiles,
+  sections,
   staffAccounts,
   staffProfiles,
 } from "../../../db/schema"
 import { assetUrl } from "../../../storage/asset-url"
 import type { RecipientKind } from "../recipient"
 import { buildClassGroupColorIndexMap } from "./class-group-color-index"
+import { formatClassGroupAvatarLabel } from "./class-group-avatar-label"
 
 export type ConversationAvatarDto = {
   kind: "class_group" | "parent" | "teacher"
@@ -21,6 +24,8 @@ export type ConversationAvatarDto = {
   displayName: string
   /** Class/section group color slot (0, 1, …); use `colorIndex % 10` on the client. */
   colorIndex?: number
+  /** Shown inside class group avatars, e.g. `5-a`. */
+  shortLabel?: string
 }
 
 export async function teacherAvatarsForConversations(
@@ -100,12 +105,15 @@ export function classGroupAvatar(
   conversationId: string,
   title: string | null,
   colorIndex?: number,
+  gradeName?: string | null,
+  sectionName?: string | null,
 ): ConversationAvatarDto {
   return {
     kind: "class_group",
     photoUrl: null,
     seed: conversationId,
     displayName: title?.trim() || "Class group",
+    shortLabel: formatClassGroupAvatarLabel(gradeName, sectionName),
     ...(colorIndex !== undefined ? { colorIndex } : {}),
   }
 }
@@ -119,6 +127,8 @@ export function resolveConversationAvatar(input: {
     conversationType: "PRIVATE" | "CLASS_GROUP" | null
     parentAccountId: string | null
     sectionId?: string | null
+    gradeName?: string | null
+    sectionName?: string | null
   }
   teacherByConversation: Map<string, ConversationAvatarDto>
   parentByAccount: Map<string, ConversationAvatarDto>
@@ -130,7 +140,13 @@ export function resolveConversationAvatar(input: {
       conversation.sectionId && input.classGroupColorIndexBySection
         ? input.classGroupColorIndexBySection.get(conversation.sectionId)
         : undefined
-    return classGroupAvatar(conversation.id, conversation.title, colorIndex)
+    return classGroupAvatar(
+      conversation.id,
+      conversation.title,
+      colorIndex,
+      conversation.gradeName,
+      conversation.sectionName,
+    )
   }
 
   if (viewerKind === "portal_parent") {
@@ -195,8 +211,12 @@ export async function avatarForConversationMeta(
       conversationType: chatConversations.conversationType,
       parentAccountId: chatConversations.parentAccountId,
       sectionId: chatConversations.sectionId,
+      gradeName: grades.name,
+      sectionName: sections.name,
     })
     .from(chatConversations)
+    .leftJoin(grades, eq(grades.id, chatConversations.gradeId))
+    .leftJoin(sections, eq(sections.id, chatConversations.sectionId))
     .where(and(eq(chatConversations.id, conversationId), eq(chatConversations.schoolId, schoolId)))
     .limit(1)
   if (!conversation) {
