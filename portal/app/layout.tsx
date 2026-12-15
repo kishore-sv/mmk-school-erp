@@ -62,7 +62,7 @@ export default function RootLayout({
       style={{ colorScheme: "light" }}
     >
       <head>
-      <meta name="google-site-verification" content="xI-_akl5GeJC0-zvpRordgLOQBWPB6nC5w8a-t0fSzs" />
+      <meta name="google-site-verification" content="PDY4TJAlgVB6sFspWCp3wrB6MK474PSOvvnznHg7hoc" />
       </head>
       <body>
         <TooltipProvider>
