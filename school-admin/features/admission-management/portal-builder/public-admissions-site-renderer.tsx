@@ -53,7 +53,7 @@ export type StandardPublicSiteWebsiteDraft = {
 export type PublicSiteWebsite = LegacyPublicSiteWebsite | StandardPublicSiteWebsiteDraft
 
 function isLegacyPublicSiteWebsite(website: PublicSiteWebsite): website is LegacyPublicSiteWebsite {
-  return Array.isArray(website.sections)
+  return "sections" in website && Array.isArray(website.sections)
 }
 
 export type PublicSiteSchool = {

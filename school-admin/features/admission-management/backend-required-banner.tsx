@@ -1,6 +1,14 @@
 import { IconInfoCircle } from "@tabler/icons-react"
 
-export function BackendRequiredBanner({ feature }: { feature: string }) {
+import { Button } from "@/components/ui/button"
+
+export function BackendRequiredBanner({
+  feature,
+  onRetry,
+}: {
+  feature: string
+  onRetry?: () => void
+}) {
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-950 dark:text-amber-100">
       <div className="flex items-center gap-2 font-medium">
@@ -14,6 +22,13 @@ export function BackendRequiredBanner({ feature }: { feature: string }) {
         <span className="font-mono text-xs">docs/admission-management/implementation-status.md</span> for the build
         sequence.
       </p>
+      {onRetry ? (
+        <div>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            Check again
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

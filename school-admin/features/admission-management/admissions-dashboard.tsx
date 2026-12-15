@@ -160,7 +160,7 @@ export function AdmissionsDashboard() {
   return (
     <div className="space-y-6">
       {apiAvailable ? null : (
-        <BackendRequiredBanner onRetry={() => void refreshApiProbe()} />
+        <BackendRequiredBanner feature="admission analytics" onRetry={() => void refreshApiProbe()} />
       )}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -500,12 +500,8 @@ export function AdmissionsDashboard() {
                   <PaginationContent>
                     <PaginationItem>
                       <PaginationPrevious
-                        href="#"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          setActivityPage((p) => Math.max(1, p - 1))
-                        }}
-                        aria-disabled={activityPage <= 1}
+                        disabled={activityPage <= 1}
+                        onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
                       />
                     </PaginationItem>
                     <PaginationItem>
@@ -515,12 +511,8 @@ export function AdmissionsDashboard() {
                     </PaginationItem>
                     <PaginationItem>
                       <PaginationNext
-                        href="#"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          setActivityPage((p) => Math.min(activity.pagination.totalPages, p + 1))
-                        }}
-                        aria-disabled={activityPage >= activity.pagination.totalPages}
+                        disabled={activityPage >= activity.pagination.totalPages}
+                        onClick={() => setActivityPage((p) => Math.min(activity.pagination.totalPages, p + 1))}
                       />
                     </PaginationItem>
                   </PaginationContent>
