@@ -436,7 +436,7 @@ export function PlatformAnnouncementsPage() {
             />
           ) : null}
           {!loading && filtered.length > 0 ? (
-            <Table className="min-w-[72rem] table-fixed">
+            <Table className="min-w-6xl table-fixed">
               <colgroup>
                 <col style={{ width: "17%" }} />
                 <col style={{ width: "11%" }} />
