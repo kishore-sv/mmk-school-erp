@@ -55,7 +55,7 @@ export default function RootLayout({
         {children}
         <Toaster />
         <Script id="mmk-pwa-register" strategy="afterInteractive">
-          {`if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js",{scope:"/"})`}
+          {`if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(){}) }`}
         </Script>
       </body>
     </html>

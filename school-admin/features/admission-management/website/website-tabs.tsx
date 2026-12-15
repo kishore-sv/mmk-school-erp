@@ -466,9 +466,24 @@ export function WebsiteAcademicsTab() {
         <CardDescription>Board and class list are filled from School Setup when left blank and you save and publish.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <TextField label="Curriculum" value={academics.curriculum ?? ""} onChange={(v) => void save({ curriculum: v })} />
-        <TextField label="Teaching methodology" value={academics.methodology ?? ""} onChange={(v) => void save({ methodology: v })} />
-        <TextField label="Co-curricular" value={academics.coCurricular ?? ""} onChange={(v) => void save({ coCurricular: v })} />
+        <TextField
+          label="Curriculum"
+          value={academics.curriculum ?? ""}
+          placeholder="e.g. CBSE curriculum from Classes 1–10, NCERT-aligned textbooks, and age-appropriate learning goals for each grade."
+          onChange={(v) => void save({ curriculum: v })}
+        />
+        <TextField
+          label="Teaching methodology"
+          value={academics.methodology ?? ""}
+          placeholder="e.g. Activity-based lessons, regular assessments, remedial support, and use of digital tools where they add value in the classroom."
+          onChange={(v) => void save({ methodology: v })}
+        />
+        <TextField
+          label="Co-curricular"
+          value={academics.coCurricular ?? ""}
+          placeholder="e.g. Sports teams, music and arts, clubs, assemblies, field visits, and programmes that build confidence and teamwork."
+          onChange={(v) => void save({ coCurricular: v })}
+        />
       </CardContent>
     </Card>
   )
@@ -619,15 +634,22 @@ function TextField({
   label,
   value,
   onChange,
+  placeholder,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
+  placeholder?: string
 }) {
   return (
     <div className="space-y-1">
       <Label>{label}</Label>
-      <Textarea value={value} rows={4} onChange={(event) => onChange(event.target.value)} />
+      <Textarea
+        value={value}
+        rows={4}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </div>
   )
 }
