@@ -62,11 +62,11 @@ export default function StudentTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="settings"
+        name="more" 
         options={{
-          title: "Settings",
+          title: "More",
           tabBarIcon: ({ focused, color }) => (
-            <TabBarIcon focused={focused} color={color} outline="settings-outline" filled="settings" />
+            <TabBarIcon focused={focused} color={color} outline="grid-outline" filled="grid" />
           ),
         }}
       />

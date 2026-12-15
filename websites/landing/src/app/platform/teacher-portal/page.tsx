@@ -26,7 +26,7 @@ export default function Page() {
           <li className="border border-border px-3 py-2 text-sm" key="Attendance">Attendance</li>
           <li className="border border-border px-3 py-2 text-sm" key="Digital diary, homework, and assignments">Digital diary, homework, and assignments</li>
           <li className="border border-border px-3 py-2 text-sm" key="Examination marks and student progress">Examination marks and student progress</li>
-          <li className="border border-border px-3 py-2 text-sm" key="Leave requests, communication, and settings">Leave requests, communication, and settings</li>
+          <li className="border border-border px-3 py-2 text-sm" key="Communication and settings">Communication and settings</li>
         </ul>
       </PageContainer>
       <CtaBand title="Compare this experience in a demo" description="We will sign in as the role you care about and stay inside one school." />

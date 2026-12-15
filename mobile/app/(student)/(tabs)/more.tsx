@@ -22,7 +22,7 @@ export default function StudentSettings() {
   const links = useSettingsLinksWithAnnouncementBadge(STUDENT_SETTINGS_LINKS)
   return (
     <View className="bg-background" style={{ flex: 1 }}>
-      <ScreenHeader title="Settings" />
+      <ScreenHeader title="More" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: scrollBottomPadding }}>
         <SettingsHub links={links} />
       </ScrollView>

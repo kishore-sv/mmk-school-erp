@@ -14,7 +14,6 @@ export default function ParentLayout() {
           <Stack.Screen name="change-password" options={stackFade} />
           <Stack.Screen name="diary-homework" options={stackFade} />
           <Stack.Screen name="exams" options={stackFade} />
-          <Stack.Screen name="leave" options={stackFade} />
           <Stack.Screen name="communication" options={stackFade} />
           <Stack.Screen name="notifications" options={stackFade} />
           <Stack.Screen name="announcements" options={stackFade} />

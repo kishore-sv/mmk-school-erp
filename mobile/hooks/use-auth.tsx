@@ -25,7 +25,11 @@ import {
   suspendMobileRealtimeForBackground,
   updateMobileRealtimeAuth,
 } from "../services/realtime/socket-client"
-import { deactivatePushTokenOnServer, getNativeDevicePushToken } from "../services/notifications/push-token"
+import {
+  deactivatePushTokenOnServer,
+  getCachedNativePushToken,
+  rememberNativePushToken,
+} from "../services/notifications/push-token"
 import { notificationService } from "../services/notifications/notification-service"
 import { setupNotificationDeepLinks } from "../services/notifications/notification-deep-link"
 import { homeRouteForRole, REQUIRED_PASSWORD_CHANGE_ROUTE } from "../lib/portal-navigation"
@@ -294,14 +298,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const schoolCode = user?.schoolCode
     const refreshToken = session?.refreshToken
     const accessToken = session?.accessToken
-    const pushToken = accessToken ? await getNativeDevicePushToken() : null
+    const pushToken = getCachedNativePushToken()
+
     setUser(null)
     setSession(null)
     sessionRef.current = null
     userRef.current = null
     setStatus("unauthenticated")
+    rememberNativePushToken(null)
     await clearSession()
     disconnectMobileRealtime()
+    router.replace("/(auth)/login")
+
     if (schoolCode && accessToken && pushToken) {
       try {
         await deactivatePushTokenOnServer(schoolCode, accessToken, pushToken)
@@ -316,8 +324,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         /* session may already be revoked */
       }
     }
-    router.replace("/(auth)/login")
-  }, [session?.refreshToken, user?.schoolCode])
+  }, [session?.accessToken, session?.refreshToken, user?.schoolCode])
 
   const selectChild = useCallback(
     async (studentId: string) => {

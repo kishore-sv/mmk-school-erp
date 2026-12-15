@@ -5,6 +5,16 @@ import { supportsNativePushSetup } from "../../lib/expo-push"
 import { mobileApi } from "../api/client"
 import { getStableDeviceId } from "../realtime/device-id"
 
+let cachedNativePushToken: string | null = null
+
+export function rememberNativePushToken(token: string | null): void {
+  cachedNativePushToken = token?.trim() || null
+}
+
+export function getCachedNativePushToken(): string | null {
+  return cachedNativePushToken
+}
+
 /**
  * Returns the **native** device push token (FCM on Android, APNs on iOS).
  * Requires a development or production native build — not Expo Go.
@@ -44,8 +54,10 @@ export async function getNativeDevicePushToken(): Promise<string | null> {
     if (__DEV__) {
       console.warn("[push] native FCM/APNs token unavailable (use a dev/production build, not Expo Go)")
     }
+    rememberNativePushToken(null)
     return null
   }
+  rememberNativePushToken(token)
   return token
 }
 

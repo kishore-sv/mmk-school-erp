@@ -59,7 +59,7 @@ Default navigation headers are hidden; screen titles are set in custom headers.
 
 - **Teacher tabs:** Dashboard, Timetable, Classes, Attendance, Settings (+ diary, marks, communication via Settings)
 - **Student tabs:** Dashboard, Timetable, Attendance, Fees, Settings (+ exams, profile, diary, calendar, notifications via stack)
-- **Parent tabs:** Dashboard, Timetable, Attendance, Fees, Settings (+ child profile, exams, leave, etc.)
+- **Parent tabs:** Dashboard, Timetable, Attendance, Fees, Settings (+ child profile, exams, etc.)
 
 ## Parent child switching
 

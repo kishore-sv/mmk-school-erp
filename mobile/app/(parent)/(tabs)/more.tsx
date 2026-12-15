@@ -14,7 +14,6 @@ const PARENT_SETTINGS_LINKS = [
   { title: "Notifications", href: "/(parent)/notifications", icon: "notifications-outline" as const },
   { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" as const },
   { title: "Transport routes", href: "/(parent)/transport-routes", icon: "bus-outline" as const },
-  { title: "Leave", href: "/(parent)/leave", icon: "airplane-outline" as const },
   { title: "Password", href: "/(parent)/change-password", icon: "lock-closed-outline" as const },
   { title: "Help", href: "/(parent)/help", icon: "headset-outline" as const },
 ]
@@ -24,7 +23,7 @@ export default function ParentSettings() {
   const links = useSettingsLinksWithAnnouncementBadge(PARENT_SETTINGS_LINKS)
   return (
     <View className="bg-background" style={{ flex: 1 }}>
-      <ScreenHeader title="Settings" />
+      <ScreenHeader title="More" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: scrollBottomPadding }}>
         <SettingsHub links={links} />
       </ScrollView>

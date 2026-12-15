@@ -119,7 +119,7 @@ export default function LoginScreen() {
   return (
     <AuthFormScroll>
         <View className="items-center gap-2">
-          <Text className="text-2xl font-semibold text-foreground">MMK School</Text>
+          <Text className="text-2xl font-semibold text-foreground mt-10">MMK School</Text>
           {resolvedSchool ? (
             <View className="items-center gap-2">
               {resolvedSchool.logoUrl ? (

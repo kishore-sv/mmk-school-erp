@@ -24,7 +24,7 @@ export default function Page() {
             </Link>
           </li>
           <li className="border border-border px-3 py-2 text-sm" key="Diary, homework, and academic performance">Diary, homework, and academic performance</li>
-          <li className="border border-border px-3 py-2 text-sm" key="Fee information and leave applications">Fee information and leave applications</li>
+          <li className="border border-border px-3 py-2 text-sm" key="Fee information">Fee information</li>
           <li className="border border-border px-3 py-2 text-sm" key="Communication, calendar, and notifications">Communication, calendar, and notifications</li>
         </ul>
         <div className="mt-10">

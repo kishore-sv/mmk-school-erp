@@ -22,7 +22,7 @@ const ROLE_EMPTY_COPY: Record<
   parent: {
     title: "Parent help centre coming soon",
     description:
-      "Guides for fees, leave, child profiles, and parent portal features will appear here-only for guardian accounts like yours.",
+      "Guides for fees, child profiles, and parent portal features will appear here-only for guardian accounts like yours.",
   },
 }
 

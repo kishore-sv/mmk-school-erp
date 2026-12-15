@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { router } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
@@ -16,6 +17,20 @@ export type SettingsLink = {
 
 export function SettingsHub({ links }: { links: SettingsLink[] }) {
   const { user, logout } = useAuth()
+  const [signingOut, setSigningOut] = useState(false)
+
+  const handleSignOut = async () => {
+    if (signingOut) {
+      return
+    }
+    setSigningOut(true)
+    try {
+      await logout()
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <View className="gap-3 px-4 pt-4">
       <View className="rounded-2xl border border-border bg-background p-4">
@@ -54,7 +69,7 @@ export function SettingsHub({ links }: { links: SettingsLink[] }) {
           <Ionicons name="chevron-forward" size={18} color="#a3a3a3" />
         </Pressable>
       ))}
-      <PrimaryButton label="Sign out" onPress={() => void logout()} />
+      <PrimaryButton label="Sign out" loading={signingOut} onPress={() => void handleSignOut()} />
     </View>
   )
 }

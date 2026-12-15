@@ -49,7 +49,6 @@ const roles = [
       ["diary-homework", "Diary & homework", "Diary and homework for the selected child."],
       ["exams", "Exams & results", "Examination results for the selected child."],
       ["fees", "Fees", "Fee balances and payments."],
-      ["leave", "Leave", "Leave applications."],
       ["calendar", "Calendar", "School calendar."],
       ["communication", "Communication", "Messages with the school."],
       ["notifications", "Notifications", "Alerts for your account."],

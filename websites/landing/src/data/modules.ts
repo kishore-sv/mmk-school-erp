@@ -140,20 +140,20 @@ export const modules: ModuleRecord[] = [
     slug: "staff-management",
     title: "Staff Management",
     definition:
-      "Staff management maintains teaching and non-teaching staff records, departments, designations, allocations, and leave.",
+      "Staff management maintains teaching and non-teaching staff records, departments, designations, and allocations.",
     problem:
       "Timetables and class-teacher lists break when staff records are updated only on paper.",
     whoUses: ["School administrators", "Principals"],
     benefits: [
       "Keep a single staff directory for academic allocation.",
-      "Record leave without removing the staff profile.",
+      "Archive staff without losing historical records.",
     ],
     capabilities: [
       "Staff directory and teacher profiles",
       "Non-teaching staff",
       "Departments and designations",
       "Subject and class-teacher assignment",
-      "Leave records and archived staff",
+      "Archived staff",
     ],
     related: ["academic-management", "timetable-management", "attendance-management"],
     featureSlugs: ["staff-records"],
@@ -219,7 +219,7 @@ export const modules: ModuleRecord[] = [
       "Student, class, and section attendance",
       "Teacher and staff attendance",
       "Late, early, and half-day marks",
-      "Leave, corrections, reports, and history",
+      "Corrections, reports, and history",
     ],
     related: ["student-management", "staff-management", "reports-analytics"],
     featureSlugs: ["student-attendance", "staff-attendance", "attendance-reports"],

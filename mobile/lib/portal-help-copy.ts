@@ -20,6 +20,6 @@ export const PORTAL_HELP_EMPTY: Record<PortalRole, { title: string; description:
   parent: {
     title: "Parent help centre coming soon",
     description:
-      "Guides for fees, leave, child profiles, and parent portal features will appear here-only for guardian accounts like yours.",
+      "Guides for fees, child profiles, and parent portal features will appear here-only for guardian accounts like yours.",
   },
 }

@@ -15,7 +15,6 @@ import {
   IconSettings,
   IconSpeakerphone,
   IconUser,
-  IconUsers,
 } from "@tabler/icons-react"
 
 export type PortalNavItem = {
@@ -66,7 +65,6 @@ export const parentNavigation: PortalNavItem[] = [
   { title: "Diary & homework", url: "/parent/diary-homework", icon: <IconBook /> },
   { title: "Exams & results", url: "/parent/exams", icon: <IconChalkboard /> },
   { title: "Fees", url: "/parent/fees", icon: <IconCash /> },
-  { title: "Leave", url: "/parent/leave", icon: <IconUsers /> },
   { title: "Calendar", url: "/parent/calendar", icon: <IconCalendar /> },
   { title: "Transport routes", url: "/parent/transport/routes", icon: <IconBus /> },
   { title: "Communication", url: "/parent/communication", icon: <IconMessage /> },
