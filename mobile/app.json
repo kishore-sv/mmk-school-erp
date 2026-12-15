@@ -22,13 +22,14 @@
     },
     "android": {
       "package": "com.mmk.erp",
+      "icon": "./assets/android/full-1024.png",
       "backgroundColor": "#ffffff",
       "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android/adaptive-foreground.png",
         "backgroundImage": "./assets/android/adaptive-background.png",
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#2157FA",
         "monochromeImage": "./assets/launcher/monochrome.png"
       },
       "predictiveBackGestureEnabled": false

@@ -1,0 +1,13 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="512" height="512" fill="#2157FA"/>
+<mask id="mask0_213_102" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+<rect width="512" height="512" fill="#2157FA"/>
+</mask>
+<g mask="url(#mask0_213_102)">
+<ellipse cx="255.5" cy="-9.5" rx="435.5" ry="286.5" fill="white"/>
+<mask id="stroke0_213_102" fill="white">
+<path d="M691 -9.5C691 148.73 496.02 277 255.5 277C14.98 277 -180 148.73 -180 -9.5C-180 -167.73 14.98 -296 255.5 -296C496.02 -296 691 -167.73 691 -9.5Z"/>
+</mask>
+<ellipse cx="255.5" cy="-9.5" rx="435.5" ry="286.5" stroke-width="2" stroke="black" mask="url(#stroke0_213_102)"/>
+</g>
+</svg>
