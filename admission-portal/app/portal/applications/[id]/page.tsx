@@ -93,7 +93,9 @@ export default function ApplicationDetailPage() {
       }
       await launchApplicationFeeCheckout(order.checkout, {
         onComplete: async () => {
-          toast.success("Payment submitted.", "Your application will update when the gateway confirms payment.")
+          toast.success("Payment submitted.", {
+            description: "Your application will update when the gateway confirms payment.",
+          })
           await refresh()
         },
         onClose: () => {
