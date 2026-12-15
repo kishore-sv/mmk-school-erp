@@ -44,15 +44,8 @@ import {
   type AdmissionLegacyWebsiteDraft,
 } from "./admission-website-model"
 import { ADMISSION_WEBSITE_TEMPLATES } from "./admission-portal-templates"
+import { defaultAdmissionsPublicUrl } from "./admission-portal-public-url"
 import { invalidateAdmissionPortalSiteCache } from "./admission-portal-revalidate"
-
-function defaultAdmissionsUrl(schoolCode: string): string {
-  const code = schoolCode.toLowerCase()
-  if (env.NODE_ENV === "production") {
-    return `https://${code}.${env.SCHOOL_ADMISSIONS_PRODUCTION_BASE_DOMAIN}`
-  }
-  return `http://${code}.${env.SCHOOL_PORTAL_LOCAL_BASE_DOMAIN}:${env.SCHOOL_ADMISSIONS_LOCAL_PORT}`
-}
 
 async function ensureSiteRow(school: ResolvedSchool) {
   const db = getDb()
@@ -131,12 +124,12 @@ export async function getPortalBuilderState(school: ResolvedSchool) {
   ])
 
   const primaryDomain = domains.find((d) => d.isPrimary && d.verifiedAt) ?? domains.find((d) => d.verifiedAt)
-  const publicUrl = primaryDomain ? `https://${primaryDomain.hostname}` : defaultAdmissionsUrl(school.schoolCode)
+  const publicUrl = primaryDomain ? `https://${primaryDomain.hostname}` : defaultAdmissionsPublicUrl(school.schoolCode, env)
 
   return {
     school: { name: school.name, schoolCode: school.schoolCode },
     urls: {
-      defaultMmk: defaultAdmissionsUrl(school.schoolCode),
+      defaultMmk: defaultAdmissionsPublicUrl(school.schoolCode, env),
       publicUrl,
     },
     publication: {

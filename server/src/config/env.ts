@@ -28,6 +28,14 @@ const envSchema = z.object({
   SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admin.mmkerp.com"),
   SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("mmkerp.com"),
   SCHOOL_ADMISSIONS_PRODUCTION_BASE_DOMAIN: z.string().min(1).default("admissions.mmkerp.com"),
+  /** When set, School Admin “live site” URLs use https://{school-code}.{this} even if NODE_ENV is not production. */
+  SCHOOL_ADMISSIONS_PUBLIC_BASE_DOMAIN: z
+    .string()
+    .optional()
+    .transform((value) => {
+      const trimmed = value?.trim()
+      return trimmed ? trimmed : undefined
+    }),
   /** When set (e.g. mmkerp.com), mobile fee handoff links use https://{school-code}.{this} even in development. */
   SCHOOL_PORTAL_PUBLIC_BASE_DOMAIN: z
     .string()

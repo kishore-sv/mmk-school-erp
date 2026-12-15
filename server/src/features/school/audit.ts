@@ -1,9 +1,9 @@
-import type { Database } from "../../db"
+import type { DbExecutor } from "../../db"
 import { schoolAdminAuditLogs } from "../../db/schema"
 import { redact } from "../platform/audit/audit.repository"
 
 export async function insertSchoolAudit(
-  db: Database,
+  db: DbExecutor,
   values: {
     schoolId: string
     actorAdminId?: string | null
