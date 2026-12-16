@@ -22,9 +22,10 @@ export async function serverSchoolApi<T>(path: string): Promise<T> {
     ...(isDev
       ? { cache: "no-store" as const }
       : {
+          // Cached for fast TTFB; busted on school-admin publish via /api/revalidate (updateTag + revalidatePath).
           next: {
             tags: [`admission-public:${schoolCode}`],
-            revalidate: 86_400,
+            revalidate: false,
           },
         }),
   })

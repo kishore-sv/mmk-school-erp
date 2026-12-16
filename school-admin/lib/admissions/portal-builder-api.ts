@@ -59,10 +59,12 @@ export async function savePortalBuilderDraft(body: Record<string, unknown>) {
 }
 
 export async function publishPortalBuilder() {
-  return api<{ publishedAt: string; publicationVersion: number; publishedFormVersion: number }>(
-    "/admission-portal-builder/publish",
-    { method: "POST" },
-  )
+  return api<{
+    publishedAt: string
+    publicationVersion: number
+    publishedFormVersion: number
+    liveSiteCacheInvalidated?: boolean
+  }>("/admission-portal-builder/publish", { method: "POST" })
 }
 
 export async function upsertAdmissionCycle(body: Record<string, unknown>) {

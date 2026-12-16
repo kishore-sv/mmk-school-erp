@@ -136,10 +136,16 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
         if (hasUnsavedChanges) {
           await savePortalBuilderDraft(draftPayload)
         }
-        await publishPortalBuilder()
+        const publishResult = await publishPortalBuilder()
         await refresh({ silent: true })
         setSaveState("saved")
-        toast.success("Saved and published.")
+        if (publishResult.liveSiteCacheInvalidated === false) {
+          toast.warning(
+            "Published to the database, but the public admissions site cache could not be refreshed. Check ADMISSION_PORTAL_REVALIDATE_* on the API and admissions app, then publish again.",
+          )
+        } else {
+          toast.success("Saved and published.")
+        }
       } catch (error) {
         setSaveState("error")
         toast.error(error instanceof Error ? error.message : "Save and publish failed.")

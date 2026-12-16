@@ -4,6 +4,9 @@ import { NextResponse } from "next/server"
 /** Public marketing routes under `app/(site)/` */
 const PUBLIC_SITE_PATHS = ["", "/about", "/academics", "/facilities", "/gallery", "/admissions", "/contact"] as const
 
+/** Applicant portal routes that also read cached public context */
+const APPLICANT_PORTAL_PATHS = ["/portal", "/portal/applications", "/portal/applications/new", "/portal/payments", "/portal/queries"] as const
+
 export async function POST(request: Request) {
   const secret = process.env.ADMISSION_PORTAL_REVALIDATE_SECRET
   if (!secret) {
@@ -29,6 +32,10 @@ export async function POST(request: Request) {
   for (const path of PUBLIC_SITE_PATHS) {
     revalidatePath(path, "page")
   }
+  for (const path of APPLICANT_PORTAL_PATHS) {
+    revalidatePath(path, "page")
+  }
   revalidatePath("/", "layout")
+  revalidatePath("/portal", "layout")
   return NextResponse.json({ revalidated: true })
 }

@@ -319,13 +319,16 @@ export async function publishPortalBuilder(
       correlationId: meta.correlationId,
     })
 
-    const result = {
+    const liveSiteCacheInvalidated = await invalidateAdmissionPortalSiteCache(
+      school.schoolCode,
+      nextPublicationVersion,
+    )
+    return {
       publishedAt: updated!.publishedAt!.toISOString(),
       publicationVersion: nextPublicationVersion,
       publishedFormVersion: nextFormVersion || 1,
+      liveSiteCacheInvalidated,
     }
-    await invalidateAdmissionPortalSiteCache(school.schoolCode, nextPublicationVersion)
-    return result
   })
 }
 
