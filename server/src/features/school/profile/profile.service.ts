@@ -39,6 +39,8 @@ export async function getSchoolProfile(school: ResolvedSchool) {
     status: row.status,
     logoUrl: await assetUrl(row.logoStorageKey),
     bannerUrl: await assetUrl(row.bannerStorageKey),
+    principalSignatureUrl: await assetUrl(row.principalSignatureStorageKey),
+    schoolSealUrl: await assetUrl(row.schoolSealStorageKey),
     readOnly: ["schoolCode", "country", "schoolType", "board", "timezone", "defaultLanguage", "status"],
   }
 }

@@ -323,6 +323,20 @@
       "when": 1799332800000,
       "tag": "0045_examination_timetable_hall_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1799419200000,
+      "tag": "0046_school_principal_signature_seal",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1799505600000,
+      "tag": "0047_hall_ticket_show_subject_code",
+      "breakpoints": true
     }
   ]
 }

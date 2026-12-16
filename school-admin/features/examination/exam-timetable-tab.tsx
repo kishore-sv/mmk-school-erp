@@ -227,9 +227,6 @@ export function ExamTimetableTab() {
         </div>
         <div className="flex items-end gap-2">
           {timetable ? <StatusBadge value={timetable.meta.status} /> : null}
-          {timetable?.meta.publishedVersionNumber ? (
-            <span className="text-muted-foreground text-xs">Version {timetable.meta.publishedVersionNumber}</span>
-          ) : null}
         </div>
       </div>
 

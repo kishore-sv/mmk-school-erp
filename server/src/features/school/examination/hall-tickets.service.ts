@@ -16,6 +16,7 @@ import {
   sections,
   studentEnrollments,
   students,
+  subjects,
 } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { createStorageProvider } from "../../../storage"
@@ -54,6 +55,7 @@ export async function getOrCreatePdfSettings(schoolId: string): Promise<Examinat
       showContactDetails: true,
       showSignatureArea: false,
       showSealArea: false,
+      showSubjectCode: false,
       showExaminationInstructions: true,
     }
   }
@@ -64,6 +66,7 @@ export async function getOrCreatePdfSettings(schoolId: string): Promise<Examinat
     showContactDetails: row.showContactDetails,
     showSignatureArea: row.showSignatureArea,
     showSealArea: row.showSealArea,
+    showSubjectCode: row.showSubjectCode,
     showExaminationInstructions: row.showExaminationInstructions,
   }
 }
@@ -83,6 +86,7 @@ export async function updatePdfSettings(
   if (body.showContactDetails !== undefined) patch.showContactDetails = body.showContactDetails
   if (body.showSignatureArea !== undefined) patch.showSignatureArea = body.showSignatureArea
   if (body.showSealArea !== undefined) patch.showSealArea = body.showSealArea
+  if (body.showSubjectCode !== undefined) patch.showSubjectCode = body.showSubjectCode
   if (body.showExaminationInstructions !== undefined) {
     patch.showExaminationInstructions = body.showExaminationInstructions
   }
@@ -187,17 +191,40 @@ async function latestPublishedBatch(schoolId: string, examinationId: string) {
   return row ?? null
 }
 
-function pdfRowsFromSnapshot(rows: TimetableScheduleSnapshotRow[]): TimetablePdfRow[] {
-  return rows
-    .filter((row) => row.examDate && row.examStartTime && row.examEndTime)
-    .map((row) => ({
+async function pdfRowsFromSnapshot(
+  schoolId: string,
+  rows: TimetableScheduleSnapshotRow[],
+): Promise<TimetablePdfRow[]> {
+  const scheduled = rows.filter((row) => row.examDate && row.examStartTime && row.examEndTime)
+  const subjectIds = [...new Set(scheduled.map((row) => row.subjectId).filter(Boolean))]
+  const subjectMeta = new Map<string, { code: string; classification: string }>()
+  if (subjectIds.length > 0) {
+    const subjectRows = await getDb()
+      .select({
+        id: subjects.id,
+        code: subjects.code,
+        classification: subjects.classification,
+      })
+      .from(subjects)
+      .where(and(eq(subjects.schoolId, schoolId), inArray(subjects.id, subjectIds)))
+    for (const subject of subjectRows) {
+      subjectMeta.set(subject.id, { code: subject.code, classification: subject.classification })
+    }
+  }
+
+  return scheduled.map((row) => {
+    const meta = subjectMeta.get(row.subjectId)
+    return {
       subjectName: row.subjectName,
       examDate: row.examDate!,
       examStartTime: row.examStartTime!,
       examEndTime: row.examEndTime!,
       durationLabel: computeDurationLabel(row.examStartTime, row.examEndTime),
       roomName: row.roomName,
-    }))
+      subjectCode: row.subjectCode || meta?.code || null,
+      classification: meta?.classification ?? null,
+    }
+  })
 }
 
 async function schoolBranding(school: ResolvedSchool) {
@@ -215,6 +242,8 @@ async function schoolBranding(school: ResolvedSchool) {
     phone: row.phone,
     email: row.email,
     logoBytes: await downloadObjectBytes(row.logoStorageKey),
+    principalSignatureBytes: await downloadObjectBytes(row.principalSignatureStorageKey),
+    schoolSealBytes: await downloadObjectBytes(row.schoolSealStorageKey),
   }
 }
 
@@ -325,7 +354,7 @@ async function renderStudentHallTicketPdf(
     academicYearName: exam.yearName,
     photoBytes,
   }
-  const rows = pdfRowsFromSnapshot(published.rows)
+  const rows = await pdfRowsFromSnapshot(school.id, published.rows)
   const contentHash = createHash("sha256")
     .update(
       JSON.stringify({

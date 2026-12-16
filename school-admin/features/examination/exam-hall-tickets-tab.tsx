@@ -17,6 +17,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import Link from "next/link"
+
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 
@@ -32,6 +34,7 @@ type PdfSettings = {
   showContactDetails: boolean
   showSignatureArea: boolean
   showSealArea: boolean
+  showSubjectCode: boolean
   showExaminationInstructions: boolean
 }
 
@@ -78,8 +81,9 @@ const settingToggles: Array<{ key: keyof PdfSettings; label: string }> = [
   { key: "showStudentPhoto", label: "Show student photo" },
   { key: "showAddress", label: "Show school address" },
   { key: "showContactDetails", label: "Show contact details" },
-  { key: "showSignatureArea", label: "Show signature area" },
-  { key: "showSealArea", label: "Show school seal area" },
+  { key: "showSignatureArea", label: "Show principal signature" },
+  { key: "showSealArea", label: "Show school seal" },
+  { key: "showSubjectCode", label: "Show subject code" },
   { key: "showExaminationInstructions", label: "Show examination instructions" },
 ]
 
@@ -362,7 +366,7 @@ export function ExamHallTicketsTab() {
             <p>
               Timetable:{" "}
               {state.timetablePublished ? (
-                <span className="text-green-700 dark:text-green-400">Published (v{state.timetableVersionNumber})</span>
+                <span className="text-green-700 dark:text-green-400">Published</span>
               ) : (
                 <span className="text-amber-700 dark:text-amber-400">Not published — publish the timetable first.</span>
               )}
@@ -408,14 +412,34 @@ export function ExamHallTicketsTab() {
           </CardHeader>
           <CardContent className="space-y-3">
             {settingToggles.map((toggle) => (
-              <label key={toggle.key} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={settings[toggle.key]}
-                  onChange={(event) => setSettings({ ...settings, [toggle.key]: event.target.checked })}
-                />
-                {toggle.label}
-              </label>
+              <div key={toggle.key} className="space-y-1">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={settings[toggle.key]}
+                    onChange={(event) => setSettings({ ...settings, [toggle.key]: event.target.checked })}
+                  />
+                  {toggle.label}
+                </label>
+                {toggle.key === "showSignatureArea" ? (
+                  <p className="text-muted-foreground pl-6 text-xs">
+                    Upload the principal signature in{" "}
+                    <Link href="/school-setup/profile" className="text-primary underline-offset-2 hover:underline">
+                      School Setup → School profile
+                    </Link>
+                    .
+                  </p>
+                ) : null}
+                {toggle.key === "showSealArea" ? (
+                  <p className="text-muted-foreground pl-6 text-xs">
+                    Upload the school seal in{" "}
+                    <Link href="/school-setup/profile" className="text-primary underline-offset-2 hover:underline">
+                      School Setup → School profile
+                    </Link>
+                    .
+                  </p>
+                ) : null}
+              </div>
             ))}
             <Button
               type="button"

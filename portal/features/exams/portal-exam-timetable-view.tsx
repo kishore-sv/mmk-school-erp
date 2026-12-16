@@ -123,7 +123,7 @@ export function PortalExamTimetableView({
             <CardTitle className="text-base">{detail?.examinationId ? list.items.find((i) => i.examinationId === selectedId)?.examinationName : "Timetable"}</CardTitle>
             {detail ? (
               <CardDescription>
-                Published {formatDisplayDate(detail.publishedAt.slice(0, 10))} · Version {detail.versionNumber}
+                Published {formatDisplayDate(detail.publishedAt.slice(0, 10))}
               </CardDescription>
             ) : null}
           </div>

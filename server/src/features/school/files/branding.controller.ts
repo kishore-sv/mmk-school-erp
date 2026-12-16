@@ -74,8 +74,8 @@ export function brandingHandlers(actorOf: (req: Parameters<RequestHandler>[0]) =
   const remove: RequestHandler = async (req, res, next) => {
     try {
       const purpose = req.params.purpose
-      if (purpose !== "logo" && purpose !== "banner") {
-        throw new ApiError(400, "VALIDATION_ERROR", "Choose a logo or banner.")
+      if (!purpose || !branding.isBrandingPurpose(purpose)) {
+        throw new ApiError(400, "VALIDATION_ERROR", "Choose a logo, banner, principal signature, or school seal.")
       }
       await branding.removeBranding(schoolIdOf(req), purpose, actorOf(req), meta(req))
       res.status(204).send()

@@ -42,7 +42,7 @@ export const navigation: NavSection[] = [
     icon: IconSchool,
     description: "School identity, contact details, branding, and the defaults other modules will use.",
     items: [
-      { title: "School profile", href: "/school-setup/profile", description: "Name, contact details, address, description, logo, and banner for this school." },
+      { title: "School profile", href: "/school-setup/profile", description: "Name, contact details, address, description, logo, banner, principal signature, and school seal for this school." },
       { title: "Academic years", href: "/school-setup/academic-years", description: "Create academic years, set date ranges, and choose which year is active for daily work." },
       { title: "School shifts", href: "/school-setup/shifts", description: "Define shift names, codes, and daily operating times for timetables." },
       { title: "Working days", href: "/school-setup/working-days", description: "Set the default weekly working pattern for the school." },

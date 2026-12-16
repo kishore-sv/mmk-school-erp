@@ -225,6 +225,7 @@ export const examinationDocumentPdfSettingsSchema = z.object({
   showContactDetails: z.boolean().optional(),
   showSignatureArea: z.boolean().optional(),
   showSealArea: z.boolean().optional(),
+  showSubjectCode: z.boolean().optional(),
   showExaminationInstructions: z.boolean().optional(),
 })
 

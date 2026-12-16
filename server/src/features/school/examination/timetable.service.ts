@@ -439,6 +439,8 @@ async function schoolBranding(school: ResolvedSchool): Promise<SchoolPdfBranding
     phone: row.phone,
     email: row.email,
     logoBytes,
+    principalSignatureBytes: await downloadObjectBytes(row.principalSignatureStorageKey),
+    schoolSealBytes: await downloadObjectBytes(row.schoolSealStorageKey),
   }
 }
 

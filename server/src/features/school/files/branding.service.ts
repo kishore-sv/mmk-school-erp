@@ -17,18 +17,56 @@ const MIME = {
   "image/webp": "webp",
 } as const
 
-const LIMITS = {
+export const BRANDING_PURPOSES = ["logo", "banner", "principal_signature", "school_seal"] as const
+export type BrandingPurpose = (typeof BRANDING_PURPOSES)[number]
+
+const LIMITS: Record<BrandingPurpose, number> = {
   logo: 2_000_000,
   banner: 8_000_000,
-} as const
+  principal_signature: 2_000_000,
+  school_seal: 2_000_000,
+}
 
 const MULTIPART_THRESHOLD = 5_000_000
 
 export const uploadIntentSchema = z.object({
-  purpose: z.enum(["logo", "banner"]),
+  purpose: z.enum(BRANDING_PURPOSES),
   contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
   contentLength: z.number().int().positive(),
 })
+
+export function isBrandingPurpose(value: string): value is BrandingPurpose {
+  return (BRANDING_PURPOSES as readonly string[]).includes(value)
+}
+
+function brandingStorageKey(
+  school: {
+    logoStorageKey: string | null
+    bannerStorageKey: string | null
+    principalSignatureStorageKey: string | null
+    schoolSealStorageKey: string | null
+  },
+  purpose: BrandingPurpose,
+) {
+  if (purpose === "logo") return school.logoStorageKey
+  if (purpose === "banner") return school.bannerStorageKey
+  if (purpose === "principal_signature") return school.principalSignatureStorageKey
+  return school.schoolSealStorageKey
+}
+
+function brandingUpdate(purpose: BrandingPurpose, objectKey: string | null) {
+  const now = new Date()
+  if (purpose === "logo") {
+    return { logoStorageKey: objectKey, logoUpdatedAt: now, updatedAt: now }
+  }
+  if (purpose === "banner") {
+    return { bannerStorageKey: objectKey, bannerUpdatedAt: now, updatedAt: now }
+  }
+  if (purpose === "principal_signature") {
+    return { principalSignatureStorageKey: objectKey, principalSignatureUpdatedAt: now, updatedAt: now }
+  }
+  return { schoolSealStorageKey: objectKey, schoolSealUpdatedAt: now, updatedAt: now }
+}
 
 function magicOk(contentType: string, bytes: Uint8Array): boolean {
   if (contentType === "image/png") {
@@ -54,9 +92,15 @@ async function loadSchool(schoolId: string) {
   return school
 }
 
-function assertSize(purpose: "logo" | "banner", contentLength: number) {
+function assertSize(purpose: BrandingPurpose, contentLength: number) {
   if (contentLength > LIMITS[purpose]) {
     throw new ApiError(400, "FILE_TOO_LARGE", "The file is larger than the allowed size.")
+  }
+}
+
+function assertBrandingContentType(purpose: BrandingPurpose, contentType: string) {
+  if ((purpose === "principal_signature" || purpose === "school_seal") && contentType === "image/webp") {
+    throw new ApiError(400, "FILE_TYPE_NOT_ALLOWED", "Upload a PNG or JPEG image for the principal signature and school seal.")
   }
 }
 
@@ -66,6 +110,7 @@ export async function initiateBrandingUpload(
   input: z.infer<typeof uploadIntentSchema>,
 ) {
   assertSize(input.purpose, input.contentLength)
+  assertBrandingContentType(input.purpose, input.contentType)
   const school = await loadSchool(schoolId)
   const id = randomUUID()
   const ext = MIME[input.contentType]
@@ -163,9 +208,10 @@ export async function completeBrandingUpload(
     )
   }
   const metadata = await storage.getObjectMetadata({ bucket: env.STORAGE_BUCKET, key: row.objectKey })
-  if (row.purpose !== "logo" && row.purpose !== "banner") {
+  if (!isBrandingPurpose(row.purpose)) {
     throw new ApiError(400, "VALIDATION_ERROR", "Use the student photo upload endpoint.")
   }
+  assertBrandingContentType(row.purpose, row.contentType)
   if (!metadata.size || metadata.size > row.contentLength || metadata.size > LIMITS[row.purpose]) {
     throw new ApiError(400, "FILE_TOO_LARGE", "The uploaded file does not match the declared size.")
   }
@@ -176,15 +222,8 @@ export async function completeBrandingUpload(
     throw new ApiError(400, "FILE_TYPE_NOT_ALLOWED", "The file contents do not match an allowed image type.")
   }
   const school = await loadSchool(schoolId)
-  const previous = row.purpose === "logo" ? school.logoStorageKey : school.bannerStorageKey
-  await getDb()
-    .update(schools)
-    .set(
-      row.purpose === "logo"
-        ? { logoStorageKey: row.objectKey, logoUpdatedAt: new Date(), updatedAt: new Date() }
-        : { bannerStorageKey: row.objectKey, bannerUpdatedAt: new Date(), updatedAt: new Date() },
-    )
-    .where(eq(schools.id, schoolId))
+  const previous = brandingStorageKey(school, row.purpose)
+  await getDb().update(schools).set(brandingUpdate(row.purpose, row.objectKey)).where(eq(schools.id, schoolId))
   await getDb()
     .update(storageUploads)
     .set({ status: "completed", completedAt: new Date() })
@@ -225,20 +264,13 @@ export async function abortBrandingUpload(schoolId: string, uploadId: string) {
 
 export async function removeBranding(
   schoolId: string,
-  purpose: "logo" | "banner",
+  purpose: BrandingPurpose,
   actor: Actor,
   meta: { ipAddress: string | null; userAgent: string | null; correlationId: string | null },
 ) {
   const school = await loadSchool(schoolId)
-  const key = purpose === "logo" ? school.logoStorageKey : school.bannerStorageKey
-  await getDb()
-    .update(schools)
-    .set(
-      purpose === "logo"
-        ? { logoStorageKey: null, logoUpdatedAt: new Date(), updatedAt: new Date() }
-        : { bannerStorageKey: null, bannerUpdatedAt: new Date(), updatedAt: new Date() },
-    )
-    .where(eq(schools.id, schoolId))
+  const key = brandingStorageKey(school, purpose)
+  await getDb().update(schools).set(brandingUpdate(purpose, null)).where(eq(schools.id, schoolId))
   if (key && key.startsWith(`tenants/${school.tenantId}/`)) {
     await createStorageProvider(env).deleteObject({ bucket: env.STORAGE_BUCKET, key }).catch(() => undefined)
   }

@@ -26,6 +26,17 @@ type Profile = {
   board: string | null
   logoUrl: string | null
   bannerUrl: string | null
+  principalSignatureUrl: string | null
+  schoolSealUrl: string | null
+}
+
+type BrandingPurpose = "logo" | "banner" | "principal_signature" | "school_seal"
+
+const brandingLabels: Record<BrandingPurpose, string> = {
+  logo: "Logo",
+  banner: "Banner",
+  principal_signature: "Principal signature",
+  school_seal: "School seal",
 }
 
 const empty = {
@@ -89,10 +100,11 @@ export function ProfileEditor() {
     }
   }
 
-  async function upload(purpose: "logo" | "banner", file: File | undefined) {
+  async function upload(purpose: BrandingPurpose, file: File | undefined) {
     if (!file) {
       return
     }
+    const label = brandingLabels[purpose]
     try {
       const started = await api<{
         uploadId: string
@@ -118,20 +130,21 @@ export function ProfileEditor() {
       await api(`/branding/uploads/${started.uploadId}/complete`, { method: "POST", body: "{}" })
       const refreshed = await api<{ school: Profile }>("/profile")
       setProfile(refreshed.school)
-      notifySuccess(purpose === "logo" ? "Logo updated" : "Banner updated")
+      notifySuccess(`${label} updated`)
     } catch (caught) {
-      notifyApiFailure(caught, purpose === "logo" ? "Logo was not updated" : "Banner was not updated")
+      notifyApiFailure(caught, `${label} was not updated`)
     }
   }
 
-  async function remove(purpose: "logo" | "banner") {
+  async function remove(purpose: BrandingPurpose) {
+    const label = brandingLabels[purpose]
     try {
       await api(`/branding/${purpose}`, { method: "DELETE" })
       const refreshed = await api<{ school: Profile }>("/profile")
       setProfile(refreshed.school)
-      notifySuccess(purpose === "logo" ? "Logo removed" : "Banner removed")
+      notifySuccess(`${label} removed`)
     } catch (caught) {
-      notifyApiFailure(caught, purpose === "logo" ? "Logo was not removed" : "Banner was not removed")
+      notifyApiFailure(caught, `${label} was not removed`)
     }
   }
 
@@ -166,10 +179,38 @@ export function ProfileEditor() {
         <Input id="description" value={values.description} onChange={(event) => set("description", event.target.value)} />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <BrandingField label="School logo" preview={profile.logoUrl} onFile={(file) => void upload("logo", file)} onRemove={() => void remove("logo")} />
-        <BrandingField label="School banner" preview={profile.bannerUrl} onFile={(file) => void upload("banner", file)} onRemove={() => void remove("banner")} />
+        <BrandingField
+          label="School logo"
+          hint="PNG, JPEG, or WebP. Recommended 512 × 512 px. Up to 2 MB."
+          preview={profile.logoUrl}
+          onFile={(file) => void upload("logo", file)}
+          onRemove={() => void remove("logo")}
+        />
+        <BrandingField
+          label="School banner"
+          hint="PNG, JPEG, or WebP. Recommended 1600 × 400 px. Up to 8 MB."
+          preview={profile.bannerUrl}
+          onFile={(file) => void upload("banner", file)}
+          onRemove={() => void remove("banner")}
+        />
+        <BrandingField
+          label="Principal signature"
+          hint="PNG or JPEG. Recommended 600 × 200 px with a transparent or white background. Up to 2 MB. Used on hall tickets."
+          preview={profile.principalSignatureUrl}
+          accept="image/png,image/jpeg"
+          onFile={(file) => void upload("principal_signature", file)}
+          onRemove={() => void remove("principal_signature")}
+        />
+        <BrandingField
+          label="School seal"
+          hint="PNG or JPEG. Recommended 400 × 400 px. Up to 2 MB. Used on hall tickets."
+          preview={profile.schoolSealUrl}
+          accept="image/png,image/jpeg"
+          onFile={(file) => void upload("school_seal", file)}
+          onRemove={() => void remove("school_seal")}
+        />
       </div>
-      <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Logo up to 2 MB. Banner up to 8 MB. The school code and subscription details stay with Platform Admin.</p>
+      <p className="text-muted-foreground text-sm">The school code and subscription details stay with Platform Admin.</p>
       <Button type="submit" disabled={pending} className="w-fit">{pending ? "Saving..." : "Save profile"}</Button>
     </form>
     <PortalPublicSeoEditor />
@@ -201,25 +242,30 @@ function Field({
 
 function BrandingField({
   label,
+  hint,
   preview,
+  accept = "image/png,image/jpeg,image/webp",
   onFile,
   onRemove,
 }: {
   label: string
+  hint: string
   preview: string | null
+  accept?: string
   onFile: (file: File | undefined) => void
   onRemove: () => void
 }) {
   return (
     <div className="flex flex-col gap-2">
       <Label>{label}</Label>
+      <p className="text-muted-foreground text-xs">{hint}</p>
       {preview ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="" className="h-24 w-full rounded-md border object-contain" />
       ) : (
         <p className="text-muted-foreground text-sm">No image uploaded.</p>
       )}
-      <Input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => onFile(event.target.files?.[0])} />
+      <Input type="file" accept={accept} onChange={(event) => onFile(event.target.files?.[0])} />
       <Button type="button" variant="outline" onClick={onRemove}>Remove</Button>
     </div>
   )

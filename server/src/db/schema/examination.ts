@@ -490,6 +490,7 @@ export const examinationDocumentPdfSettings = pgTable("examination_document_pdf_
   showContactDetails: boolean("show_contact_details").notNull().default(true),
   showSignatureArea: boolean("show_signature_area").notNull().default(false),
   showSealArea: boolean("show_seal_area").notNull().default(false),
+  showSubjectCode: boolean("show_subject_code").notNull().default(false),
   showExaminationInstructions: boolean("show_examination_instructions").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
