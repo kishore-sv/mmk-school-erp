@@ -1,5 +1,8 @@
-import { revalidateTag } from "next/cache"
+import { revalidatePath, revalidateTag, updateTag } from "next/cache"
 import { NextResponse } from "next/server"
+
+/** Public marketing routes under `app/(site)/` */
+const PUBLIC_SITE_PATHS = ["", "/about", "/academics", "/facilities", "/gallery", "/admissions", "/contact"] as const
 
 export async function POST(request: Request) {
   const secret = process.env.ADMISSION_PORTAL_REVALIDATE_SECRET
@@ -15,9 +18,17 @@ export async function POST(request: Request) {
   if (!schoolCode) {
     return NextResponse.json({ error: "schoolCode is required." }, { status: 400 })
   }
-  revalidateTag(`admission-public:${schoolCode}`, "max")
+  const tag = `admission-public:${schoolCode}`
+  updateTag(tag)
+  revalidateTag(tag, "max")
   if (body?.publicationVersion != null) {
-    revalidateTag(`admission-public:${schoolCode}:v${body.publicationVersion}`, "max")
+    const versionTag = `${tag}:v${body.publicationVersion}`
+    updateTag(versionTag)
+    revalidateTag(versionTag, "max")
   }
+  for (const path of PUBLIC_SITE_PATHS) {
+    revalidatePath(path, "page")
+  }
+  revalidatePath("/", "layout")
   return NextResponse.json({ revalidated: true })
 }

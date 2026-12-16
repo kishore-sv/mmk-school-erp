@@ -17,7 +17,7 @@ export async function invalidateAdmissionPortalSiteCache(schoolCode: string, pub
     return
   }
   try {
-    await fetch(baseUrl, {
+    const response = await fetch(baseUrl, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -25,7 +25,15 @@ export async function invalidateAdmissionPortalSiteCache(schoolCode: string, pub
       },
       body: JSON.stringify({ schoolCode: schoolCode.toLowerCase(), publicationVersion }),
     })
-  } catch {
-    // Cache invalidation is best-effort; publication already committed.
+    if (!response.ok) {
+      console.warn(
+        `Admission portal cache revalidate failed (${response.status}) for school ${schoolCode.toLowerCase()}`,
+      )
+    }
+  } catch (error) {
+    console.warn(
+      `Admission portal cache revalidate request failed for school ${schoolCode.toLowerCase()}:`,
+      error,
+    )
   }
 }
