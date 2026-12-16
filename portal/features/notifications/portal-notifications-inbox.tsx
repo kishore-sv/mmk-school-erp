@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 import { IconRefresh } from "@tabler/icons-react"
 
@@ -14,14 +14,11 @@ import {
   markNotificationRead,
 } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
-
-function notificationActionHref(item: NotificationDto): string | null {
-  const href = item.metadata?.actionHref
-  return typeof href === "string" && href.startsWith("/") ? href : null
-}
+import { resolvePortalNotificationHref } from "@/lib/resolve-notification-href"
 
 export function PortalNotificationsInbox() {
   const router = useRouter()
+  const pathname = usePathname()
   const [items, setItems] = useState<NotificationDto[]>([])
   const [count, setCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -61,7 +58,7 @@ export function PortalNotificationsInbox() {
   }, [load])
 
   const onOpen = async (item: NotificationDto) => {
-    const href = notificationActionHref(item)
+    const href = resolvePortalNotificationHref(item, pathname)
     if (!item.readAt) {
       await markNotificationRead(item.id)
     }

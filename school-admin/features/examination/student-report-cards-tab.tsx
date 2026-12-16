@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api"
 import { notifyApiFailure } from "@/lib/notify"
 
+import type { StudentListItem } from "@/features/student-management/student-types"
+
 import { AcademicScopeFilters } from "./academic-scope-filters"
 import { useAcademicScope } from "./use-academic-scope"
 
@@ -70,7 +72,7 @@ export function StudentReportCardsTab() {
     try {
       const pageSize = 100
       let page = 1
-      const collected: Array<{ enrollmentId: string; displayName: string; rollNumber: string }> = []
+      const collected: StudentListItem[] = []
       while (true) {
         const params = new URLSearchParams({
           academicYearId: scope.academicYearId,
@@ -78,27 +80,36 @@ export function StudentReportCardsTab() {
           page: String(page),
           pageSize: String(pageSize),
         })
+        if (scope.gradeId) {
+          params.set("gradeId", scope.gradeId)
+        }
         const res = await api<{
-          total: number
-          items: Array<{ enrollmentId: string; displayName: string; rollNumber: string }>
+          students: StudentListItem[]
+          pagination: { total: number }
         }>(`/students?${params.toString()}`)
-        collected.push(...res.items)
-        if (collected.length >= res.total || res.items.length === 0) {
+        collected.push(...res.students)
+        if (collected.length >= res.pagination.total || res.students.length === 0) {
           break
         }
         page += 1
       }
       setStudents(
-        collected.map((item) => ({
-          enrollmentId: item.enrollmentId,
-          studentName: item.displayName,
-          rollNumber: item.rollNumber,
-        })),
+        collected.flatMap((item) =>
+          item.placement
+            ? [
+                {
+                  enrollmentId: item.placement.enrollmentId,
+                  studentName: item.displayName,
+                  rollNumber: item.placement.rollNumber,
+                },
+              ]
+            : [],
+        ),
       )
     } catch (error) {
       notifyApiFailure(error, "Students could not be loaded.")
     }
-  }, [scope.academicYearId, scope.sectionId])
+  }, [scope.academicYearId, scope.gradeId, scope.sectionId])
 
   useEffect(() => {
     void loadExaminations()

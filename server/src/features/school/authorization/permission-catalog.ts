@@ -35,6 +35,12 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
   { key: "attendance.students", label: "Student attendance", group: "Attendance Management", href: "/attendance-management/students" },
   { key: "attendance.teachers", label: "Teacher attendance", group: "Attendance Management", href: "/attendance-management/teachers" },
   { key: "examination.examinations", label: "Examinations", group: "Examinations", href: "/examination-assessment/examinations" },
+  {
+    key: "examination.timetable_hall_tickets",
+    label: "Exam timetable & hall tickets",
+    group: "Examinations",
+    href: "/examination-assessment/timetable-hall-tickets",
+  },
   { key: "examination.report_cards", label: "Report cards", group: "Examinations", href: "/examination-assessment/report-cards" },
   { key: "learning.homework", label: "Homework", group: "Learning & Classroom", href: "/learning-classroom/homework" },
   { key: "learning.materials", label: "Materials", group: "Learning & Classroom", href: "/learning-classroom/materials" },

@@ -66,13 +66,36 @@ export const notificationActionTemplates: Record<string, NotificationActionTempl
   },
   "examination.portal.results": {
     resolveHref({ params, role }) {
-      const examinationId = typeof params.examinationId === "string" ? params.examinationId.trim() : ""
-      const query = examinationId ? `?examinationId=${encodeURIComponent(examinationId)}` : ""
-      if (role === "student") return `/(student)/(tabs)/exams${query}`
-      if (role === "parent") return `/(parent)/exams${query}`
-      return null
+      return examinationPortalExamsHref({ params, role, tab: "results" })
     },
   },
+  "examination.portal.timetable": {
+    resolveHref({ params, role }) {
+      return examinationPortalExamsHref({ params, role, tab: "timetable" })
+    },
+  },
+  "examination.portal.hall_ticket": {
+    resolveHref({ params, role }) {
+      return examinationPortalExamsHref({ params, role, tab: "hall-ticket" })
+    },
+  },
+}
+
+function examinationPortalExamsHref(input: {
+  params: Record<string, unknown>
+  role: PortalRole
+  tab: "results" | "timetable" | "hall-ticket"
+}): string | null {
+  const examinationId = typeof input.params.examinationId === "string" ? input.params.examinationId.trim() : ""
+  const query = new URLSearchParams()
+  query.set("tab", input.tab)
+  if (examinationId) {
+    query.set("examinationId", examinationId)
+  }
+  const suffix = `?${query.toString()}`
+  if (input.role === "student") return `/(student)/(tabs)/exams${suffix}`
+  if (input.role === "parent") return `/(parent)/exams${suffix}`
+  return null
 }
 
 const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
@@ -106,6 +129,15 @@ function mapPortalActionHref(portalActionHref: string, role: PortalRole): string
   }
   if (!portalActionHref.startsWith("/")) {
     return null
+  }
+
+  if (role === "parent" && (portalActionHref === "/parent" || portalActionHref.startsWith("/parent?"))) {
+    const query = portalActionHref.includes("?") ? portalActionHref.slice(portalActionHref.indexOf("?") + 1) : ""
+    const params = new URLSearchParams(query)
+    if (!params.get("tab")) {
+      params.set("tab", "timetable")
+    }
+    return `/(parent)/exams?${params.toString()}`
   }
 
   const [path, query] = portalActionHref.split("?")

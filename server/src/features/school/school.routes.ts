@@ -567,6 +567,33 @@ protectedRouter.get("/examination/report-cards/settings", examination.getReportC
 protectedRouter.patch("/examination/report-cards/settings", ...examinationWrite, examination.updateReportCardSettings)
 protectedRouter.get("/examination/report-cards/student", examination.getStudentReportCard)
 protectedRouter.get("/examination/report-cards/class-results", examination.listClassResults)
+protectedRouter.get("/examination/timetable", examination.getTimetable)
+protectedRouter.put(
+  "/examination/instances/:examinationId/timetable/draft",
+  ...examinationWrite,
+  examination.saveTimetableDraft,
+)
+protectedRouter.post(
+  "/examination/instances/:examinationId/timetable/publish",
+  ...examinationWrite,
+  examination.publishTimetable,
+)
+protectedRouter.get("/examination/timetable/pdf", examination.downloadTimetablePdf)
+protectedRouter.get("/examination/hall-tickets", examination.getHallTicketState)
+protectedRouter.get("/examination/hall-tickets/pdf-settings", examination.getExaminationPdfSettings)
+protectedRouter.patch("/examination/hall-tickets/pdf-settings", ...examinationWrite, examination.updateExaminationPdfSettings)
+protectedRouter.post(
+  "/examination/instances/:examinationId/hall-tickets/generate",
+  ...examinationWrite,
+  examination.generateHallTickets,
+)
+protectedRouter.post(
+  "/examination/instances/:examinationId/hall-tickets/publish",
+  ...examinationWrite,
+  examination.publishHallTickets,
+)
+protectedRouter.get("/examination/hall-tickets/preview-pdf", examination.previewHallTicketPdf)
+protectedRouter.get("/examination/hall-tickets/zip", examination.downloadHallTicketZip)
 
 const feesWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
 protectedRouter.get("/fees/heads", fees.listFeeHeads)

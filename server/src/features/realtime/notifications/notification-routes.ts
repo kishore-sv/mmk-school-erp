@@ -167,6 +167,36 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
       mobile: "/notifications",
     },
   },
+  "examination.portal.timetable": {
+    actionKey: "examination.portal.timetable",
+    description: "Published exam timetable",
+    routeKey: "examination.portal.timetable",
+    requiredParams: ["examinationId"],
+    supportedRoles: ["portal_student", "portal_parent"],
+    destinations: {
+      portal: "/student/exams",
+      mobile: "/(student)/(tabs)/exams",
+    },
+    fallback: {
+      portal: "/notifications",
+      mobile: "/notifications",
+    },
+  },
+  "examination.portal.hall_ticket": {
+    actionKey: "examination.portal.hall_ticket",
+    description: "Published exam hall ticket",
+    routeKey: "examination.portal.hall_ticket",
+    requiredParams: ["examinationId"],
+    supportedRoles: ["portal_student", "portal_parent"],
+    destinations: {
+      portal: "/student/exams",
+      mobile: "/(student)/(tabs)/exams",
+    },
+    fallback: {
+      portal: "/notifications",
+      mobile: "/notifications",
+    },
+  },
   "admission.applications": {
     actionKey: "admission.applications",
     description: "Admission applications workspace",
@@ -258,6 +288,14 @@ const PORTAL_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_student: "/student/exams",
     portal_parent: "/parent/exams",
   },
+  "examination.portal.timetable": {
+    portal_student: "/student/exams",
+    portal_parent: "/parent/exams",
+  },
+  "examination.portal.hall_ticket": {
+    portal_student: "/student/exams",
+    portal_parent: "/parent/exams",
+  },
 }
 
 const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientKind, string>>>> = {
@@ -281,7 +319,15 @@ const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
   },
   "examination.portal.results": {
     portal_student: "/(student)/(tabs)/exams",
-    portal_parent: "/(parent)/(tabs)/exams",
+    portal_parent: "/(parent)/exams",
+  },
+  "examination.portal.timetable": {
+    portal_student: "/(student)/(tabs)/exams",
+    portal_parent: "/(parent)/exams",
+  },
+  "examination.portal.hall_ticket": {
+    portal_student: "/(student)/(tabs)/exams",
+    portal_parent: "/(parent)/exams",
   },
 }
 
@@ -298,6 +344,19 @@ function notificationAppForRecipientKind(kind: RecipientKind): NotificationApp {
   return "mobile"
 }
 
+function extraQueryForExaminationPortal(routeKey: string): Record<string, string> {
+  if (routeKey === "examination.portal.timetable") {
+    return { tab: "timetable" }
+  }
+  if (routeKey === "examination.portal.hall_ticket") {
+    return { tab: "hall-ticket" }
+  }
+  if (routeKey === "examination.portal.results") {
+    return { tab: "results" }
+  }
+  return {}
+}
+
 function appendRequiredQueryParams(path: string, definition: NotificationRouteDefinition, params: Record<string, unknown>) {
   const query = new URLSearchParams()
   for (const key of definition.requiredParams) {
@@ -305,6 +364,9 @@ function appendRequiredQueryParams(path: string, definition: NotificationRouteDe
     if (typeof value === "string" && value.trim()) {
       query.set(key, value.trim())
     }
+  }
+  for (const [key, value] of Object.entries(extraQueryForExaminationPortal(definition.routeKey))) {
+    query.set(key, value)
   }
   const suffix = query.toString()
   return suffix ? `${path}?${suffix}` : path

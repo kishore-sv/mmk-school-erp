@@ -191,6 +191,43 @@ export const reportCardSettingsSchema = z.object({
   showRank: z.boolean().optional(),
 })
 
+export const timetableDraftSaveSchema = z.object({
+  generalInstructions: z.string().trim().max(4000).optional(),
+  subjects: z.array(
+    z.object({
+      subjectId: uuid,
+      examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      examStartTime: z.string().trim().max(32).optional(),
+      examEndTime: z.string().trim().max(32).optional(),
+      roomName: z.string().trim().max(120).optional(),
+      scheduleInstructions: z.string().trim().max(2000).optional(),
+    }),
+  ),
+})
+
+export const examinationIdQuerySchema = z.object({
+  examinationId: uuid,
+})
+
+export const hallTicketPreviewQuerySchema = z.object({
+  examinationId: uuid,
+  studentEnrollmentId: uuid,
+})
+
+export const hallTicketGenerateSchema = z.object({
+  studentEnrollmentIds: z.array(uuid).min(1).optional(),
+})
+
+export const examinationDocumentPdfSettingsSchema = z.object({
+  showLogo: z.boolean().optional(),
+  showStudentPhoto: z.boolean().optional(),
+  showAddress: z.boolean().optional(),
+  showContactDetails: z.boolean().optional(),
+  showSignatureArea: z.boolean().optional(),
+  showSealArea: z.boolean().optional(),
+  showExaminationInstructions: z.boolean().optional(),
+})
+
 export type StructureEntryCreate = z.infer<typeof structureEntryCreateSchema>
 export type StructureEntryUpdate = z.infer<typeof structureEntryUpdateSchema>
 export type StructureEntrySubjectUpsert = z.infer<typeof structureEntrySubjectUpsertSchema>
@@ -203,3 +240,6 @@ export type MarksDraftSave = z.infer<typeof marksDraftSaveSchema>
 export type AdminMarksCorrection = z.infer<typeof adminMarksCorrectionSchema>
 export type ReportCardSettingsUpdate = z.infer<typeof reportCardSettingsSchema>
 export type ExaminationListQuery = z.infer<typeof examinationListQuerySchema>
+export type TimetableDraftSave = z.infer<typeof timetableDraftSaveSchema>
+export type ExaminationDocumentPdfSettingsUpdate = z.infer<typeof examinationDocumentPdfSettingsSchema>
+export type HallTicketGenerate = z.infer<typeof hallTicketGenerateSchema>

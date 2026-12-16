@@ -80,6 +80,24 @@ test("route registry rejects URL action keys", () => {
   expect(resolveNotificationActionKey("announcements.detail")?.routeKey).toBe("announcements.detail")
 })
 
+test("examination portal destinations include tab and role-specific exams path", () => {
+  const examinationId = randomUUID()
+  expect(
+    resolveNotificationDestination({
+      actionKey: "examination.portal.timetable",
+      recipientKind: "portal_parent",
+      actionParams: { examinationId },
+    }),
+  ).toBe(`/parent/exams?examinationId=${examinationId}&tab=timetable`)
+  expect(
+    resolveNotificationDestination({
+      actionKey: "examination.portal.hall_ticket",
+      recipientKind: "portal_student",
+      actionParams: { examinationId },
+    }),
+  ).toBe(`/student/exams?examinationId=${examinationId}&tab=hall-ticket`)
+})
+
 test("announcement destinations are role-aware on portal", () => {
   const id = randomUUID()
   expect(

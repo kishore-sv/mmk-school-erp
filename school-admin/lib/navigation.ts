@@ -206,6 +206,11 @@ export const navigation: NavSection[] = [
     description: "Exam setup, marks entry, verification, grading, and report cards.",
     items: [
       {
+        title: "Exam Timetable & Hall Tickets",
+        href: "/examination-assessment/timetable-hall-tickets",
+        description: "Build and publish class exam timetables, generate hall ticket PDFs, and manage PDF display settings.",
+      },
+      {
         title: "Examinations",
         href: "/examination-assessment/examinations",
         description:

@@ -52,10 +52,12 @@ export function PortalExamsView({
   title,
   description,
   role,
+  initialExaminationId,
 }: {
   title: string
   description: string
   role: "parent" | "student"
+  initialExaminationId?: string | null
 }) {
   const { user, ready } = usePortalSession()
   const [list, setList] = useState<PortalExamResultsList | null>(null)
@@ -69,9 +71,11 @@ export function PortalExamsView({
     try {
       const result = await portalApi<PortalExamResultsList>("/exams/results")
       setList(result)
+      const preferred = initialExaminationId?.trim() || null
       setSelectedId((current) => {
-        if (current && result.items.some((item) => item.examinationId === current)) {
-          return current
+        const candidate = preferred || current
+        if (candidate && result.items.some((item) => item.examinationId === candidate)) {
+          return candidate
         }
         return result.items[0]?.examinationId ?? null
       })
@@ -82,7 +86,7 @@ export function PortalExamsView({
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [initialExaminationId])
 
   const loadDetail = useCallback(async (examinationId: string) => {
     setDetailLoading(true)

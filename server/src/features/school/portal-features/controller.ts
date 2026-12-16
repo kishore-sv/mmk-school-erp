@@ -410,6 +410,74 @@ export const examReportCard: RequestHandler = async (req, res, next) => {
   }
 }
 
+function assertPortalExamAccess(req: Parameters<RequestHandler>[0]) {
+  if (!req.school || !req.portalUser) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+  }
+  if (!["student", "parent"].includes(req.portalUser.role)) {
+    throw new ApiError(403, "FORBIDDEN", "You do not have access to examinations.")
+  }
+  return { school: req.school, actor: portalActor(req) }
+}
+
+export const examTimetableList: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actor } = assertPortalExamAccess(req)
+    res.status(200).json(await portalExams.portalExamTimetableList(school, actor, sessionSlice(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const examTimetableDetail: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actor } = assertPortalExamAccess(req)
+    const query = portalExamReportCardQuerySchema.parse(req.query)
+    res.status(200).json(
+      await portalExams.portalExamTimetableDetail(school, actor, sessionSlice(req), query.examinationId),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const examTimetablePdf: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actor } = assertPortalExamAccess(req)
+    const query = portalExamReportCardQuerySchema.parse(req.query)
+    const bytes = await portalExams.portalExamTimetablePdf(school, actor, sessionSlice(req), query.examinationId)
+    res.setHeader("content-type", "application/pdf")
+    res.setHeader("content-length", String(bytes.byteLength))
+    res.setHeader("content-disposition", 'inline; filename="exam-timetable.pdf"')
+    res.status(200).send(Buffer.from(bytes))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const examHallTicketList: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actor } = assertPortalExamAccess(req)
+    res.status(200).json(await portalExams.portalExamHallTicketList(school, actor, sessionSlice(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const examHallTicketPdf: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actor } = assertPortalExamAccess(req)
+    const query = portalExamReportCardQuerySchema.parse(req.query)
+    const bytes = await portalExams.portalExamHallTicketPdf(school, actor, sessionSlice(req), query.examinationId)
+    res.setHeader("content-type", "application/pdf")
+    res.setHeader("content-length", String(bytes.byteLength))
+    res.setHeader("content-disposition", 'inline; filename="hall-ticket.pdf"')
+    res.status(200).send(Buffer.from(bytes))
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const classTeacherSubmitRegister: RequestHandler = async (req, res, next) => {
   try {
     if (!req.school || !req.portalUser) {

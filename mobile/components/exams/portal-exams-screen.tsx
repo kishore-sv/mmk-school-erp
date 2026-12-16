@@ -18,6 +18,16 @@ import { ScreenHeader } from "../navigation/screen-header"
 import { ErrorState, ScreenState } from "../states/screen-state"
 import { PortalRefreshControl } from "../ui/portal-refresh-control"
 import { ExamResultStatusBadge } from "./exam-result-status-badge"
+import { ExamScheduleMobilePanel } from "./exam-schedule-mobile-panel"
+
+type ExamSection = "results" | "timetable" | "hall-ticket"
+
+function parseExamSection(value: string | null | undefined): ExamSection {
+  if (value === "timetable" || value === "hall-ticket" || value === "results") {
+    return value
+  }
+  return "results"
+}
 
 function StudentContextCard({ list }: { list: PortalExamResultsList }) {
   const classLine = [list.student.classLabel, list.student.sectionLabel].filter(Boolean).join(" · ")
@@ -170,11 +180,13 @@ export function PortalExamsScreen({
   role,
   showBack,
   initialExaminationId,
+  initialTab,
   subtitle,
 }: {
   role: Extract<PortalRole, "parent" | "student">
   showBack?: boolean
   initialExaminationId?: string | null
+  initialTab?: string | null
   subtitle?: string
 }) {
   const insets = useSafeAreaInsets()
@@ -188,6 +200,7 @@ export function PortalExamsScreen({
   const [reportCard, setReportCard] = useState<PortalExamReportCard | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
+  const [section, setSection] = useState<ExamSection>(() => parseExamSection(initialTab))
 
   const selectedChildId = user?.selectedStudent?.studentId ?? null
 
@@ -265,6 +278,10 @@ export function PortalExamsScreen({
     void loadList()
   }, [loadList, ready])
 
+  useEffect(() => {
+    setSection(parseExamSection(initialTab))
+  }, [initialTab])
+
   const contextSubtitle = useMemo(() => {
     if (role === "parent" && list?.contextLabel) {
       return list.contextLabel
@@ -306,7 +323,34 @@ export function PortalExamsScreen({
         >
           {contextSubtitle ? <Text className="text-sm text-muted-foreground">{contextSubtitle}</Text> : null}
 
-          {loading && !list ? (
+          <View className="flex-row flex-wrap gap-2">
+            {(
+              [
+                ["results", "Results"],
+                ["timetable", "Timetable"],
+                ["hall-ticket", "Hall ticket"],
+              ] as const
+            ).map(([key, label]) => (
+              <Pressable
+                key={key}
+                onPress={() => setSection(key)}
+                className={`rounded-full border px-3 py-1.5 ${section === key ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+              >
+                <Text className="text-xs font-medium text-foreground">{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {section !== "results" && user?.schoolCode ? (
+            <ExamScheduleMobilePanel
+              mode={section === "timetable" ? "timetable" : "hall-ticket"}
+              schoolCode={user.schoolCode}
+              accessToken={getAccessToken() ?? ""}
+              initialExaminationId={initialExaminationId ?? undefined}
+            />
+          ) : null}
+
+          {section !== "results" ? null : loading && !list ? (
             <View className="items-center py-16">
               <ActivityIndicator color={PRIMARY_COLOR} />
             </View>

@@ -165,7 +165,7 @@ export abstract class S3CompatibleStorageProvider implements StorageProvider {
   async downloadObject(location: ObjectLocation): Promise<Uint8Array> {
     this.assertKey(location.key)
     const response = await this.client.send(
-      new GetObjectCommand({ Bucket: this.bucket, Key: location.key, Range: "bytes=0-31" }),
+      new GetObjectCommand({ Bucket: this.bucket, Key: location.key }),
     )
     const bytes = await response.Body?.transformToByteArray()
     return bytes ? new Uint8Array(bytes) : new Uint8Array()

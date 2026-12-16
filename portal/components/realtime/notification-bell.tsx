@@ -16,16 +16,12 @@ import {
   markNotificationRead,
 } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
+import { resolvePortalNotificationHref } from "@/lib/resolve-notification-href"
 import { useCloseOnOutsideClick } from "@/lib/use-close-on-outside-click"
 import { useFloatingAnchorPosition } from "@/lib/use-floating-anchor-position"
 
 const NOTIFICATION_PANEL_CLASS =
   "fixed z-[200] w-80 rounded-md border bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/10"
-
-function notificationActionHref(item: NotificationDto): string | null {
-  const href = item.metadata?.actionHref
-  return typeof href === "string" && href.startsWith("/") ? href : null
-}
 
 function notificationsPageHref(pathname: string): string {
   const role = pathname.split("/").filter(Boolean)[0]
@@ -78,7 +74,7 @@ export function NotificationBell() {
   }, [load])
 
   const onOpen = async (item: NotificationDto) => {
-    const href = notificationActionHref(item)
+    const href = resolvePortalNotificationHref(item, pathname)
     if (!item.readAt) {
       await markNotificationRead(item.id)
     }

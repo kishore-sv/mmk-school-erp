@@ -88,7 +88,15 @@ const PREFIX_RULES: PrefixRule[] = [
   {
     prefix: "/examination",
     resource: "examination.examinations",
-    matchResource: (path) => (path.includes("/report-cards") ? "examination.report_cards" : "examination.examinations"),
+    matchResource: (path) => {
+      if (path.includes("/report-cards")) {
+        return "examination.report_cards"
+      }
+      if (path.includes("/timetable") || path.includes("/hall-tickets")) {
+        return "examination.timetable_hall_tickets"
+      }
+      return "examination.examinations"
+    },
     action: (path: string, _method: string) => {
       if (/\/approve$/.test(path)) return "examination.marks.approve"
       if (/\/publish$/.test(path)) return "examination.results.publish"

@@ -9,27 +9,34 @@ export function Checkbox({
   onCheckedChange,
   className,
   id,
+  "aria-label": ariaLabel,
 }: {
-  checked?: boolean
+  checked?: boolean | "indeterminate"
   onCheckedChange?: (checked: boolean) => void
   className?: string
   id?: string
+  "aria-label"?: string
 }) {
+  const isChecked = checked === true
+  const isIndeterminate = checked === "indeterminate"
+
   return (
     <button
       id={id}
       type="button"
       role="checkbox"
-      aria-checked={checked === true}
-      data-state={checked ? "checked" : "unchecked"}
+      aria-checked={isIndeterminate ? "mixed" : isChecked}
+      aria-label={ariaLabel}
+      data-state={isChecked ? "checked" : isIndeterminate ? "indeterminate" : "unchecked"}
       className={cn(
         "border-input focus-visible:ring-ring/50 inline-flex size-4 shrink-0 items-center justify-center rounded border shadow-xs transition outline-none focus-visible:ring-2",
-        checked ? "bg-primary text-primary-foreground border-primary" : "bg-background",
+        isChecked || isIndeterminate ? "bg-primary text-primary-foreground border-primary" : "bg-background",
         className,
       )}
-      onClick={() => onCheckedChange?.(!checked)}
+      onClick={() => onCheckedChange?.(!(isChecked || isIndeterminate))}
     >
-      {checked ? <IconCheck className="size-3" stroke={3} /> : null}
+      {isChecked ? <IconCheck className="size-3" stroke={3} /> : null}
+      {isIndeterminate ? <span className="bg-primary-foreground h-0.5 w-2 rounded-full" /> : null}
     </button>
   )
 }

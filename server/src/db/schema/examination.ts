@@ -66,6 +66,27 @@ export const examEvaluatorSource = pgEnum("exam_evaluator_source", [
 
 export const examPublicationStatus = pgEnum("exam_publication_status", ["published", "superseded"])
 
+export const examinationTimetableStatus = pgEnum("examination_timetable_status", [
+  "draft",
+  "published",
+  "revised",
+])
+
+export const examinationHallTicketBatchStatus = pgEnum("examination_hall_ticket_batch_status", [
+  "pending",
+  "generating",
+  "ready",
+  "published",
+  "outdated",
+])
+
+export const examinationHallTicketStatus = pgEnum("examination_hall_ticket_status", [
+  "pending",
+  "generated",
+  "failed",
+  "outdated",
+])
+
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -414,6 +435,120 @@ export const examinationPublications = pgTable(
   ],
 )
 
+export const examinationTimetableMeta = pgTable("examination_timetable_meta", {
+  examinationId: uuid("examination_id")
+    .primaryKey()
+    .references(() => examinations.id, { onDelete: "cascade" }),
+  schoolId: uuid("school_id")
+    .notNull()
+    .references(() => schools.id, { onDelete: "cascade" }),
+  status: examinationTimetableStatus("status").notNull().default("draft"),
+  generalInstructions: text("general_instructions"),
+  publishedVersionNumber: integer("published_version_number"),
+  lastPublishedAt: timestamp("last_published_at", { withTimezone: true }),
+  lastPublishedByAdminId: uuid("last_published_by_admin_id").references(() => schoolAdminAccounts.id, {
+    onDelete: "set null",
+  }),
+  ...timestamps,
+})
+
+export const examinationTimetablePublications = pgTable(
+  "examination_timetable_publications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    examinationId: uuid("examination_id")
+      .notNull()
+      .references(() => examinations.id, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(),
+    scheduleSnapshot: jsonb("schedule_snapshot").notNull(),
+    generalInstructions: text("general_instructions"),
+    publishedByAdminId: uuid("published_by_admin_id")
+      .notNull()
+      .references(() => schoolAdminAccounts.id, { onDelete: "restrict" }),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("examination_timetable_publications_exam_version_key").on(
+      table.examinationId,
+      table.versionNumber,
+    ),
+    index("examination_timetable_publications_school_exam_idx").on(table.schoolId, table.examinationId),
+  ],
+)
+
+export const examinationDocumentPdfSettings = pgTable("examination_document_pdf_settings", {
+  schoolId: uuid("school_id")
+    .primaryKey()
+    .references(() => schools.id, { onDelete: "cascade" }),
+  showLogo: boolean("show_logo").notNull().default(true),
+  showStudentPhoto: boolean("show_student_photo").notNull().default(true),
+  showAddress: boolean("show_address").notNull().default(true),
+  showContactDetails: boolean("show_contact_details").notNull().default(true),
+  showSignatureArea: boolean("show_signature_area").notNull().default(false),
+  showSealArea: boolean("show_seal_area").notNull().default(false),
+  showExaminationInstructions: boolean("show_examination_instructions").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const examinationHallTicketBatches = pgTable(
+  "examination_hall_ticket_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    examinationId: uuid("examination_id")
+      .notNull()
+      .references(() => examinations.id, { onDelete: "cascade" }),
+    timetablePublicationVersion: integer("timetable_publication_version").notNull(),
+    pdfSettingsHash: text("pdf_settings_hash").notNull(),
+    status: examinationHallTicketBatchStatus("status").notNull().default("pending"),
+    studentCount: integer("student_count").notNull().default(0),
+    generatedCount: integer("generated_count").notNull().default(0),
+    failedCount: integer("failed_count").notNull().default(0),
+    publishedByAdminId: uuid("published_by_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("examination_hall_ticket_batches_school_exam_idx").on(table.schoolId, table.examinationId, table.status),
+  ],
+)
+
+export const examinationHallTickets = pgTable(
+  "examination_hall_tickets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => examinationHallTicketBatches.id, { onDelete: "cascade" }),
+    examinationId: uuid("examination_id")
+      .notNull()
+      .references(() => examinations.id, { onDelete: "cascade" }),
+    studentEnrollmentId: uuid("student_enrollment_id")
+      .notNull()
+      .references(() => studentEnrollments.id, { onDelete: "cascade" }),
+    status: examinationHallTicketStatus("status").notNull().default("pending"),
+    pdfObjectKey: text("pdf_object_key"),
+    contentHash: text("content_hash"),
+    errorMessage: text("error_message"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("examination_hall_tickets_batch_enrollment_key").on(table.batchId, table.studentEnrollmentId),
+    index("examination_hall_tickets_school_exam_idx").on(table.schoolId, table.examinationId, table.status),
+  ],
+)
+
 export const reportCardDisplaySettings = pgTable("report_card_display_settings", {
   schoolId: uuid("school_id")
     .primaryKey()
@@ -440,5 +575,10 @@ export const examinationTables = {
   examinationMarksSubmissionRevisions,
   examinationStudentSubjectResults,
   examinationPublications,
+  examinationTimetableMeta,
+  examinationTimetablePublications,
+  examinationDocumentPdfSettings,
+  examinationHallTicketBatches,
+  examinationHallTickets,
   reportCardDisplaySettings,
 }

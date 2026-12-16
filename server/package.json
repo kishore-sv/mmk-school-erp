@@ -17,14 +17,16 @@
     "test": "NODE_ENV=test bun test"
   },
   "dependencies": {
-    "@mmk/email": "file:../packages/email",
-    "@mmk/payment": "file:../packages/payment",
     "@aws-sdk/client-s3": "^3.1173.0",
     "@aws-sdk/s3-request-presigner": "^3.1175.0",
+    "@mmk/email": "file:../packages/email",
+    "@mmk/payment": "file:../packages/payment",
     "@socket.io/redis-adapter": "^8.3.0",
     "cors": "^2.8.6",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1",
     "redis": "^6.4.0",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"

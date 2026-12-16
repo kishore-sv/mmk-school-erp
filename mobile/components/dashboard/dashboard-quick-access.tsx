@@ -168,7 +168,7 @@ const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
     },
     {
       title:"Exams & Results",
-      href: "/(parent)/exams-and-results",
+      href: "/(parent)/exams",
       iconSet: "ionicons",
       icon: "document-text-outline",
       ...TILE_PALETTE.exams,

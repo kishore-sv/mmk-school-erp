@@ -1,17 +1,24 @@
 import type { RequestHandler } from "express"
 
 import { ApiError } from "../../platform/errors"
+import * as hallTickets from "./hall-tickets.service"
 import * as instances from "./instances.service"
 import * as marks from "./marks.service"
 import * as publications from "./publications.service"
 import * as reportCards from "./report-cards.service"
 import * as structures from "./structures.service"
+import * as timetable from "./timetable.service"
 import {
   adminMarksCorrectionSchema,
   examinationCreateSchema,
+  examinationDocumentPdfSettingsSchema,
+  examinationIdQuerySchema,
   examinationListQuerySchema,
   examinationSubjectScheduleSchema,
   examinationUpdateSchema,
+  hallTicketPreviewQuerySchema,
+  hallTicketGenerateSchema,
+  timetableDraftSaveSchema,
   marksDraftSaveSchema,
   marksSubmissionActionSchema,
   marksWindowSchema,
@@ -321,6 +328,129 @@ export const listClassResults: RequestHandler = async (req, res, next) => {
     const { school } = requireActor(req)
     const query = reportCardQuerySchema.parse(req.query)
     res.status(200).json(await reportCards.listClassResults(school, query.examinationId, query))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getTimetable: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const query = examinationIdQuerySchema.parse(req.query)
+    res.status(200).json(await timetable.getAdminTimetable(school, query.examinationId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const saveTimetableDraft: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const body = timetableDraftSaveSchema.parse(req.body)
+    const examinationId = paramId(req, "examinationId")
+    res.status(200).json(await timetable.saveTimetableDraft(school, actorId, examinationId, body, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const publishTimetable: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const examinationId = paramId(req, "examinationId")
+    res.status(200).json(await timetable.publishTimetable(school, actorId, examinationId, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const downloadTimetablePdf: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const query = examinationIdQuerySchema.parse(req.query)
+    const bytes = await timetable.renderTimetablePdf(school, query.examinationId)
+    res.setHeader("content-type", "application/pdf")
+    res.setHeader("content-disposition", 'attachment; filename="exam-timetable.pdf"')
+    res.status(200).send(Buffer.from(bytes))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getHallTicketState: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const query = examinationIdQuerySchema.parse(req.query)
+    res.status(200).json(await hallTickets.getAdminHallTicketState(school, query.examinationId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getExaminationPdfSettings: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    res.status(200).json({ settings: await hallTickets.getOrCreatePdfSettings(school.id) })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const updateExaminationPdfSettings: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const body = examinationDocumentPdfSettingsSchema.parse(req.body)
+    const settings = await hallTickets.updatePdfSettings(school, actorId, body, meta(req))
+    res.status(200).json({ settings })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const generateHallTickets: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const examinationId = paramId(req, "examinationId")
+    const body = hallTicketGenerateSchema.parse(req.body ?? {})
+    res.status(200).json(
+      await hallTickets.generateHallTickets(school, actorId, examinationId, body, meta(req)),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const publishHallTickets: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const examinationId = paramId(req, "examinationId")
+    res.status(200).json(await hallTickets.publishHallTickets(school, actorId, examinationId, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const previewHallTicketPdf: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const query = hallTicketPreviewQuerySchema.parse(req.query)
+    const bytes = await hallTickets.previewHallTicketPdf(school, query.examinationId, query.studentEnrollmentId)
+    res.setHeader("content-type", "application/pdf")
+    res.setHeader("content-disposition", 'inline; filename="hall-ticket-preview.pdf"')
+    res.status(200).send(Buffer.from(bytes))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const downloadHallTicketZip: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const query = examinationIdQuerySchema.parse(req.query)
+    const bytes = await hallTickets.streamHallTicketZip(school, query.examinationId)
+    res.setHeader("content-type", "application/zip")
+    res.setHeader("content-disposition", 'attachment; filename="hall-tickets.zip"')
+    res.status(200).send(Buffer.from(bytes))
   } catch (error) {
     next(error)
   }

@@ -137,3 +137,53 @@ export async function mobileApi<T>(
 
   return body as T
 }
+
+export async function mobileApiArrayBuffer(
+  path: string,
+  init: RequestInit & { schoolCode?: string; accessToken?: string } = {},
+): Promise<ArrayBuffer> {
+  const headers = new Headers(init.headers)
+  headers.set("x-mmk-client", MOBILE_CLIENT)
+  const auth = getMobileAuthBridge()
+  let schoolCode = init.schoolCode
+  let accessToken = init.accessToken
+  if (auth && !accessToken) {
+    const creds = auth.getCredentials()
+    if (creds) {
+      accessToken = creds.accessToken
+      schoolCode = schoolCode ?? creds.schoolCode
+    }
+  }
+  if (schoolCode) {
+    headers.set("x-mmk-school-code", schoolCode.trim().toLowerCase())
+  }
+  if (accessToken) {
+    headers.set("authorization", `Bearer ${accessToken}`)
+  }
+  const baseUrl = getApiBaseUrl()
+  const url = `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`
+  const response = await fetch(url, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(60_000) })
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? ""
+    if (contentType.includes("application/json")) {
+      const body = (await response.json().catch(() => null)) as {
+        error?: { message?: string }
+        message?: string
+      } | null
+      const message = body?.error?.message ?? body?.message
+      if (message) {
+        throw new Error(message)
+      }
+    }
+    throw new Error("The file could not be downloaded.")
+  }
+  const buffer = await response.arrayBuffer()
+  if (buffer.byteLength < 128) {
+    throw new Error("The PDF file was incomplete.")
+  }
+  const header = String.fromCharCode(...new Uint8Array(buffer.slice(0, 5)))
+  if (!header.startsWith("%PDF")) {
+    throw new Error("The server did not return a valid PDF.")
+  }
+  return buffer
+}

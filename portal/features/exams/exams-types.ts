@@ -43,3 +43,40 @@ export type PortalExamReportCard = {
     }>
   }
 }
+
+export type PortalExamTimetableList = {
+  academicYearName: string
+  contextLabel: string | null
+  items: Array<{
+    examinationId: string
+    examinationName: string
+    publishedAt: string
+    versionNumber: number
+  }>
+}
+
+export type PortalExamTimetableDetail = {
+  examinationId: string
+  versionNumber: number
+  publishedAt: string
+  generalInstructions: string | null
+  rows: Array<{
+    subjectName: string
+    examDate: string | null
+    examStartTime: string | null
+    examEndTime: string | null
+    durationLabel: string | null
+    roomName: string | null
+    scheduleInstructions: string | null
+  }>
+}
+
+export type PortalExamHallTicketList = {
+  academicYearName: string
+  contextLabel: string | null
+  items: Array<{
+    examinationId: string
+    examinationName: string
+    publishedAt: string
+  }>
+}

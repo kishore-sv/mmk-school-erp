@@ -25,6 +25,10 @@ const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   { key: "attendance.students", href: "/attendance-management/students" },
   { key: "attendance.teachers", href: "/attendance-management/teachers" },
   { key: "examination.examinations", href: "/examination-assessment/examinations" },
+  {
+    key: "examination.timetable_hall_tickets",
+    href: "/examination-assessment/timetable-hall-tickets",
+  },
   { key: "examination.report_cards", href: "/examination-assessment/report-cards" },
   { key: "learning.homework", href: "/learning-classroom/homework" },
   { key: "learning.materials", href: "/learning-classroom/materials" },

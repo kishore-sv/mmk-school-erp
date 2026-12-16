@@ -316,6 +316,13 @@
       "when": 1799246400000,
       "tag": "0044_admission_portal_website_content",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1799332800000,
+      "tag": "0045_examination_timetable_hall_tickets",
+      "breakpoints": true
     }
   ]
 }
