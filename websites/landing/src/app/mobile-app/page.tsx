@@ -1,6 +1,7 @@
 import Image from "next/image"
-import { AppStoreLink } from "@/components/marketing/app-store-link"
-import { MobileStoreBadges } from "@/components/marketing/mobile-store-badges"
+// TODO(production): restore App Store / Google Play badges and logo store link.
+// import { AppStoreLink } from "@/components/marketing/app-store-link"
+// import { MobileStoreBadges } from "@/components/marketing/mobile-store-badges"
 import { CtaBand, PageContainer } from "@/components/marketing/page-shell"
 import { Iphone } from "@/components/ui/iphone"
 import { siteConfig } from "@/config/site"
@@ -48,21 +49,20 @@ export default function Page() {
               Teachers, students, and parents use the same mobile application. After sign-in, the home screen matches
               that role. Download the app from Google Play or the App Store.
             </p>
-            <MobileStoreBadges />
+            {/* <MobileStoreBadges /> */}
           </div>
-          <AppStoreLink className="justify-self-center md:justify-self-end">
-            <figure>
-              <Image
-                src={siteConfig.logo.squareLogo}
-                alt="MMK School mobile app"
-                width={512}
-                height={512}
-                priority
-                draggable={false}
-                className="w-full max-w-[14rem] select-none cursor-pointer rounded-3xl shadow-xl hover:shadow-2xl ring-2 ring-foreground/10 ring-offset-1 transition-all duration-200 ease-linear hover:scale-[1.02] active:scale-[0.98]"
-              />
-            </figure>
-          </AppStoreLink>
+          <figure className="justify-self-center md:justify-self-end">
+            <Image
+              src={siteConfig.logo.squareLogo}
+              alt="MMK School mobile app"
+              width={512}
+              height={512}
+              priority
+              draggable={false}
+              className="w-full max-w-[14rem] select-none rounded-3xl shadow-xl ring-2 ring-foreground/10 ring-offset-1"
+            />
+          </figure>
+          {/* <AppStoreLink className="justify-self-center md:justify-self-end">…logo…</AppStoreLink> */}
         </PageContainer>
       </header>
       <PageContainer className="grid gap-6 py-12 sm:gap-8 md:grid-cols-3">
