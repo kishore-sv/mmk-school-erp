@@ -28,16 +28,17 @@ export async function POST(request: Request) {
       revalidateTag(`${tag}:v${body.publicationVersion}`, "max")
     }
     for (const path of PUBLIC_SITE_PATHS) {
-      revalidatePath(path, "page")
+      revalidatePath(path)
     }
     for (const path of APPLICANT_PORTAL_PATHS) {
-      revalidatePath(path, "page")
+      revalidatePath(path)
     }
     revalidatePath("/", "layout")
     revalidatePath("/portal", "layout")
   } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown error"
     console.error("admission portal revalidate failed", error)
-    return NextResponse.json({ error: "Revalidation failed." }, { status: 500 })
+    return NextResponse.json({ error: "Revalidation failed.", detail }, { status: 500 })
   }
   return NextResponse.json({ revalidated: true })
 }
