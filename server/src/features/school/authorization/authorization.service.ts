@@ -93,6 +93,20 @@ export async function loadEffectivePermissions(
   }
 }
 
+function hasResourceRead(permissions: EffectivePermissions, resourceKey: string): boolean {
+  return Boolean(permissions.pages[resourceKey]?.read)
+}
+
+function hasReadAccess(permissions: EffectivePermissions, requirement: ApiRouteRequirement): boolean {
+  if (hasResourceRead(permissions, requirement.resource)) {
+    return true
+  }
+  if (requirement.level !== "read" || !requirement.readAlsoGrantedBy?.length) {
+    return false
+  }
+  return requirement.readAlsoGrantedBy.some((key) => hasResourceRead(permissions, key))
+}
+
 export function assertApiAuthorized(permissions: EffectivePermissions, requirement: ApiRouteRequirement | null): void {
   if (permissions.isSuperAdmin) {
     return
@@ -100,11 +114,11 @@ export function assertApiAuthorized(permissions: EffectivePermissions, requireme
   if (!requirement) {
     throw new ApiError(403, "FORBIDDEN", "You do not have access to this resource.")
   }
-  const page = permissions.pages[requirement.resource]
-  if (!page?.read) {
+  if (!hasReadAccess(permissions, requirement)) {
     throw new ApiError(403, "FORBIDDEN", "You do not have access to this resource.")
   }
-  if (requirement.level === "write" && !page.write) {
+  const page = permissions.pages[requirement.resource]
+  if (requirement.level === "write" && !page?.write) {
     throw new ApiError(403, "FORBIDDEN", "You do not have permission to change this data.")
   }
   if (requirement.action && !permissions.actions.has(requirement.action)) {

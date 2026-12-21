@@ -95,6 +95,54 @@ function messagePreview(body: string): string {
   return `${trimmed.slice(0, MESSAGE_PREVIEW_LEN)}…`
 }
 
+async function mapLastAdminReplyExtras(enquiryIds: string[]) {
+  if (enquiryIds.length === 0) {
+    return new Map<string, { lastAdminReplyPreview: string | null; lastAdminReplyAt: string | null }>()
+  }
+  const db = getDb()
+  const messages = await db
+    .select()
+    .from(admissionEnquiryMessages)
+    .where(
+      and(
+        inArray(admissionEnquiryMessages.enquiryId, enquiryIds),
+        eq(admissionEnquiryMessages.isInternal, false),
+        eq(admissionEnquiryMessages.authorKind, "admin"),
+      ),
+    )
+    .orderBy(desc(admissionEnquiryMessages.createdAt))
+
+  const map = new Map<string, { lastAdminReplyPreview: string | null; lastAdminReplyAt: string | null }>()
+  for (const id of enquiryIds) {
+    map.set(id, { lastAdminReplyPreview: null, lastAdminReplyAt: null })
+  }
+  for (const msg of messages) {
+    const entry = map.get(msg.enquiryId)
+    if (!entry || entry.lastAdminReplyPreview) {
+      continue
+    }
+    entry.lastAdminReplyPreview = messagePreview(msg.body)
+    entry.lastAdminReplyAt = msg.createdAt.toISOString()
+  }
+  return map
+}
+
+async function latestPublicAdminMessageBody(enquiryId: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ body: admissionEnquiryMessages.body })
+    .from(admissionEnquiryMessages)
+    .where(
+      and(
+        eq(admissionEnquiryMessages.enquiryId, enquiryId),
+        eq(admissionEnquiryMessages.isInternal, false),
+        eq(admissionEnquiryMessages.authorKind, "admin"),
+      ),
+    )
+    .orderBy(desc(admissionEnquiryMessages.createdAt))
+    .limit(1)
+  return row?.body.trim() || null
+}
+
 async function mapListExtras(enquiryIds: string[]) {
   if (enquiryIds.length === 0) {
     return new Map<string, { hasAttachment: boolean; lastReplyAt: string | null; messagePreview: string | null }>()
@@ -395,8 +443,19 @@ export async function adminUpdateEnquiryStatus(
   if (enquiry.status === body.status) {
     return getAdminEnquiryDetail(school, enquiryId)
   }
+  const parentReplyNote = body.note?.trim() || null
   const db = getDb()
   await db.transaction(async (tx) => {
+    if (enquiry.channel === "parent_query" && parentReplyNote) {
+      await tx.insert(admissionEnquiryMessages).values({
+        enquiryId,
+        schoolId: school.id,
+        authorKind: "admin",
+        authorId: adminId,
+        body: parentReplyNote,
+        isInternal: false,
+      })
+    }
     await recordStatusChange(tx, {
       enquiryId,
       schoolId: school.id,
@@ -404,7 +463,7 @@ export async function adminUpdateEnquiryStatus(
       toStatus: body.status,
       actorKind: "admin",
       actorId: adminId,
-      note: body.note ?? null,
+      note: parentReplyNote,
     })
     await tx
       .update(admissionEnquiries)
@@ -417,14 +476,24 @@ export async function adminUpdateEnquiryStatus(
     (body.status === "resolved" || (enquiry.status === "resolved" && body.status === "open"))
   ) {
     const action = body.status === "resolved" ? "resolved" : "reopened"
+    const replyBody =
+      body.status === "resolved"
+        ? parentReplyNote ?? (await latestPublicAdminMessageBody(enquiryId))
+        : null
+    const replyTextBlock = replyBody
+      ? `\n\nReply from ${school.name}:\n${replyBody}\n`
+      : ""
+    const replyHtmlBlock = replyBody
+      ? `<p><strong>Reply from ${school.name}:</strong></p><p>${replyBody.replace(/\n/g, "<br>")}</p>`
+      : ""
     await emailParentAboutEnquiry({
       school,
       to: enquiry.contactEmail,
       subject: `Admissions query ${action}: ${enquiry.referenceNumber}`,
-      text: `Your admissions query (${enquiry.referenceNumber}) was marked as ${action} by ${school.name}.`,
-      html: `<p>Your admissions query (<strong>${enquiry.referenceNumber}</strong>) was marked as <strong>${action}</strong> by ${school.name}.</p>`,
+      text: `Your admissions query (${enquiry.referenceNumber}) was marked as ${action} by ${school.name}.${replyTextBlock}`,
+      html: `<p>Your admissions query (<strong>${enquiry.referenceNumber}</strong>) was marked as <strong>${action}</strong> by ${school.name}.</p>${replyHtmlBlock}`,
       jobType: `admission.enquiry.${action}`,
-      idempotencyKey: `admission-enquiry-status-email:${enquiryId}:${body.status}`,
+      idempotencyKey: `admission-enquiry-status-email:${enquiryId}:${body.status}:${parentReplyNote ? "with-reply" : "plain"}`,
     })
   }
 
@@ -589,16 +658,22 @@ export async function listApplicantEnquiries(school: ResolvedSchool, applicantAc
       ),
     )
     .orderBy(desc(admissionEnquiries.updatedAt))
+  const adminReplies = await mapLastAdminReplyExtras(rows.map((row) => row.id))
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      referenceNumber: row.referenceNumber,
-      status: row.status,
-      subject: row.subject,
-      contactName: row.contactName,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-    })),
+    items: rows.map((row) => {
+      const reply = adminReplies.get(row.id)
+      return {
+        id: row.id,
+        referenceNumber: row.referenceNumber,
+        status: row.status,
+        subject: row.subject,
+        contactName: row.contactName,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        lastAdminReplyPreview: reply?.lastAdminReplyPreview ?? null,
+        lastAdminReplyAt: reply?.lastAdminReplyAt ?? null,
+      }
+    }),
   }
 }
 

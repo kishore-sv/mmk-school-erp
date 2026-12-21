@@ -8,6 +8,7 @@ import * as hallTickets from "../examination/hall-tickets.service"
 import * as publications from "../examination/publications.service"
 import * as reportCards from "../examination/report-cards.service"
 import * as timetable from "../examination/timetable.service"
+import { formatTime12h } from "../../../lib/format-time-12h"
 import { computeDurationLabel } from "../examination/timetable-validation"
 
 import type { PortalFeaturesUser } from "./service"
@@ -183,8 +184,8 @@ export async function portalExamTimetableDetail(
     rows: published.rows.map((row) => ({
       subjectName: row.subjectName,
       examDate: row.examDate,
-      examStartTime: row.examStartTime,
-      examEndTime: row.examEndTime,
+      examStartTime: row.examStartTime ? formatTime12h(row.examStartTime) : null,
+      examEndTime: row.examEndTime ? formatTime12h(row.examEndTime) : null,
       durationLabel: computeDurationLabel(row.examStartTime, row.examEndTime),
       roomName: row.roomName,
       scheduleInstructions: row.scheduleInstructions,

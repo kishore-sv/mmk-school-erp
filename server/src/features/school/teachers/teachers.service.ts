@@ -652,6 +652,8 @@ export async function getTeacherDetail(school: ResolvedSchool, id: string, inclu
 export type CreateTeacherOptions = {
   initialPassword?: string
   skipDevCredentialLog?: boolean
+  /** External photo URL from bulk import; stored on the staff record as-is. */
+  photoUrl?: string
 }
 
 export async function createTeacher(
@@ -670,6 +672,8 @@ export async function createTeacher(
   let photoKey: string | null = null
   if (body.photoUploadId) {
     photoKey = await verifyTeacherPhotoUpload(school.id, body.photoUploadId)
+  } else if (options?.photoUrl) {
+    photoKey = options.photoUrl
   }
   const staffNumber = await allocateStaffNumber(school.id)
   const employeeId = body.employeeId?.trim() || staffNumber

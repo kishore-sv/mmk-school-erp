@@ -23,6 +23,7 @@ import {
 } from "./admissions.shared"
 import { consumeApplicantSignupOtp } from "./admission-applicant-otp"
 import { resolveApplicationFeePaise } from "./admission-application-payment.service"
+import { assertNewApplicationsAllowed } from "./admission-public.service"
 import { defaultFormConfig } from "./admission-portal-defaults"
 import type { applicantApplicationBodySchema, applicantCorrectionPatchSchema } from "./admissions.schemas"
 import type { z } from "zod"
@@ -104,6 +105,7 @@ export async function createApplicantApplication(
   applicantAccountId: string,
   body: z.infer<typeof applicantApplicationBodySchema>,
 ) {
+  await assertNewApplicationsAllowed(school)
   const db = getDb()
   return db.transaction(async (tx) => {
     await assertNoDuplicateApplication(tx, school.id, {

@@ -698,7 +698,11 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                               <PortalEmptyState
                                 className="my-auto min-h-40 border border-dashed py-8"
                                 title="No messages yet"
-                                description="Send a message to start the conversation."
+                                description={
+                                  selected.conversationType === "CLASS_GROUP" && !selected.canSend
+                                    ? "When admins send updates, they will show up here."
+                                    : "Send a message to start the conversation."
+                                }
                                 illustrationSrc="/illustrations/list_empty_dark.svg"
                               />
                             ) : (
@@ -759,44 +763,52 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                     </MessageScrollerProvider>
                   )}
 
-                  <div className="shrink-0 space-y-2 border-t p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-4">
-                    {!selected.canSend && selected.readOnlyReason ? (
-                      <p className="text-muted-foreground text-xs">{selected.readOnlyReason}</p>
-                    ) : null}
-                    {sendError ? <p className="text-destructive text-xs">{sendError}</p> : null}
-                    <InputGroup className="h-auto min-h-10 items-end rounded-4xl">
-                      <InputGroupTextarea
-                        rows={2}
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault()
-                            void handleSend()
-                          }
-                        }}
-                        placeholder={selected.canSend ? "Write a message…" : "Messaging is read-only"}
-                        disabled={!selected.canSend || sending}
-                        className="min-h-10 max-h-32 ml-1"
-                      />
-                      <InputGroupAddon align="inline-end" className="pb-2">
-                        <InputGroupButton
-                          type="button"
-                          disabled={!selected.canSend || sending || !draft.trim()}
-                          onClick={() => void handleSend()}
-                          className="mr-1 rounded-full ring ring-border transition-all duration-300 ease-in-out hover:bg-primary hover:text-primary-foreground"
-                          aria-label="Send message"
-                          size="icon-sm"
-                          variant="secondary"
-                        >
-                          {sending ? (
-                            <IconLoader2 className="size-4 animate-spin" data-icon="inline" />
-                          ) : (
-                            <IconSend data-icon="inline" />
-                          )}
-                        </InputGroupButton>
-                      </InputGroupAddon>
-                    </InputGroup>
+                  <div className="shrink-0 border-t p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-4">
+                    {selected.conversationType === "CLASS_GROUP" && !selected.canSend ? (
+                      <p className="text-muted-foreground py-2 text-center text-sm">
+                        {selected.readOnlyReason ?? "Only teachers can send messages"}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {!selected.canSend && selected.readOnlyReason ? (
+                          <p className="text-muted-foreground text-xs">{selected.readOnlyReason}</p>
+                        ) : null}
+                        {sendError ? <p className="text-destructive text-xs">{sendError}</p> : null}
+                        <InputGroup className="h-auto min-h-10 items-end rounded-4xl">
+                          <InputGroupTextarea
+                            rows={2}
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.shiftKey) {
+                                e.preventDefault()
+                                void handleSend()
+                              }
+                            }}
+                            placeholder="Write a message…"
+                            disabled={!selected.canSend || sending}
+                            className="min-h-10 max-h-32 ml-1"
+                          />
+                          <InputGroupAddon align="inline-end" className="pb-2">
+                            <InputGroupButton
+                              type="button"
+                              disabled={!selected.canSend || sending || !draft.trim()}
+                              onClick={() => void handleSend()}
+                              className="mr-1 rounded-full ring ring-border transition-all duration-300 ease-in-out hover:bg-primary hover:text-primary-foreground"
+                              aria-label="Send message"
+                              size="icon-sm"
+                              variant="secondary"
+                            >
+                              {sending ? (
+                                <IconLoader2 className="size-4 animate-spin" data-icon="inline" />
+                              ) : (
+                                <IconSend data-icon="inline" />
+                              )}
+                            </InputGroupButton>
+                          </InputGroupAddon>
+                        </InputGroup>
+                      </div>
+                    )}
                   </div>
                 </div>
               </>

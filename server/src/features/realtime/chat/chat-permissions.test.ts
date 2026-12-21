@@ -9,7 +9,7 @@ test("parent read-only member cannot send class group messages", () => {
     messagingEnabled: true,
   })
   expect(policy.canSend).toBe(false)
-  expect(policy.reason).toContain("class teacher")
+  expect(policy.reason).toContain("admins")
 })
 
 test("class teacher admin can send class group messages", () => {

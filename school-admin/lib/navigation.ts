@@ -227,10 +227,9 @@ export const navigation: NavSection[] = [
     title: "Learning & Classroom",
     href: "/learning-classroom",
     icon: IconChalkboard,
-    description: "Digital diary, homework, assignments, lesson plans, and class materials.",
+    description: "Digital diary, homework, and assignments.",
     items: [
       { title: "Homework", href: "/learning-classroom/homework", description: "Homework and assignments will be managed here." },
-      { title: "Materials", href: "/learning-classroom/materials", description: "Lesson plans and learning materials will be managed here." },
     ],
   },
   {

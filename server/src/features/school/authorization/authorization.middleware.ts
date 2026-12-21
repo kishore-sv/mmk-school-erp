@@ -2,6 +2,7 @@ import type { RequestHandler } from "express"
 
 import { ApiError } from "../../platform/errors"
 import { apiRouteRequirement } from "./api-route-permissions"
+import { schoolAdminPersonalRouteAllowed } from "./school-admin-personal-routes"
 import { assertApiAuthorized, loadEffectivePermissions } from "./authorization.service"
 
 declare module "express-serve-static-core" {
@@ -30,7 +31,12 @@ export const enforceSchoolApiAuthorization: RequestHandler = (req, _res, next) =
       return
     }
     const path = req.path.startsWith("/") ? req.path : `/${req.path}`
-    const requirement = apiRouteRequirement(path, req.method.toUpperCase())
+    const method = req.method.toUpperCase()
+    if (schoolAdminPersonalRouteAllowed(path, method)) {
+      next()
+      return
+    }
+    const requirement = apiRouteRequirement(path, method)
     assertApiAuthorized(req.schoolAdminPermissions, requirement)
     next()
   } catch (error) {

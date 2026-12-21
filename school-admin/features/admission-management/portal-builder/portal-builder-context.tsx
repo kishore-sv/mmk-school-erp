@@ -23,6 +23,8 @@ type PortalBuilderContextValue = {
   setPreviewViewport: (value: "desktop" | "tablet" | "mobile") => void
   refresh: () => Promise<void>
   patchDraft: (body: Record<string, unknown>, options?: { silent?: boolean }) => void
+  /** Apply a draft patch and persist it to the server (live site still needs publish). */
+  persistDraft: (body: Record<string, unknown>) => Promise<void>
   saveAndPublish: () => Promise<void>
   canSaveAndPublish: boolean
 }
@@ -121,6 +123,45 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
     setSaveState((current) => (current === "saving" ? current : "idle"))
   }, [])
 
+  const persistDraft = useCallback(
+    async (body: Record<string, unknown>) => {
+      let snapshot: PortalBuilderState | null = null
+      setState((prev) => {
+        if (!prev) {
+          return prev
+        }
+        snapshot = { ...prev, draft: applyDraftPatch(prev.draft, body) }
+        return snapshot
+      })
+      if (!snapshot) {
+        return
+      }
+      setSaveState("saving")
+      try {
+        await savePortalBuilderDraft({
+          website: snapshot.draft.website,
+          formConfig: snapshot.draft.formConfig,
+          settings: snapshot.draft.settings,
+        })
+        syncSavedDraft(snapshot)
+        setState((prev) =>
+          prev
+            ? {
+                ...prev,
+                publication: { ...prev.publication, hasUnpublishedChanges: true },
+              }
+            : prev,
+        )
+        setSaveState("idle")
+      } catch (error) {
+        setSaveState("error")
+        toast.error(error instanceof Error ? error.message : "Could not save settings.")
+        throw error
+      }
+    },
+    [syncSavedDraft],
+  )
+
   const saveAndPublish = useCallback(async () => {
     if (!state || !canSaveAndPublish) {
       return
@@ -167,6 +208,7 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
       setPreviewViewport,
       refresh,
       patchDraft,
+      persistDraft,
       saveAndPublish,
       canSaveAndPublish,
     }),
@@ -176,6 +218,7 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
       hasUnsavedChanges,
       loading,
       patchDraft,
+      persistDraft,
       previewViewport,
       refresh,
       saveAndPublish,

@@ -51,6 +51,32 @@ function admissionsOpenForCycle(cycle: {
   return true
 }
 
+/** Whether new applications may be started (portal toggle + cycle / academic-year window). */
+export function computeAdmissionsOpen(params: {
+  applicationsEnabled: boolean
+  cycle: { status: string; opensOn: string | null; closesOn: string | null } | null
+  activeYear: { admissionStartDate: string | null; admissionEndDate: string | null } | null
+}): boolean {
+  if (params.applicationsEnabled === false) {
+    return false
+  }
+  if (params.cycle) {
+    return admissionsOpenForCycle(params.cycle)
+  }
+  if (params.activeYear?.admissionStartDate && params.activeYear.admissionEndDate) {
+    const today = todayIso()
+    return today >= params.activeYear.admissionStartDate && today <= params.activeYear.admissionEndDate
+  }
+  return false
+}
+
+export async function assertNewApplicationsAllowed(school: ResolvedSchool) {
+  const context = await getAdmissionPortalContext(school)
+  if (!context.admissionsOpen) {
+    throw new ApiError(409, "ADMISSIONS_CLOSED", "New applications are not being accepted right now.")
+  }
+}
+
 export async function getPublishedAdmissionWebsite(school: ResolvedSchool) {
   const db = getDb()
   const [row] = await db
@@ -139,14 +165,13 @@ export async function getAdmissionPortalContext(school: ResolvedSchool) {
   const applicationFeeEnabled = Boolean(cycle?.applicationFeeEnabled)
   const portalSettings = publishedPortalSettings(site, school.name)
 
-  let admissionsOpen = cycle ? admissionsOpenForCycle(cycle) : false
-  if (!cycle && activeYear?.admissionStartDate && activeYear.admissionEndDate) {
-    const today = todayIso()
-    admissionsOpen = today >= activeYear.admissionStartDate && today <= activeYear.admissionEndDate
-  }
-  if (!portalSettings.general.applicationsEnabled) {
-    admissionsOpen = false
-  }
+  const admissionsOpen = computeAdmissionsOpen({
+    applicationsEnabled: portalSettings.general.applicationsEnabled !== false,
+    cycle: cycle ? { status: cycle.status, opensOn: cycle.opensOn, closesOn: cycle.closesOn } : null,
+    activeYear: activeYear
+      ? { admissionStartDate: activeYear.admissionStartDate, admissionEndDate: activeYear.admissionEndDate }
+      : null,
+  })
 
   const gradeFeeOverrides = (cycle?.gradeFeeOverrides as Record<string, number> | null) ?? {}
   const websiteDraft = ensureStandardWebsiteDraft(

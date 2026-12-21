@@ -5,6 +5,7 @@ import { getDb } from "../../../db"
 import { academicYears, grades, schoolDepartments, sections, staffAccounts, staffProfiles, subjects } from "../../../db/schema"
 import { assertPasswordPolicy } from "../../platform/auth/password"
 import { parseImportDate } from "../../../lib/spreadsheet/dates"
+import { parseOptionalImportPhotoUrl } from "../../../lib/spreadsheet/import-photo-url"
 import { parseBooleanCell, requireEnum, resolveByCodeOrName } from "../../../lib/spreadsheet/resolve-academic"
 import { normalizeTeacherLoginUsername } from "../teachers/teacher-credentials"
 import { teacherCreateSchema } from "../teachers/teachers.schemas"
@@ -20,6 +21,7 @@ const EMPLOYMENT_STATUS = ["active", "on_leave", "inactive"] as const
 export type TeacherMappedRow = {
   body: TeacherCreate
   initialPassword?: string
+  photoUrl?: string
   previewLabel: string
 }
 
@@ -86,7 +88,7 @@ function cell(row: Record<string, string>, key: string): string {
   const lower = key.toLowerCase()
   for (const [k, v] of Object.entries(row)) {
     if (k.trim().toLowerCase() === lower) {
-      return v ?? ""
+      return (v ?? "").trim()
     }
   }
   return ""
@@ -164,8 +166,9 @@ function parseSectionLikeAssignments(
       continue
     }
     if (!yearVal || !gradeVal || !sectionVal) {
+      const label = prefix === "class_teacher" ? "Class teacher" : "Section"
       issues.push({
-        message: `${prefix.replace("_", " ")} assignment ${n} needs academic year, grade, and section.`,
+        message: `${label} assignment ${n} is optional; when used, provide academic year, grade, and section together.`,
         severity: "error",
       })
       continue
@@ -208,6 +211,8 @@ export function validateTeacherImportRow(
   if (!lastName) {
     issues.push({ field: "last_name", message: "Last name is required.", severity: "error" })
   }
+
+  const photoUrl = parseOptionalImportPhotoUrl(cell(row, "photo_url"), issues)
 
   const designation = cell(row, "designation")
   if (!designation) {
@@ -426,6 +431,7 @@ export function validateTeacherImportRow(
       mapped: {
         body: parsed.data,
         initialPassword,
+        photoUrl,
         previewLabel: [firstName, lastName].filter(Boolean).join(" "),
       },
     }

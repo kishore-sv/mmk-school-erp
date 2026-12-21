@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, Pressable, Text, View } from "react-native"
 
 import { formatDisplayDate } from "../../lib/format-display-date"
+import { formatTime12h } from "../../lib/format-time"
 import { shareExamPdfFromArrayBuffer } from "../../lib/exams/share-exam-pdf"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import {
@@ -154,7 +155,9 @@ export function ExamScheduleMobilePanel({
               <Text className="text-sm font-semibold text-foreground">{row.subjectName}</Text>
               <Text className="text-xs text-muted-foreground">
                 {row.examDate ? formatDisplayDate(row.examDate) : "—"} ·{" "}
-                {row.examStartTime && row.examEndTime ? `${row.examStartTime} – ${row.examEndTime}` : "—"}
+                {row.examStartTime && row.examEndTime
+                  ? `${formatTime12h(row.examStartTime)} – ${formatTime12h(row.examEndTime)}`
+                  : "—"}
               </Text>
             </View>
           ))}

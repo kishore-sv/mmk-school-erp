@@ -37,6 +37,8 @@ Portal/mobile (`/v1/school/portal` and `/v1/mobile/portal`):
 
 Students and parents only receive `published` homework for their placement. Draft and archived entries are hidden from portal daily views.
 
+Publishing homework (admin create/publish or teacher publish) sends in-app and push notifications to active student portal accounts and linked parent accounts in that section (`HOMEWORK_PUBLISHED_STUDENT` / `HOMEWORK_PUBLISHED_GUARDIAN`). Notifications are idempotent per homework row (republishing an already published entry does not notify again).
+
 ## Attachments
 
 PDF and images via existing presigned upload flow; downloads are authorised per school and section.

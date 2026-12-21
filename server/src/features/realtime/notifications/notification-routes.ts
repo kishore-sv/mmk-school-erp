@@ -98,6 +98,21 @@ export const notificationRouteRegistry: Record<string, NotificationRouteDefiniti
       mobile: "/notifications",
     },
   },
+  "learning.homework.daily": {
+    actionKey: "learning.homework.daily",
+    description: "Diary and homework for a calendar day",
+    routeKey: "learning.homework.daily",
+    requiredParams: ["date"],
+    supportedRoles: ["portal_student", "portal_parent"],
+    destinations: {
+      portal: "/student/diary-homework",
+      mobile: "/(student)/diary-homework",
+    },
+    fallback: {
+      portal: "/notifications",
+      mobile: "/notifications",
+    },
+  },
   "announcements.detail": {
     actionKey: "announcements.detail",
     description: "Announcement detail",
@@ -274,6 +289,10 @@ const PORTAL_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_student: "/student/announcements",
     portal_parent: "/parent/announcements",
   },
+  "learning.homework.daily": {
+    portal_student: "/student/diary-homework",
+    portal_parent: "/parent/diary-homework",
+  },
   "attendance.student": {
     portal_teacher: "/teacher/attendance",
     portal_student: "/student/attendance",
@@ -307,6 +326,10 @@ const MOBILE_KIND_DESTINATIONS: Partial<Record<string, Partial<Record<RecipientK
     portal_teacher: "/(teacher)/announcements",
     portal_student: "/(student)/announcements",
     portal_parent: "/(parent)/announcements",
+  },
+  "learning.homework.daily": {
+    portal_student: "/(student)/diary-homework",
+    portal_parent: "/(parent)/diary-homework",
   },
   "attendance.student": {
     portal_student: "/(student)/(tabs)/attendance",

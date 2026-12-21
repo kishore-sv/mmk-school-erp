@@ -30,6 +30,7 @@ import type { TimetableDraftSave } from "./examination.schemas"
 import {
   computeDurationLabel,
   durationMinutes,
+  sortTimetableScheduleRows,
   validateTimetableSchedule,
   type TimetableScheduleRow,
   type TimetableScheduleSnapshotRow,
@@ -168,10 +169,12 @@ export async function getAdminTimetable(school: ResolvedSchool, examinationId: s
       publishedVersionNumber: meta.publishedVersionNumber,
       lastPublishedAt: meta.lastPublishedAt?.toISOString() ?? null,
     },
-    rows: draftRows.map((row) => ({
-      ...row,
-      durationLabel: computeDurationLabel(row.examStartTime, row.examEndTime),
-    })),
+    rows: sortTimetableScheduleRows(
+      draftRows.map((row) => ({
+        ...row,
+        durationLabel: computeDurationLabel(row.examStartTime, row.examEndTime),
+      })),
+    ),
     publishedSnapshot: publication?.scheduleSnapshot ?? null,
     publishedVersionNumber: publication?.versionNumber ?? null,
     validation,
@@ -375,7 +378,7 @@ export async function getPublishedTimetableForScope(
       publishedAt: publication.publishedAt.toISOString(),
       generalInstructions: publication.generalInstructions,
     },
-    rows: publication.scheduleSnapshot as TimetableScheduleSnapshotRow[],
+    rows: sortTimetableScheduleRows(publication.scheduleSnapshot as TimetableScheduleSnapshotRow[]),
   }
 }
 
@@ -445,7 +448,7 @@ async function schoolBranding(school: ResolvedSchool): Promise<SchoolPdfBranding
 }
 
 function pdfRowsFromSnapshot(rows: TimetableScheduleSnapshotRow[]): TimetablePdfRow[] {
-  return rows
+  return sortTimetableScheduleRows(rows)
     .filter((row) => row.examDate && row.examStartTime && row.examEndTime)
     .map((row) => ({
       subjectName: row.subjectName,

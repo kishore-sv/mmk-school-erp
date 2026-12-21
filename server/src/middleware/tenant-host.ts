@@ -119,10 +119,6 @@ async function schoolRowToResolved(row: {
 }
 
 export async function resolveSchoolByPortalCustomDomain(rawHost: string): Promise<ResolvedSchool | null> {
-  const parsedTenant = parseTenantHost(rawHost, tenantHostConfig())
-  if (parsedTenant.ok) {
-    return null
-  }
   const hostname = hostnameOnly(rawHost)
   if (!hostname) {
     return null
@@ -212,10 +208,6 @@ function hostnameOnly(rawHost: string): string {
 }
 
 async function resolveSchoolByAdmissionCustomDomain(rawHost: string): Promise<ResolvedSchool | null> {
-  const parsedTenant = parseTenantHost(rawHost, tenantHostConfig())
-  if (parsedTenant.ok) {
-    return null
-  }
   const hostname = hostnameOnly(rawHost)
   if (!hostname) {
     return null

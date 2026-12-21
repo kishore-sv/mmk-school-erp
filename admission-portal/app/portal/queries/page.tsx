@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -10,26 +10,80 @@ import { Label } from "@/components/ui/label"
 import { schoolApi } from "@/lib/api"
 import { StatusBadge } from "@/components/status-badge"
 
-type Enquiry = {
+type EnquiryListItem = {
   id: string
   referenceNumber: string
   subject: string
   status: string
   updatedAt: string
+  lastAdminReplyPreview: string | null
+  lastAdminReplyAt: string | null
+}
+
+type EnquiryMessage = {
+  id: string
+  authorKind: string
+  body: string
+  createdAt: string
+}
+
+type EnquiryDetail = EnquiryListItem & {
+  messages: EnquiryMessage[]
+}
+
+function formatWhen(iso: string) {
+  try {
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+function senderLabel(kind: string) {
+  if (kind === "admin") return "School"
+  if (kind === "applicant") return "You"
+  return "School"
 }
 
 export default function QueriesPage() {
-  const [items, setItems] = useState<Enquiry[]>([])
+  const [items, setItems] = useState<EnquiryListItem[]>([])
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [detailById, setDetailById] = useState<Record<string, EnquiryDetail>>({})
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null)
   const [form, setForm] = useState({ contactName: "", contactEmail: "", contactPhone: "", subject: "", message: "" })
 
-  async function load() {
-    const data = await schoolApi<{ items: Enquiry[] }>("/admissions/applicant/enquiries")
+  const load = useCallback(async () => {
+    const data = await schoolApi<{ items: EnquiryListItem[] }>("/admissions/applicant/enquiries")
     setItems(data.items)
-  }
+  }, [])
 
   useEffect(() => {
     load().catch(() => setItems([]))
-  }, [])
+  }, [load])
+
+  async function loadDetail(enquiryId: string) {
+    if (detailById[enquiryId]) {
+      return
+    }
+    setLoadingDetailId(enquiryId)
+    try {
+      const detail = await schoolApi<EnquiryDetail>(`/admissions/applicant/enquiries/${enquiryId}`)
+      setDetailById((current) => ({ ...current, [enquiryId]: detail }))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not load query details.")
+    } finally {
+      setLoadingDetailId(null)
+    }
+  }
+
+  async function toggleExpanded(enquiryId: string) {
+    if (expandedId === enquiryId) {
+      setExpandedId(null)
+      return
+    }
+    setExpandedId(enquiryId)
+    await loadDetail(enquiryId)
+  }
 
   async function createQuery(event: React.FormEvent) {
     event.preventDefault()
@@ -90,15 +144,64 @@ export default function QueriesPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {items.length === 0 ? <p className="text-muted-foreground text-sm">No queries yet.</p> : null}
-          {items.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-              <div>
-                <p className="font-medium">{item.subject}</p>
-                <p className="text-muted-foreground text-xs">{item.referenceNumber}</p>
+          {items.map((item) => {
+            const expanded = expandedId === item.id
+            const detail = detailById[item.id]
+            const preview = item.lastAdminReplyPreview
+            return (
+              <div key={item.id} className="rounded-lg border">
+                <div className="flex flex-wrap items-start justify-between gap-2 p-3">
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 text-left"
+                    onClick={() => void toggleExpanded(item.id)}
+                  >
+                    <p className="font-medium">{item.subject}</p>
+                    <p className="text-muted-foreground text-xs">{item.referenceNumber}</p>
+                    {preview ? (
+                      <p className="text-muted-foreground mt-2 line-clamp-2 text-sm">
+                        <span className="text-foreground font-medium">School reply: </span>
+                        {preview}
+                      </p>
+                    ) : item.status === "resolved" ? (
+                      <p className="text-muted-foreground mt-2 text-sm">Resolved — open to view the conversation.</p>
+                    ) : null}
+                  </button>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <StatusBadge value={item.status} />
+                    <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => void toggleExpanded(item.id)}>
+                      {expanded ? "Hide" : "View thread"}
+                    </Button>
+                  </div>
+                </div>
+                {expanded ? (
+                  <div className="border-t px-3 pb-3 pt-2">
+                    {loadingDetailId === item.id && !detail ? (
+                      <p className="text-muted-foreground text-sm">Loading conversation…</p>
+                    ) : null}
+                    {detail ? (
+                      <ul className="space-y-2">
+                        {detail.messages.map((msg) => (
+                          <li
+                            key={msg.id}
+                            className={
+                              msg.authorKind === "admin"
+                                ? "bg-muted/60 rounded-md border p-2"
+                                : "rounded-md border p-2"
+                            }
+                          >
+                            <p className="text-muted-foreground text-xs font-medium">{senderLabel(msg.authorKind)}</p>
+                            <p className="mt-1 whitespace-pre-wrap text-sm">{msg.body}</p>
+                            <p className="text-muted-foreground mt-1 text-xs">{formatWhen(msg.createdAt)}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-              <StatusBadge value={item.status} />
-            </div>
-          ))}
+            )
+          })}
         </CardContent>
       </Card>
     </div>

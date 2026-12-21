@@ -171,3 +171,56 @@ export function validateTimetableSchedule(
 
   return { errors, warnings }
 }
+
+export type TimetableSortable = {
+  examDate: string | null
+  examStartTime: string | null
+  subjectName?: string
+}
+
+function sortableDateKey(examDate: string | null): string {
+  const value = examDate?.trim()
+  if (!value) {
+    return "9999-12-31"
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value
+  }
+  const dmy = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2]!.padStart(2, "0")}-${dmy[1]!.padStart(2, "0")}`
+  }
+  return value
+}
+
+function sortableTimeKey(examStartTime: string | null): string {
+  const value = examStartTime?.trim()
+  if (!value) {
+    return "99:99:99"
+  }
+  const withSeconds = value.match(/^(\d{1,2}):(\d{2}):(\d{2})$/)
+  if (withSeconds) {
+    return `${withSeconds[1]!.padStart(2, "0")}:${withSeconds[2]}:${withSeconds[3]}`
+  }
+  const hoursMinutes = value.match(/^(\d{1,2}):(\d{2})$/)
+  if (hoursMinutes) {
+    return `${hoursMinutes[1]!.padStart(2, "0")}:${hoursMinutes[2]}:00`
+  }
+  return value
+}
+
+export function compareTimetableSchedule(a: TimetableSortable, b: TimetableSortable): number {
+  const byDate = sortableDateKey(a.examDate).localeCompare(sortableDateKey(b.examDate))
+  if (byDate !== 0) {
+    return byDate
+  }
+  const byTime = sortableTimeKey(a.examStartTime).localeCompare(sortableTimeKey(b.examStartTime))
+  if (byTime !== 0) {
+    return byTime
+  }
+  return (a.subjectName ?? "").localeCompare(b.subjectName ?? "", undefined, { sensitivity: "base" })
+}
+
+export function sortTimetableScheduleRows<T extends TimetableSortable>(rows: T[]): T[] {
+  return [...rows].sort(compareTimetableSchedule)
+}

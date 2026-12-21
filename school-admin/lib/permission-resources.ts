@@ -31,7 +31,6 @@ const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   },
   { key: "examination.report_cards", href: "/examination-assessment/report-cards" },
   { key: "learning.homework", href: "/learning-classroom/homework" },
-  { key: "learning.materials", href: "/learning-classroom/materials" },
   { key: "fee.structures", href: "/fee-management/structures" },
   { key: "fee.collections", href: "/fee-management/collections" },
   { key: "transport.routes", href: "/transport-management/routes" },

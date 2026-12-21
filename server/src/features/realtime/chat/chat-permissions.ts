@@ -7,7 +7,7 @@ export function canParticipantSendMessage(input: {
     return { canSend: false, reason: "Messaging is closed for this academic period." }
   }
   if (input.conversationType === "CLASS_GROUP" && input.participantRole === "read_only") {
-    return { canSend: false, reason: "Only the class teacher can send messages in this group." }
+    return { canSend: false, reason: "Only teachers can send messages" }
   }
   return { canSend: true, reason: null }
 }

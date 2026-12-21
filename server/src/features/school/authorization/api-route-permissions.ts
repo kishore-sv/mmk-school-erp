@@ -1,9 +1,17 @@
 export type ApiAccessLevel = "read" | "write"
 
+import {
+  ACADEMIC_YEAR_READ_ALSO_GRANTED_BY,
+  CLASS_SECTION_READ_ALSO_GRANTED_BY,
+  SUBJECT_READ_ALSO_GRANTED_BY,
+} from "./academic-reference-access"
+
 export type ApiRouteRequirement = {
   resource: string
   level: ApiAccessLevel
   action?: string
+  /** Satisfies read when the admin has read on any listed resource (GET/HEAD only). */
+  readAlsoGrantedBy?: readonly string[]
 }
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"])
@@ -143,6 +151,22 @@ const PREFIX_RULES: PrefixRule[] = [
   },
 ].sort((a, b) => b.prefix.length - a.prefix.length)
 
+function withAcademicReferenceDelegates(requirement: ApiRouteRequirement, method: string): ApiRouteRequirement {
+  if (levelForMethod(method) !== "read") {
+    return requirement
+  }
+  if (requirement.resource === "school_setup.academic_years") {
+    return { ...requirement, readAlsoGrantedBy: ACADEMIC_YEAR_READ_ALSO_GRANTED_BY }
+  }
+  if (requirement.resource === "academic.classes_sections") {
+    return { ...requirement, readAlsoGrantedBy: CLASS_SECTION_READ_ALSO_GRANTED_BY }
+  }
+  if (requirement.resource === "academic.subjects") {
+    return { ...requirement, readAlsoGrantedBy: SUBJECT_READ_ALSO_GRANTED_BY }
+  }
+  return requirement
+}
+
 export function apiRouteRequirement(path: string, method: string): ApiRouteRequirement | null {
   const normalized = (path.split("?")[0] ?? path).replace(/\/+$/, "") || "/"
   const verb = method.toUpperCase()
@@ -158,7 +182,7 @@ export function apiRouteRequirement(path: string, method: string): ApiRouteRequi
     const resource = rule.matchResource?.(normalized) ?? rule.resource
     const action = rule.action?.(normalized, verb)
     const level = action ? "write" : levelForMethod(verb)
-    return { resource, level, action }
+    return withAcademicReferenceDelegates({ resource, level, action }, verb)
   }
 
   return null

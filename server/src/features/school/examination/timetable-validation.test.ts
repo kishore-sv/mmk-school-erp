@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { durationMinutes, validateTimetableSchedule } from "./timetable-validation"
+import { durationMinutes, sortTimetableScheduleRows, validateTimetableSchedule } from "./timetable-validation"
 
 describe("timetable validation", () => {
   test("rejects end time before start time", () => {
@@ -50,5 +50,15 @@ describe("timetable validation", () => {
 
   test("duration minutes", () => {
     expect(durationMinutes("09:15", "11:00")).toBe(105)
+  })
+
+  test("sorts rows by date then start time", () => {
+    const sorted = sortTimetableScheduleRows([
+      { subjectName: "Maths", examDate: "2026-12-21", examStartTime: "19:34" },
+      { subjectName: "Kannada", examDate: "2026-12-20", examStartTime: "19:34" },
+      { subjectName: "Hindi", examDate: "2026-12-23", examStartTime: "19:36" },
+      { subjectName: "Social science", examDate: "2026-12-23", examStartTime: "19:35" },
+    ])
+    expect(sorted.map((r) => r.subjectName)).toEqual(["Kannada", "Maths", "Social science", "Hindi"])
   })
 })

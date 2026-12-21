@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react"
 
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -231,16 +230,17 @@ export function ExamTimetableTab() {
       </div>
 
       {timetable?.validation.warnings.length ? (
-        <Card className="border-amber-500/40 bg-amber-500/5">
-          <CardContent className="space-y-1 pt-4 text-sm text-amber-900 dark:text-amber-200">
-            <p className="font-medium">Schedule warnings</p>
-            <ul className="list-disc pl-5">
-              {timetable.validation.warnings.map((warning) => (
-                <li key={warning.message}>{warning.message}</li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-600/60 dark:bg-amber-950/40 dark:text-amber-50"
+        >
+          <p className="font-semibold">Schedule warnings</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 marker:text-amber-800 dark:marker:text-amber-200">
+            {timetable.validation.warnings.map((warning) => (
+              <li key={warning.message}>{warning.message}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {examinationId && draftRows.length > 0 ? (

@@ -25,6 +25,7 @@ type MappedPayload =
       kind: "student"
       body: import("./student-import-mapper").StudentMappedRow["body"]
       initialPassword?: string
+      photoUrl?: string
       parentsToCreate: number
       parentsToLink: number
     }
@@ -32,6 +33,7 @@ type MappedPayload =
       kind: "teacher"
       body: import("./teacher-import-mapper").TeacherMappedRow["body"]
       initialPassword?: string
+      photoUrl?: string
     }
 
 function summarizeCounts(rows: Array<{ status: string }>) {
@@ -97,6 +99,7 @@ export async function previewStudentImport(
                 kind: "student",
                 body: r.validation.mapped.body,
                 initialPassword: r.validation.mapped.initialPassword,
+                photoUrl: r.validation.mapped.photoUrl,
                 parentsToCreate: r.validation.mapped.parentsToCreate,
                 parentsToLink: r.validation.mapped.parentsToLink,
               } satisfies MappedPayload)
@@ -166,6 +169,7 @@ export async function previewTeacherImport(
                 kind: "teacher",
                 body: r.validation.mapped.body,
                 initialPassword: r.validation.mapped.initialPassword,
+                photoUrl: r.validation.mapped.photoUrl,
               } satisfies MappedPayload)
             : null,
           status: r.validation.status,
@@ -392,7 +396,10 @@ async function processStudentImportBatch(school: ResolvedSchool, adminId: string
         adminId,
         payload.body,
         meta,
-        payload.initialPassword ? { initialPassword: payload.initialPassword } : undefined,
+        {
+          ...(payload.initialPassword ? { initialPassword: payload.initialPassword } : {}),
+          ...(payload.photoUrl ? { photoUrl: payload.photoUrl } : {}),
+        },
       )
       importedCount++
       if (payload.body.admissionNumber) {
@@ -493,6 +500,7 @@ async function processTeacherImportBatch(school: ResolvedSchool, adminId: string
         {
           initialPassword: payload.initialPassword,
           skipDevCredentialLog: true,
+          ...(payload.photoUrl ? { photoUrl: payload.photoUrl } : {}),
         },
       )
 

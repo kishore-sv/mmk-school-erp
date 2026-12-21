@@ -65,6 +65,9 @@ export default async function SectionPage({
   if (module === "transport-management" && section === "vehicles") {
     redirect("/transport-management/vehicles")
   }
+  if (module === "learning-classroom" && section === "materials") {
+    redirect("/learning-classroom/homework")
+  }
   const group = navigation.find((item) => item.href === `/${module}`)
   const item = group?.items.find((entry) => entry.href === `/${module}/${section}`)
   if (!group || !item) {

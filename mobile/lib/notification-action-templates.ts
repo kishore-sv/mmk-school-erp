@@ -79,6 +79,15 @@ export const notificationActionTemplates: Record<string, NotificationActionTempl
       return examinationPortalExamsHref({ params, role, tab: "hall-ticket" })
     },
   },
+  "learning.homework.daily": {
+    resolveHref({ params, role }) {
+      const date = typeof params.date === "string" ? params.date.trim() : ""
+      const query = date ? `?date=${encodeURIComponent(date)}` : ""
+      if (role === "student") return `/(student)/diary-homework${query}`
+      if (role === "parent") return `/(parent)/diary-homework${query}`
+      return null
+    },
+  },
 }
 
 function examinationPortalExamsHref(input: {
@@ -121,6 +130,8 @@ const PORTAL_PATH_TO_MOBILE: Record<string, string | undefined> = {
   "/teacher/marks": "/(teacher)/marks",
   "/student/exams": "/(student)/(tabs)/exams",
   "/parent/exams": "/(parent)/exams",
+  "/student/diary-homework": "/(student)/diary-homework",
+  "/parent/diary-homework": "/(parent)/diary-homework",
 }
 
 function mapPortalActionHref(portalActionHref: string, role: PortalRole): string | null {

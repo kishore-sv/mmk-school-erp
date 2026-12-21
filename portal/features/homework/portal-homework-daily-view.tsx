@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { IconChevronLeft, IconChevronRight, IconDownload } from "@tabler/icons-react"
 
 import { PortalEmptyState } from "@/components/portal-empty-state"
@@ -23,13 +24,28 @@ function todayIso() {
   return new Date().toISOString().slice(0, 10)
 }
 
+function dateFromSearchParam(value: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null
+  }
+  return value
+}
+
 export function PortalHomeworkDailyView({ showChildContext = false }: { showChildContext?: boolean }) {
   const { user, ready } = usePortalSession()
-  const [date, setDate] = useState(todayIso())
+  const searchParams = useSearchParams()
+  const [date, setDate] = useState(() => dateFromSearchParam(searchParams.get("date")) ?? todayIso())
   const [loading, setLoading] = useState(true)
   const [payload, setPayload] = useState<Awaited<ReturnType<typeof fetchDailyHomework>> | null>(null)
 
   const selectedChildId = user?.selectedStudent?.studentId ?? null
+
+  useEffect(() => {
+    const fromUrl = dateFromSearchParam(searchParams.get("date"))
+    if (fromUrl && fromUrl !== date) {
+      setDate(fromUrl)
+    }
+  }, [searchParams, date])
 
   const load = useCallback(async () => {
     setLoading(true)

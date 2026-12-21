@@ -20,6 +20,7 @@ import {
   listTeacherHomeworkScopes,
 } from "./homework-authorization"
 import type { HomeworkCreate, HomeworkUpdate } from "./homework.schemas"
+import { notifyHomeworkPublishedIfNeeded } from "./homework-notifications.service"
 
 type ActorMeta = { ipAddress?: string; userAgent?: string; correlationId?: string }
 
@@ -246,6 +247,8 @@ export async function createHomeworkAdmin(
     ...meta,
   })
 
+  await notifyHomeworkPublishedIfNeeded(school, created.id, "draft", status)
+
   const [mapped] = await mapHomeworkList(school.id, [created.id])
   return mapped!
 }
@@ -313,6 +316,8 @@ export async function updateHomeworkAdmin(
     afterData: body,
     ...meta,
   })
+
+  await notifyHomeworkPublishedIfNeeded(school, homeworkId, existing.status, status)
 
   const [mapped] = await mapHomeworkList(school.id, [homeworkId])
   return mapped!
@@ -405,6 +410,8 @@ export async function createHomeworkTeacher(
     ...meta,
   })
 
+  await notifyHomeworkPublishedIfNeeded(school, created.id, "draft", status)
+
   const [mapped] = await mapHomeworkList(school.id, [created.id])
   return mapped!
 }
@@ -468,6 +475,8 @@ export async function updateHomeworkTeacher(
     ...meta,
   })
 
+  await notifyHomeworkPublishedIfNeeded(school, homeworkId, existing.status, status)
+
   const [mapped] = await mapHomeworkList(school.id, [homeworkId])
   return mapped!
 }
@@ -515,6 +524,8 @@ export async function publishHomework(
     afterData: actor.kind === "staff" ? { staffId: actor.id } : undefined,
     ...meta,
   })
+
+  await notifyHomeworkPublishedIfNeeded(school, homeworkId, existing.status, "published")
 
   const [mapped] = await mapHomeworkList(school.id, [homeworkId])
   return mapped!

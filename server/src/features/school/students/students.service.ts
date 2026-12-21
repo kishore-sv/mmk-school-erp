@@ -498,6 +498,8 @@ export async function getStudentDetail(school: ResolvedSchool, id: string, inclu
 
 export type CreateStudentOptions = {
   initialPassword?: string
+  /** External photo URL from bulk import; stored on the student record as-is. */
+  photoUrl?: string
 }
 
 export async function createStudent(
@@ -517,6 +519,8 @@ export async function createStudent(
   let photoKey: string | null = null
   if (body.photoUploadId) {
     photoKey = await verifyStudentPhotoUpload(school.id, body.photoUploadId)
+  } else if (options?.photoUrl) {
+    photoKey = options.photoUrl
   }
 
   const db = getDb()

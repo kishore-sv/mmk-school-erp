@@ -525,6 +525,7 @@ function WorkflowFeeControls({
 export function PortalBuilderDomainsTab() {
   const { state, refresh } = usePortalBuilder()
   const [hostname, setHostname] = useState("")
+  const [adding, setAdding] = useState(false)
   if (!state) {
     return null
   }
@@ -534,7 +535,7 @@ export function PortalBuilderDomainsTab() {
         <CardTitle className="text-base">Domains</CardTitle>
         <CardDescription>
           Default MMK domain: {state.urls.defaultMmk}. Add a TXT record for verification before marking a custom domain
-          primary.
+          primary. Public site URL after primary: {state.urls.publicUrl}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -542,14 +543,22 @@ export function PortalBuilderDomainsTab() {
           <Input value={hostname} onChange={(e) => setHostname(e.target.value)} placeholder="apply.schooldomain.edu.in" />
           <Button
             type="button"
+            disabled={adding || !hostname.trim()}
             onClick={async () => {
-              await addAdmissionDomain(hostname)
-              setHostname("")
-              toast.success("Domain added. Configure DNS, then verify.")
-              await refresh()
+              setAdding(true)
+              try {
+                await addAdmissionDomain(hostname)
+                setHostname("")
+                toast.success("Domain added. Configure DNS, then verify.")
+                await refresh()
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Could not add domain.")
+              } finally {
+                setAdding(false)
+              }
             }}
           >
-            Add domain
+            {adding ? "Adding…" : "Add domain"}
           </Button>
         </div>
         {state.domains.map((domain) => (
@@ -567,29 +576,104 @@ function DomainCard({
   domain: Record<string, unknown>
   refresh: () => Promise<void>
 }) {
+  const [verifying, setVerifying] = useState(false)
+  const [makingPrimary, setMakingPrimary] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const isPrimary = domain.isPrimary === true
+  const isVerified = domain.verificationStatus === "verified" || Boolean(domain.verifiedAt)
+  const domainId = String(domain.id)
+  const busy = verifying || makingPrimary || removing
+
   return (
     <div className="rounded-lg border p-3 text-sm">
-      <p className="font-medium">{String(domain.hostname)}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-medium">{String(domain.hostname)}</p>
+        {isPrimary ? <Badge variant="secondary">Primary</Badge> : null}
+      </div>
       <p className="text-muted-foreground mt-1">
         Verification: {String(domain.verificationStatus)} · SSL: {String(domain.sslStatus)}
       </p>
       {domain.dnsHost ? (
-        <div className="bg-muted mt-2 rounded-md p-2 font-mono text-xs">
+        <div className="bg-muted mt-2 space-y-1 rounded-md p-2 font-mono text-xs">
           <p>
-            {String(domain.dnsRecordType)} {String(domain.dnsHost)}
+            <span className="text-muted-foreground font-sans">Type:</span> {String(domain.dnsRecordType)}
           </p>
-          <p>{String(domain.dnsValue)}</p>
+          <p>
+            <span className="text-muted-foreground font-sans">Host / name:</span> {String(domain.dnsHost)}
+          </p>
+          <p>
+            <span className="text-muted-foreground font-sans">Value:</span> {String(domain.dnsValue)}
+          </p>
+          <p className="text-muted-foreground font-sans text-[11px] leading-snug">
+            At your DNS host, the name is often the host without your zone suffix (for example{" "}
+            <span className="font-mono">_mmk-admissions-verify.demo.admissions</span> when the zone is{" "}
+            <span className="font-mono">mmkerp.com</span>).
+          </p>
         </div>
       ) : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => void verifyAdmissionDomain(String(domain.id)).then(refresh)}>
-          Verify domain
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={async () => {
+            setVerifying(true)
+            try {
+              await verifyAdmissionDomain(domainId)
+              toast.success("Domain verified.")
+              await refresh()
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Verification failed.")
+            } finally {
+              setVerifying(false)
+            }
+          }}
+        >
+          {verifying ? "Verifying…" : "Verify domain"}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => void setPrimaryAdmissionDomain(String(domain.id)).then(refresh)}>
-          Make primary
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy || !isVerified || isPrimary}
+          onClick={async () => {
+            setMakingPrimary(true)
+            try {
+              await setPrimaryAdmissionDomain(domainId)
+              toast.success("Primary domain updated.")
+              await refresh()
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Could not set primary domain.")
+            } finally {
+              setMakingPrimary(false)
+            }
+          }}
+        >
+          {makingPrimary ? "Updating…" : "Make primary"}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => void deleteAdmissionDomain(String(domain.id)).then(refresh)}>
-          Remove
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={async () => {
+            if (!window.confirm(`Remove ${String(domain.hostname)}?`)) {
+              return
+            }
+            setRemoving(true)
+            try {
+              await deleteAdmissionDomain(domainId)
+              toast.success("Domain removed.")
+              await refresh()
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Could not remove domain.")
+            } finally {
+              setRemoving(false)
+            }
+          }}
+        >
+          {removing ? "Removing…" : "Remove"}
         </Button>
       </div>
     </div>
@@ -640,15 +724,21 @@ function SeoField({ label, value, onChange }: { label: string; value: string; on
 }
 
 export function PortalBuilderSettingsTab() {
-  const { state, patchDraft } = usePortalBuilder()
+  const { state, patchDraft, persistDraft } = usePortalBuilder()
+  const [savingToggle, setSavingToggle] = useState(false)
   if (!state) {
     return null
   }
   const settings = state.draft.settings as { general?: Record<string, unknown>; seo?: Record<string, unknown> }
   const general = settings.general ?? {}
+  const publishedGeneral = (state.published.settings as { general?: Record<string, unknown> } | null)?.general ?? {}
+  const liveApplicationsOn = publishedGeneral.applicationsEnabled !== false
+  const draftApplicationsOn = general.applicationsEnabled !== false
+  const livePendingPublish = draftApplicationsOn !== liveApplicationsOn || state.publication.hasUnpublishedChanges
 
   async function updateGeneral(patch: Record<string, unknown>) {
-    await patchDraft({ settings: { ...settings, general: { ...general, ...patch } } }, { silent: true })
+    const nextSettings = { ...settings, general: { ...general, ...patch } }
+    await persistDraft({ settings: nextSettings })
   }
 
   return (
@@ -656,7 +746,9 @@ export function PortalBuilderSettingsTab() {
       <CardHeader>
         <CardTitle className="text-base">General settings</CardTitle>
         <CardDescription>
-          Disabling applications keeps the public website online while hiding start-application actions.
+          Disabling applications keeps the public website online while hiding Apply actions and blocking new application
+          drafts. The live site uses the last published settings
+          {livePendingPublish ? " (you have unpublished changes — use Save and publish)." : "."}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-2">
@@ -664,21 +756,62 @@ export function PortalBuilderSettingsTab() {
           <Switch checked={general.websiteEnabled !== false} onCheckedChange={(v) => void updateGeneral({ websiteEnabled: v })} />
           <Label>Public website enabled</Label>
         </div>
-        <div className="flex items-center gap-2 md:col-span-2">
-          <Switch checked={general.applicationsEnabled !== false} onCheckedChange={(v) => void updateGeneral({ applicationsEnabled: v })} />
-          <Label>Applications enabled</Label>
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={draftApplicationsOn}
+              disabled={savingToggle}
+              onCheckedChange={async (enabled) => {
+                setSavingToggle(true)
+                try {
+                  await updateGeneral({ applicationsEnabled: enabled })
+                  toast.success(
+                    enabled
+                      ? "Applications enabled in draft. Save and publish to update the live site."
+                      : "Applications disabled in draft. Save and publish to close applications on the live site.",
+                  )
+                } finally {
+                  setSavingToggle(false)
+                }
+              }}
+            />
+            <Label>Applications enabled</Label>
+            {savingToggle ? <span className="text-muted-foreground text-xs">Saving…</span> : null}
+          </div>
+          <p className="text-muted-foreground text-xs">
+            Live site now:{" "}
+            <span className="font-medium text-foreground">{liveApplicationsOn ? "accepting applications" : "applications closed"}</span>
+            {draftApplicationsOn !== liveApplicationsOn ? (
+              <>
+                {" "}
+                · Draft:{" "}
+                <span className="font-medium text-foreground">
+                  {draftApplicationsOn ? "accepting applications" : "applications closed"}
+                </span>
+              </>
+            ) : null}
+          </p>
         </div>
         <div className="space-y-2">
           <Label>Public enquiry email</Label>
-          <Input value={String(general.publicEnquiryEmail ?? "")} onChange={(e) => void updateGeneral({ publicEnquiryEmail: e.target.value })} />
+          <Input
+            value={String(general.publicEnquiryEmail ?? "")}
+            onChange={(e) => void patchDraft({ settings: { ...settings, general: { ...general, publicEnquiryEmail: e.target.value } } }, { silent: true })}
+          />
         </div>
         <div className="space-y-2">
           <Label>Contact phone</Label>
-          <Input value={String(general.contactPhone ?? "")} onChange={(e) => void updateGeneral({ contactPhone: e.target.value })} />
+          <Input
+            value={String(general.contactPhone ?? "")}
+            onChange={(e) => void patchDraft({ settings: { ...settings, general: { ...general, contactPhone: e.target.value } } }, { silent: true })}
+          />
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label>Contact address</Label>
-          <Textarea value={String(general.contactAddress ?? "")} onChange={(e) => void updateGeneral({ contactAddress: e.target.value })} />
+          <Textarea
+            value={String(general.contactAddress ?? "")}
+            onChange={(e) => void patchDraft({ settings: { ...settings, general: { ...general, contactAddress: e.target.value } } }, { silent: true })}
+          />
         </div>
       </CardContent>
     </Card>

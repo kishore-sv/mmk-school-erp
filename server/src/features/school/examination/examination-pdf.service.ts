@@ -1,7 +1,10 @@
 import { PDFDocument, StandardFonts, rgb, type PDFImage, type PDFFont, type PDFPage } from "pdf-lib"
 
 import { env } from "../../../config"
+import { formatTime12h } from "../../../lib/format-time-12h"
 import { createStorageProvider } from "../../../storage"
+
+import { compareTimetableSchedule } from "./timetable-validation"
 
 export type ExaminationPdfSettings = {
   showLogo: boolean
@@ -216,12 +219,7 @@ export async function buildTimetablePdf(input: {
   page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_WIDTH - MARGIN, y }, thickness: 0.5, color: rgb(0.8, 0.8, 0.8) })
   y -= 14
 
-  const sorted = [...input.rows].sort((a, b) => {
-    if (a.examDate !== b.examDate) {
-      return a.examDate.localeCompare(b.examDate)
-    }
-    return a.examStartTime.localeCompare(b.examStartTime)
-  })
+  const sorted = [...input.rows].sort(compareTimetableSchedule)
 
   for (const row of sorted) {
     if (y < MARGIN + 80) {
@@ -325,14 +323,7 @@ function formatHallTicketDate(value: string): string {
 }
 
 function formatHallTicketTime(value: string): string {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim())
-  if (!match) {
-    return value
-  }
-  const hour24 = Number(match[1])
-  const suffix = hour24 >= 12 ? "PM" : "AM"
-  const hour12 = hour24 % 12 || 12
-  return `${String(hour12).padStart(2, "0")}.${match[2]} ${suffix}`
+  return formatTime12h(value) || value
 }
 
 function formatClassification(value: string | null | undefined): string {
@@ -602,12 +593,7 @@ export async function buildHallTicketPdf(input: {
 
   drawTableHeader()
 
-  const sorted = [...input.context.rows].sort((a, b) => {
-    if (a.examDate !== b.examDate) {
-      return a.examDate.localeCompare(b.examDate)
-    }
-    return a.examStartTime.localeCompare(b.examStartTime)
-  })
+  const sorted = [...input.context.rows].sort(compareTimetableSchedule)
 
   sorted.forEach((row, index) => {
     const values = [

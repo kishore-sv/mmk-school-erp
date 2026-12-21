@@ -12,6 +12,7 @@ import {
 } from "../../../db/schema"
 import { assertPasswordPolicy } from "../../platform/auth/password"
 import { parseImportDate } from "../../../lib/spreadsheet/dates"
+import { parseOptionalImportPhotoUrl } from "../../../lib/spreadsheet/import-photo-url"
 import { parseBooleanCell, requireEnum, resolveByCodeOrName } from "../../../lib/spreadsheet/resolve-academic"
 import { guardianInputSchema, studentCreateSchema } from "../students/students.schemas"
 import type { StudentCreate } from "../students/students.schemas"
@@ -26,6 +27,7 @@ export type ImportIssue = { field?: string; message: string; severity: "error" |
 export type StudentMappedRow = {
   body: StudentCreate
   initialPassword?: string
+  photoUrl?: string
   previewLabel: string
   parentsToCreate: number
   parentsToLink: number
@@ -173,6 +175,8 @@ export function validateStudentImportRow(
   if (!lastName) {
     issues.push({ field: "last_name", message: "Last name is required.", severity: "error" })
   }
+
+  const photoUrl = parseOptionalImportPhotoUrl(cell(row, "photo_url"), issues)
 
   const dobParsed = parseImportDate(cell(row, "date_of_birth"))
   if ("error" in dobParsed) {
@@ -369,6 +373,7 @@ export function validateStudentImportRow(
       mapped: {
         body: parsed.data,
         initialPassword,
+        photoUrl,
         previewLabel,
         parentsToCreate,
         parentsToLink,

@@ -43,7 +43,6 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
   },
   { key: "examination.report_cards", label: "Report cards", group: "Examinations", href: "/examination-assessment/report-cards" },
   { key: "learning.homework", label: "Homework", group: "Learning & Classroom", href: "/learning-classroom/homework" },
-  { key: "learning.materials", label: "Materials", group: "Learning & Classroom", href: "/learning-classroom/materials" },
   { key: "fee.structures", label: "Fee structures", group: "Fee Management", href: "/fee-management/structures" },
   { key: "fee.collections", label: "Fee collections", group: "Fee Management", href: "/fee-management/collections" },
   { key: "transport.routes", label: "Routes", group: "Transport Management", href: "/transport-management/routes" },

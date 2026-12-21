@@ -53,21 +53,26 @@ export function useAcademicScope() {
   )
 
   const loadBase = useCallback(async () => {
-    try {
-      const [yearsRes, gradesRes, subjectsRes] = await Promise.all([
-        api<{ academicYears: AcademicYear[] }>("/academic-years"),
-        api<{ grades: Grade[] }>("/grades"),
-        api<{ subjects: Subject[] }>("/subjects"),
-      ])
-      setYears(yearsRes.academicYears)
-      setGrades(gradesRes.grades)
-      setSubjects(subjectsRes.subjects.filter((subject) => subject.status === "active"))
-      const active = yearsRes.academicYears.find((year) => year.status === "active")
-      if (active) {
-        setAcademicYearIdState((current) => current || active.id)
-      }
-    } catch (error) {
+    const [yearsResult, gradesResult, subjectsResult] = await Promise.allSettled([
+      api<{ academicYears: AcademicYear[] }>("/academic-years"),
+      api<{ grades: Grade[] }>("/grades"),
+      api<{ subjects: Subject[] }>("/subjects"),
+    ])
+
+    if (yearsResult.status === "rejected" || gradesResult.status === "rejected") {
+      const error = yearsResult.status === "rejected" ? yearsResult.reason : gradesResult.reason
       notifyApiFailure(error, "Could not load academic data.")
+      return
+    }
+
+    setYears(yearsResult.value.academicYears)
+    setGrades(gradesResult.value.grades)
+    if (subjectsResult.status === "fulfilled") {
+      setSubjects(subjectsResult.value.subjects.filter((subject) => subject.status === "active"))
+    }
+    const active = yearsResult.value.academicYears.find((year) => year.status === "active")
+    if (active) {
+      setAcademicYearIdState((current) => current || active.id)
     }
   }, [])
 

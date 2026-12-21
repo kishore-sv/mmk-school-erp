@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto"
-import { promises as dns } from "node:dns"
 
 import { and, desc, eq, sql } from "drizzle-orm"
 import type { z } from "zod"
@@ -45,6 +44,7 @@ import {
 } from "./admission-website-model"
 import { ADMISSION_WEBSITE_TEMPLATES } from "./admission-portal-templates"
 import { defaultAdmissionsPublicUrl } from "./admission-portal-public-url"
+import { resolveAdmissionDomainTxt } from "./admission-domain-dns"
 import { invalidateAdmissionPortalSiteCache } from "./admission-portal-revalidate"
 
 async function ensureSiteRow(school: ResolvedSchool) {
@@ -226,7 +226,10 @@ export async function patchPortalBuilderDraft(
     draftFormConfig = { ...draftFormConfig, ...body.formConfig, version: draftFormConfig.version || 1 }
   }
   if (body.settings) {
-    draftSettings = body.settings as AdmissionPortalDraftSettings
+    draftSettings = draftSettingsSchema.parse({
+      general: { ...draftSettings.general, ...body.settings.general },
+      seo: { ...draftSettings.seo, ...body.settings.seo },
+    })
   }
 
   const [updated] = await db
@@ -452,7 +455,7 @@ export async function verifyCustomDomain(school: ResolvedSchool, domainId: strin
 
   let records: string[][] = []
   try {
-    records = await dns.resolveTxt(domain.dnsHost)
+    records = await resolveAdmissionDomainTxt(domain.dnsHost)
   } catch {
     throw new ApiError(
       400,
@@ -497,6 +500,10 @@ export async function setPrimaryDomain(school: ResolvedSchool, domainId: string)
     .set({ isPrimary: true })
     .where(eq(admissionPortalCustomDomains.id, domainId))
     .returning()
+
+  const site = await ensureSiteRow(school)
+  await invalidateAdmissionPortalSiteCache(school.schoolCode, site.publicationVersion)
+
   return updated!
 }
 

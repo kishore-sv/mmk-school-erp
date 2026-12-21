@@ -416,61 +416,73 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
     [conversationType, peerLastReadAt, selfId, showPrivateReceipts, threadAvatar],
   )
 
+  const classGroupReadOnly = conversationType === "CLASS_GROUP" && !canSend
+
   const composer = (
     <View
       onLayout={onComposerLayout}
       style={{ backgroundColor: "transparent", paddingBottom: composerBottomInset }}
       className="px-3 pt-2"
     >
-      {!canSend && readOnlyReason ? (
-        <Text className="mb-2 text-center text-xs text-muted-foreground">{readOnlyReason}</Text>
-      ) : null}
-      <View className="flex-row items-end gap-2" onLayout={onComposerRowLayout}>
-        <View className="min-h-[48px] max-h-32 flex-1 justify-center rounded-full border border-[#c8c5bf]  bg-primary-foreground/95 px-4 py-1">
-          <TextInput
-            nativeID={CHAT_INPUT_NATIVE_ID}
-            value={draft}
-            onChangeText={setDraft}
-            onFocus={() => {
-              stickToBottomRef.current = true
-              setShowScrollToBottom(false)
-              requestAnimationFrame(() => scrollToBottom(true))
-            }}
-            placeholder="Message"
-            placeholderTextColor={CHAT_INPUT_PLACEHOLDER}
-            multiline
-            editable={composerEnabled}
-            underlineColorAndroid="transparent"
-            className="max-h-28 bg-transparent text-base leading-5 text-[#111b21]"
-            style={{
-              backgroundColor: "transparent",
-              paddingTop: Platform.OS === "ios" ? 8 : 4,
-              paddingBottom: Platform.OS === "ios" ? 8 : 4,
-              paddingHorizontal: 0,
-            }}
-            textAlignVertical="center"
-          />
+      {classGroupReadOnly ? (
+        <View className="items-center justify-center py-3" onLayout={onComposerRowLayout}>
+          <Text className="text-center text-sm text-[#8696a0]">
+            {readOnlyReason ?? "Only teachers can send messages"}
+          </Text>
         </View>
-        <Pressable
-          disabled={!sendActive}
-          onPress={() => void handleSend()}
-          accessibilityLabel="Send message"
-          className={`h-12 w-12 items-center justify-center rounded-full border bg-primary-foreground/95 active:opacity-90 ${
-            composerEnabled ? "border-primary-foreground" : "border-primary-foreground/35"
-          }`}
-        >
-          {sending ? (
-            <ActivityIndicator color="#1447e6" size="small" />
-          ) : (
-            <Ionicons
-              name="send"
-              size={20}
-              color={sendActive ? "#1447e6" : "#1447e655"}
-              style={{ marginLeft: 2 }}
-            />
-          )}
-        </Pressable>
-      </View>
+      ) : (
+        <>
+          {!canSend && readOnlyReason ? (
+            <Text className="mb-2 text-center text-xs text-muted-foreground">{readOnlyReason}</Text>
+          ) : null}
+          <View className="flex-row items-end gap-2" onLayout={onComposerRowLayout}>
+            <View className="min-h-[48px] max-h-32 flex-1 justify-center rounded-full border border-[#c8c5bf]  bg-primary-foreground/95 px-4 py-1">
+              <TextInput
+                nativeID={CHAT_INPUT_NATIVE_ID}
+                value={draft}
+                onChangeText={setDraft}
+                onFocus={() => {
+                  stickToBottomRef.current = true
+                  setShowScrollToBottom(false)
+                  requestAnimationFrame(() => scrollToBottom(true))
+                }}
+                placeholder="Message"
+                placeholderTextColor={CHAT_INPUT_PLACEHOLDER}
+                multiline
+                editable={composerEnabled}
+                underlineColorAndroid="transparent"
+                className="max-h-28 bg-transparent text-base leading-5 text-[#111b21]"
+                style={{
+                  backgroundColor: "transparent",
+                  paddingTop: Platform.OS === "ios" ? 8 : 4,
+                  paddingBottom: Platform.OS === "ios" ? 8 : 4,
+                  paddingHorizontal: 0,
+                }}
+                textAlignVertical="center"
+              />
+            </View>
+            <Pressable
+              disabled={!sendActive}
+              onPress={() => void handleSend()}
+              accessibilityLabel="Send message"
+              className={`h-12 w-12 items-center justify-center rounded-full border bg-primary-foreground/95 active:opacity-90 ${
+                composerEnabled ? "border-primary-foreground" : "border-primary-foreground/35"
+              }`}
+            >
+              {sending ? (
+                <ActivityIndicator color="#1447e6" size="small" />
+              ) : (
+                <Ionicons
+                  name="send"
+                  size={20}
+                  color={sendActive ? "#1447e6" : "#1447e655"}
+                  style={{ marginLeft: 2 }}
+                />
+              )}
+            </Pressable>
+          </View>
+        </>
+      )}
     </View>
   )
 
@@ -554,7 +566,9 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
             />
             <Text className="text-center text-lg font-semibold text-foreground">No messages yet</Text>
             <Text className="text-center text-sm leading-5 text-muted-foreground">
-              Send a message below to start the conversation.
+              {classGroupReadOnly
+                ? "When admins send updates, they will show up here."
+                : "Send a message below to start the conversation."}
             </Text>
           </View>
         ) : null}

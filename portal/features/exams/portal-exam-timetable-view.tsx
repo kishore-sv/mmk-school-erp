@@ -19,6 +19,7 @@ import type { PortalExamTimetableDetail, PortalExamTimetableList } from "@/featu
 import { portalApi } from "@/lib/api"
 import { downloadPortalPdf } from "@/lib/download-portal-pdf"
 import { formatDisplayDate } from "@/lib/format-display-date"
+import { formatTime12h } from "@/lib/time"
 import { notifyApiFailure } from "@/lib/notify"
 
 export function PortalExamTimetableView({
@@ -165,7 +166,7 @@ export function PortalExamTimetableView({
                     <TableCell className="font-medium">{row.subjectName}</TableCell>
                     <TableCell>
                       {row.examStartTime && row.examEndTime
-                        ? `${row.examStartTime} – ${row.examEndTime}${row.durationLabel ? ` (${row.durationLabel})` : ""}`
+                        ? `${formatTime12h(row.examStartTime)} – ${formatTime12h(row.examEndTime)}${row.durationLabel ? ` (${row.durationLabel})` : ""}`
                         : "—"}
                     </TableCell>
                     <TableCell>{row.roomName ?? "—"}</TableCell>

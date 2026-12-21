@@ -130,6 +130,7 @@ export function EnquiriesManager() {
   const [noteText, setNoteText] = useState("")
   const [followUpText, setFollowUpText] = useState("")
   const [statusDialog, setStatusDialog] = useState<EnquiryStatus | null>(null)
+  const [resolveReplyText, setResolveReplyText] = useState("")
   const [actionLoading, setActionLoading] = useState(false)
 
   const setWorkspaceTab = useCallback(
@@ -264,15 +265,20 @@ export function EnquiriesManager() {
     }
   }
 
-  async function handleStatusChange(status: EnquiryStatus) {
+  async function handleStatusChange(status: EnquiryStatus, note?: string) {
     if (!detail) {
       return
     }
     setActionLoading(true)
     try {
-      const updated = await updateAdmissionEnquiryStatus(detail.id, { status })
+      const trimmedNote = note?.trim()
+      const updated = await updateAdmissionEnquiryStatus(detail.id, {
+        status,
+        ...(trimmedNote ? { note: trimmedNote } : {}),
+      })
       setDetail(updated)
       setStatusDialog(null)
+      setResolveReplyText("")
       toast.success("Status updated.")
       void loadList()
     } catch (e) {
@@ -778,16 +784,36 @@ export function EnquiriesManager() {
         </SheetContent>
       </Sheet>
 
-      <Dialog open={statusDialog !== null} onOpenChange={(open) => !open && setStatusDialog(null)}>
+      <Dialog
+        open={statusDialog !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setStatusDialog(null)
+            setResolveReplyText("")
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{statusDialog === "resolved" ? "Resolve enquiry?" : "Reopen enquiry?"}</DialogTitle>
             <DialogDescription>
               {statusDialog === "resolved"
-                ? "Parents are notified when a parent query is resolved."
+                ? "Parents see your reply in the admissions portal and in email. Leave the message blank if you already replied in the conversation."
                 : "Reopening may notify the parent when their action is required."}
             </DialogDescription>
           </DialogHeader>
+          {statusDialog === "resolved" && detail?.channel === "parent_query" ? (
+            <div className="space-y-2">
+              <Label htmlFor="enq-resolve-reply">Reply to parent (optional)</Label>
+              <Textarea
+                id="enq-resolve-reply"
+                rows={4}
+                value={resolveReplyText}
+                onChange={(e) => setResolveReplyText(e.target.value)}
+                placeholder="Closing message shown to the parent with the resolved status."
+              />
+            </div>
+          ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setStatusDialog(null)}>
               Cancel
@@ -795,7 +821,13 @@ export function EnquiriesManager() {
             <Button
               type="button"
               disabled={actionLoading || !statusDialog}
-              onClick={() => statusDialog && void handleStatusChange(statusDialog)}
+              onClick={() =>
+                statusDialog &&
+                void handleStatusChange(
+                  statusDialog,
+                  statusDialog === "resolved" ? resolveReplyText : undefined,
+                )
+              }
             >
               Confirm
             </Button>

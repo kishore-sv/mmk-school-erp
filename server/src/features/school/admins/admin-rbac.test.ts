@@ -195,6 +195,30 @@ test("finance admin is limited to assigned fee pages and APIs", async () => {
   })
   expect(allowed.status).toBe(200)
 
+  const academicYears = await fetch(`${baseUrl}/v1/school/academic-years`, {
+    headers: {
+      cookie: financeCookies,
+      "x-mmk-school-host": `${schoolCode.toLowerCase()}.localhost:3001`,
+    },
+  })
+  expect(academicYears.status).toBe(200)
+
+  const grades = await fetch(`${baseUrl}/v1/school/grades`, {
+    headers: {
+      cookie: financeCookies,
+      "x-mmk-school-host": `${schoolCode.toLowerCase()}.localhost:3001`,
+    },
+  })
+  expect(grades.status).toBe(200)
+
+  const notifications = await fetch(`${baseUrl}/v1/school/realtime/notifications/unread-count`, {
+    headers: {
+      cookie: financeCookies,
+      "x-mmk-school-host": `${schoolCode.toLowerCase()}.localhost:3001`,
+    },
+  })
+  expect(notifications.status).toBe(200)
+
   const denied = await fetch(`${baseUrl}/v1/school/students`, {
     headers: {
       cookie: financeCookies,

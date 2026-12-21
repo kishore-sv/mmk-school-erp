@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { useLocalSearchParams } from "expo-router"
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
@@ -23,13 +24,25 @@ export function HomeworkDailyScreen({
 }) {
   const insets = useSafeAreaInsets()
   const { user, getAccessToken, ready } = useAuth()
-  const [date, setDate] = useState(schoolToday())
+  const searchParams = useLocalSearchParams<{ date?: string }>()
+  const initialDate =
+    typeof searchParams.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(searchParams.date)
+      ? searchParams.date
+      : schoolToday()
+  const [date, setDate] = useState(initialDate)
   const [data, setData] = useState<HomeworkDailyResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const selectedChildId = user?.selectedStudent?.studentId ?? null
+
+  useEffect(() => {
+    const fromParams = searchParams.date
+    if (typeof fromParams === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fromParams) && fromParams !== date) {
+      setDate(fromParams)
+    }
+  }, [searchParams.date, date])
 
   const load = useCallback(
     async (opts?: { silent?: boolean }) => {

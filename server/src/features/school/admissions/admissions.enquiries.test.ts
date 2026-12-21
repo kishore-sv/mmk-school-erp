@@ -134,6 +134,22 @@ test("parent query and public contact enquiry workflows", async () => {
   )
   expect(replied.messages?.length).toBeGreaterThan(1)
 
+  const parentList = await enquiryService.listApplicantEnquiries(resolvedSchool!, accountId)
+  const listed = parentList.items.find((row) => row.id === createdQuery.id)
+  expect(listed?.lastAdminReplyPreview).toContain("admissions portal")
+
+  const parentDetail = await enquiryService.getApplicantEnquiry(resolvedSchool!, accountId, createdQuery.id)
+  expect(parentDetail.messages.some((msg) => msg.authorKind === "admin")).toBe(true)
+
+  await enquiryService.adminUpdateEnquiryStatus(resolvedSchool!, school.initialAdmin.id, createdQuery.id, {
+    status: "resolved",
+    note: "Glad we could help.",
+  })
+  const resolvedList = await enquiryService.listApplicantEnquiries(resolvedSchool!, accountId)
+  const resolvedRow = resolvedList.items.find((row) => row.id === createdQuery.id)
+  expect(resolvedRow?.status).toBe("resolved")
+  expect(resolvedRow?.lastAdminReplyPreview).toContain("Glad we could help")
+
   const publicCreated = await enquiryService.createPublicContactEnquiry(
     resolvedSchool!,
     "127.0.0.1",
