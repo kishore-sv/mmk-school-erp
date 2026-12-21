@@ -31,7 +31,7 @@ import { academicYearSelectRecord } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
 import { formatDisplayDate } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
-import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
+import { IconDownload, IconLayoutGrid, IconPlus, IconTable, IconUpload } from "@tabler/icons-react"
 
 import {
   DirectorySortMenu,
@@ -40,6 +40,8 @@ import {
 } from "@/components/directory-sort-menu"
 
 import { sectionSelectLabel, type AcademicYear, type Grade, type Section } from "../student-management/student-types"
+import { BulkImportSheet } from "../people-import-export/bulk-import-sheet"
+import { DownloadRecordsDialog } from "../people-import-export/download-records-dialog"
 import { AddTeacherSheet } from "./add-teacher-sheet"
 import {
   employmentStatusLabels,
@@ -96,6 +98,8 @@ export function TeacherDirectory() {
   const [page, setPage] = useState(1)
   const [view, setView] = useState<"table" | "grid">("table")
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [downloadOpen, setDownloadOpen] = useState(false)
   const [archiveId, setArchiveId] = useState<string | null>(null)
   const [archivePending, setArchivePending] = useState(false)
   const [sortKey, setSortKey] = useState("name:asc")
@@ -289,10 +293,20 @@ export function TeacherDirectory() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="font-heading text-xl font-semibold tracking-tight">Teachers</h2>
-        <Button type="button" onClick={() => setSheetOpen(true)}>
-          <IconPlus data-icon="inline-start" />
-          Add teacher
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => setImportOpen(true)}>
+            <IconUpload data-icon="inline-start" />
+            Bulk import
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => setDownloadOpen(true)}>
+            <IconDownload data-icon="inline-start" />
+            Download teachers
+          </Button>
+          <Button type="button" onClick={() => setSheetOpen(true)}>
+            <IconPlus data-icon="inline-start" />
+            Add teacher
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -548,6 +562,13 @@ export function TeacherDirectory() {
       </Pagination>
 
       <AddTeacherSheet open={sheetOpen} onOpenChange={setSheetOpen} onCreated={() => void loadTeachers()} />
+      <BulkImportSheet
+        kind="teacher"
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onCompleted={() => void loadTeachers()}
+      />
+      <DownloadRecordsDialog kind="teacher" open={downloadOpen} onOpenChange={setDownloadOpen} />
 
       <ConfirmDialog
         open={archiveId !== null}

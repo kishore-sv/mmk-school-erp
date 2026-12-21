@@ -29,7 +29,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api } from "@/lib/api"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
-import { IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
+import { IconDownload, IconLayoutGrid, IconPlus, IconTable } from "@tabler/icons-react"
 
 import {
   DirectorySortMenu,
@@ -37,6 +37,7 @@ import {
   splitDirectorySort,
 } from "@/components/directory-sort-menu"
 
+import { DownloadRecordsDialog } from "../people-import-export/download-records-dialog"
 import { AddParentSheet } from "./add-parent-sheet"
 import type { ParentListItem } from "./parent-types"
 
@@ -74,6 +75,7 @@ export function ParentDirectory() {
   const [page, setPage] = useState(1)
   const [view, setView] = useState<"table" | "grid">("table")
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [downloadOpen, setDownloadOpen] = useState(false)
   const [archiveId, setArchiveId] = useState<string | null>(null)
   const [archivePending, setArchivePending] = useState(false)
   const [sortKey, setSortKey] = useState("name:asc")
@@ -161,10 +163,16 @@ export function ParentDirectory() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="font-heading text-xl font-semibold tracking-tight">Parents & guardians</h2>
-        <Button type="button" onClick={() => setSheetOpen(true)}>
-          <IconPlus data-icon="inline-start" />
-          Add parent
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => setDownloadOpen(true)}>
+            <IconDownload data-icon="inline-start" />
+            Download parents
+          </Button>
+          <Button type="button" onClick={() => setSheetOpen(true)}>
+            <IconPlus data-icon="inline-start" />
+            Add parent
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -363,6 +371,7 @@ export function ParentDirectory() {
       </Pagination>
 
       <AddParentSheet open={sheetOpen} onOpenChange={setSheetOpen} onCreated={() => void loadParents()} />
+      <DownloadRecordsDialog kind="parent" open={downloadOpen} onOpenChange={setDownloadOpen} />
 
       <ConfirmDialog
         open={archiveId !== null}

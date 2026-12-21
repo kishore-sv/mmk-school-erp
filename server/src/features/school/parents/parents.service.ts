@@ -305,32 +305,37 @@ export async function listParents(school: ResolvedSchool, query: ParentDirectory
       : []
   const portalUsernameByParent = new Map(portalAccounts.map((row) => [row.parentProfileId, row.loginUsername]))
 
+  const studentLinks =
+    parentIds.length > 0
+      ? await db
+          .select({
+            parentProfileId: guardianRelationships.parentProfileId,
+            studentId: students.id,
+            studentName: students.displayName,
+            studentNumber: students.studentNumber,
+            createdAt: guardianRelationships.createdAt,
+          })
+          .from(guardianRelationships)
+          .innerJoin(students, eq(students.id, guardianRelationships.studentId))
+          .where(
+            and(
+              eq(guardianRelationships.schoolId, school.id),
+              inArray(guardianRelationships.parentProfileId, parentIds),
+              eq(guardianRelationships.status, "active"),
+            ),
+          )
+          .orderBy(asc(guardianRelationships.createdAt))
+      : []
+  const linksByParent = new Map<string, typeof studentLinks>()
+  for (const link of studentLinks) {
+    const existing = linksByParent.get(link.parentProfileId) ?? []
+    existing.push(link)
+    linksByParent.set(link.parentProfileId, existing)
+  }
+
   const items = await Promise.all(
     rows.map(async (row) => {
-      const [linkCount] = await db
-        .select({ total: count() })
-        .from(guardianRelationships)
-        .where(
-          and(
-            eq(guardianRelationships.parentProfileId, row.id),
-            eq(guardianRelationships.status, "active"),
-          ),
-        )
-      const links = await db
-        .select({
-          studentId: students.id,
-          studentName: students.displayName,
-          studentNumber: students.studentNumber,
-        })
-        .from(guardianRelationships)
-        .innerJoin(students, eq(students.id, guardianRelationships.studentId))
-        .where(
-          and(
-            eq(guardianRelationships.parentProfileId, row.id),
-            eq(guardianRelationships.status, "active"),
-          ),
-        )
-        .limit(3)
+      const links = linksByParent.get(row.id) ?? []
       return {
         id: row.id,
         parentNumber: row.parentNumber,
@@ -339,8 +344,12 @@ export async function listParents(school: ResolvedSchool, query: ParentDirectory
         email: row.email,
         status: row.status,
         portalLoginUsername: portalUsernameByParent.get(row.id) ?? null,
-        linkedStudentCount: Number(linkCount?.total ?? 0),
-        linkedStudentsPreview: links,
+        linkedStudentCount: links.length,
+        linkedStudentsPreview: links.slice(0, 3).map((link) => ({
+          studentId: link.studentId,
+          studentName: link.studentName,
+          studentNumber: link.studentNumber,
+        })),
         photoUrl: await assetUrl(row.photoObjectKey),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),

@@ -20,6 +20,7 @@ import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { assetUrl } from "../../../storage/asset-url"
 import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
+import { assertPasswordPolicy, hashPassword } from "../../platform/auth/password"
 import { createTeacherPortalPassword, normalizeTeacherLoginUsername } from "./teacher-credentials"
 import { markDraftSubmitted } from "./teacher-drafts.service"
 import { verifyTeacherPhotoUpload } from "./teacher-photos.service"
@@ -648,11 +649,17 @@ export async function getTeacherDetail(school: ResolvedSchool, id: string, inclu
   }
 }
 
+export type CreateTeacherOptions = {
+  initialPassword?: string
+  skipDevCredentialLog?: boolean
+}
+
 export async function createTeacher(
   school: ResolvedSchool,
   adminId: string,
   body: TeacherCreate,
   meta: Meta,
+  options?: CreateTeacherOptions,
 ) {
   await assertDepartment(school.id, body.departmentId)
   await assertStaffManager(school.id, body.reportingManagerId)
@@ -722,13 +729,20 @@ export async function createTeacher(
       await replaceClassTeacherAssignments(tx, school.id, staff.id, body.classTeacherAssignments)
 
       if (body.enablePortalAccount ?? true) {
-        const creds = await createTeacherPortalPassword()
-        tempPassword = creds.plain
+        let passwordHash: string
+        if (options?.initialPassword) {
+          assertPasswordPolicy(options.initialPassword)
+          passwordHash = await hashPassword(options.initialPassword)
+        } else {
+          const creds = await createTeacherPortalPassword()
+          tempPassword = creds.plain
+          passwordHash = creds.hash
+        }
         await tx.insert(staffAccounts).values({
           schoolId: school.id,
           staffId: staff.id,
           loginUsername,
-          passwordHash: creds.hash,
+          passwordHash,
           mustChangePassword: true,
           status: "active",
         })
@@ -737,7 +751,7 @@ export async function createTeacher(
       return staff.id
     })
 
-    if (tempPassword) {
+    if (tempPassword && !options?.skipDevCredentialLog) {
       logDevPortalCredentials("TEACHER ACCOUNT CREATED", {
         schoolCode: school.schoolCode,
         displayName: displayName(body.firstName, body.middleName, body.lastName),

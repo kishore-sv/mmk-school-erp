@@ -26,6 +26,8 @@ import * as sections from "./sections/sections.controller"
 import * as subjects from "./subjects/subjects.controller"
 import * as grading from "./grading/grading.controller"
 import * as studentHandlers from "./students/students.controller"
+import * as peopleImportExport from "./people-import-export/people-import-export.controller"
+import { importUpload } from "../../middleware/import-upload"
 import * as promotionHandlers from "./students/promotion.controller"
 import * as departmentHandlers from "./departments/departments.controller"
 import * as teacherHandlers from "./teachers/teachers.controller"
@@ -231,6 +233,32 @@ protectedRouter.patch("/grading/bands/:id", requireSchoolOrigin, requireSchoolCs
 protectedRouter.delete("/grading/bands/:id", requireSchoolOrigin, requireSchoolCsrf, grading.deleteBand)
 protectedRouter.get("/students", studentHandlers.listStudents)
 protectedRouter.post("/students", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.createStudent)
+protectedRouter.get("/students/import/templates/csv", peopleImportExport.studentTemplateCsvHandler)
+protectedRouter.get("/students/import/templates/xlsx", peopleImportExport.studentTemplateXlsxHandler)
+protectedRouter.post(
+  "/students/import/preview",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  importUpload.single("file"),
+  peopleImportExport.previewStudentImportHandler,
+)
+protectedRouter.get("/students/import/:batchId", peopleImportExport.listStudentImportRows)
+protectedRouter.get("/students/import/:batchId/status", peopleImportExport.studentImportStatus)
+protectedRouter.post(
+  "/students/import/:batchId/confirm",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  peopleImportExport.confirmStudentImportHandler,
+)
+protectedRouter.get("/students/import/:batchId/errors.csv", peopleImportExport.studentImportErrorsCsv)
+protectedRouter.get("/students/export/fields", peopleImportExport.studentExportFields)
+protectedRouter.post("/students/export/count", peopleImportExport.studentExportCount)
+protectedRouter.post(
+  "/students/export",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  peopleImportExport.studentExportDownload,
+)
 protectedRouter.get("/students/drafts/current", studentHandlers.getDraft)
 protectedRouter.patch("/students/drafts/:id", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.saveDraft)
 protectedRouter.delete("/students/drafts/:id", requireSchoolOrigin, requireSchoolCsrf, studentHandlers.discardDraft)
@@ -338,6 +366,32 @@ protectedRouter.post(
 )
 protectedRouter.get("/teachers", teacherHandlers.listTeachers)
 protectedRouter.post("/teachers", requireSchoolOrigin, requireSchoolCsrf, teacherHandlers.createTeacher)
+protectedRouter.get("/teachers/import/templates/csv", peopleImportExport.teacherTemplateCsvHandler)
+protectedRouter.get("/teachers/import/templates/xlsx", peopleImportExport.teacherTemplateXlsxHandler)
+protectedRouter.post(
+  "/teachers/import/preview",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  importUpload.single("file"),
+  peopleImportExport.previewTeacherImportHandler,
+)
+protectedRouter.get("/teachers/import/:batchId", peopleImportExport.listTeacherImportRows)
+protectedRouter.get("/teachers/import/:batchId/status", peopleImportExport.teacherImportStatus)
+protectedRouter.post(
+  "/teachers/import/:batchId/confirm",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  peopleImportExport.confirmTeacherImportHandler,
+)
+protectedRouter.get("/teachers/import/:batchId/errors.csv", peopleImportExport.teacherImportErrorsCsv)
+protectedRouter.get("/teachers/export/fields", peopleImportExport.teacherExportFields)
+protectedRouter.post("/teachers/export/count", peopleImportExport.teacherExportCount)
+protectedRouter.post(
+  "/teachers/export",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  peopleImportExport.teacherExportDownload,
+)
 protectedRouter.get("/teachers/drafts/current", teacherHandlers.getDraft)
 protectedRouter.patch(
   "/teachers/drafts/:id",
@@ -398,6 +452,14 @@ protectedRouter.post(
 )
 protectedRouter.get("/parents/student-search", parentHandlers.searchStudents)
 protectedRouter.get("/parents", parentHandlers.listParents)
+protectedRouter.get("/parents/export/fields", peopleImportExport.parentExportFields)
+protectedRouter.post("/parents/export/count", peopleImportExport.parentExportCount)
+protectedRouter.post(
+  "/parents/export",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  peopleImportExport.parentExportDownload,
+)
 protectedRouter.post("/parents", requireSchoolOrigin, requireSchoolCsrf, parentHandlers.createParent)
 protectedRouter.get("/parents/drafts/current", parentHandlers.getDraft)
 protectedRouter.patch(

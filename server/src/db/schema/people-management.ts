@@ -44,6 +44,17 @@ export const staffDraftStatus = pgEnum("staff_draft_status", ["draft", "submitte
 
 export const parentDraftStatus = pgEnum("parent_draft_status", ["draft", "submitted", "discarded"])
 
+export const peopleImportKind = pgEnum("people_import_kind", ["student", "teacher"])
+
+export const peopleImportBatchStatus = pgEnum("people_import_batch_status", [
+  "previewed",
+  "processing",
+  "completed",
+  "failed",
+])
+
+export const peopleImportRowStatus = pgEnum("people_import_row_status", ["valid", "warning", "error", "duplicate"])
+
 export const schoolDepartments = pgTable(
   "school_departments",
   {
@@ -296,6 +307,70 @@ export const parentAccounts = pgTable(
   ],
 )
 
+export const peopleImportBatches = pgTable(
+  "people_import_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    actorAdminId: uuid("actor_admin_id")
+      .notNull()
+      .references(() => schoolAdminAccounts.id),
+    kind: peopleImportKind("kind").notNull(),
+    status: peopleImportBatchStatus("status").notNull().default("previewed"),
+    originalFilename: text("original_filename"),
+    summary: jsonb("summary"),
+    confirmIdempotencyKey: text("confirm_idempotency_key"),
+    totalRows: integer("total_rows").notNull().default(0),
+    validRows: integer("valid_rows").notNull().default(0),
+    warningRows: integer("warning_rows").notNull().default(0),
+    errorRows: integer("error_rows").notNull().default(0),
+    duplicateRows: integer("duplicate_rows").notNull().default(0),
+    importedCount: integer("imported_count").notNull().default(0),
+    skippedCount: integer("skipped_count").notNull().default(0),
+    failedCount: integer("failed_count").notNull().default(0),
+    parentsCreatedCount: integer("parents_created_count").notNull().default(0),
+    parentsLinkedCount: integer("parents_linked_count").notNull().default(0),
+    portalAccountsCreated: integer("portal_accounts_created").notNull().default(0),
+    errorMessage: text("error_message"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("people_import_batches_school_created_idx").on(table.schoolId, table.createdAt),
+    uniqueIndex("people_import_batches_idempotency_key")
+      .on(table.schoolId, table.confirmIdempotencyKey)
+      .where(sql`confirm_idempotency_key IS NOT NULL`),
+  ],
+)
+
+export const peopleImportRows = pgTable(
+  "people_import_rows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => peopleImportBatches.id, { onDelete: "cascade" }),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    rowNumber: integer("row_number").notNull(),
+    originalValues: jsonb("original_values").notNull(),
+    mappedPayload: jsonb("mapped_payload"),
+    status: peopleImportRowStatus("status").notNull(),
+    issues: jsonb("issues").notNull().default([]),
+    previewLabel: text("preview_label"),
+    resultEntityId: uuid("result_entity_id"),
+    resultError: text("result_error"),
+    parentsCreated: integer("parents_created").notNull().default(0),
+    parentsLinked: integer("parents_linked").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("people_import_rows_batch_row_idx").on(table.batchId, table.rowNumber)],
+)
+
 export const peopleManagementTables = {
   schoolDepartments,
   schoolStaffCounters,
@@ -308,4 +383,6 @@ export const peopleManagementTables = {
   classTeacherAssignments,
   parentRegistrationDrafts,
   parentAccounts,
+  peopleImportBatches,
+  peopleImportRows,
 }

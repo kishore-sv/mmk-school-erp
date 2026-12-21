@@ -28,6 +28,11 @@ export function resetDbForTests(): void {
   database = null
 }
 
+/** Drop the singleton client so the next query opens a fresh Postgres connection. */
+export function resetDbConnection(): void {
+  database = null
+}
+
 export async function checkDatabase(): Promise<boolean> {
   try {
     await getDb().execute(sql`select 1`)

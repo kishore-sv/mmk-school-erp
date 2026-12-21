@@ -19,6 +19,7 @@ import { ApiError } from "../../platform/errors"
 import { insertSchoolAudit } from "../audit"
 import { allocatePortalLoginUsername } from "../portal/portal-login-username"
 import { markDraftSubmitted } from "./student-drafts.service"
+import { assertPasswordPolicy, hashPassword } from "../../platform/auth/password"
 import { hashInitialStudentPassword } from "./student-credentials"
 import { verifyStudentPhotoUpload } from "./student-photos.service"
 import type { StudentCreate, StudentDirectoryQuery, StudentUpdate } from "./students.schemas"
@@ -169,13 +170,11 @@ function studentPublic(row: typeof students.$inferSelect, enrollment?: typeof st
   }
 }
 
-export async function listStudents(school: ResolvedSchool, query: StudentDirectoryQuery) {
-  const year = await resolveAcademicYearId(school.id, query.academicYearId)
-  const db = getDb()
+function buildStudentDirectoryWhere(school: ResolvedSchool, academicYearId: string, query: StudentDirectoryQuery) {
   const filters = [
     eq(students.schoolId, school.id),
     eq(studentEnrollments.schoolId, school.id),
-    eq(studentEnrollments.academicYearId, year.id),
+    eq(studentEnrollments.academicYearId, academicYearId),
   ]
   if (query.status) {
     filters.push(eq(students.status, query.status))
@@ -198,8 +197,26 @@ export async function listStudents(school: ResolvedSchool, query: StudentDirecto
       )!,
     )
   }
+  return and(...filters)
+}
 
-  const whereClause = and(...filters)
+function studentDirectoryOrderBy(query: StudentDirectoryQuery) {
+  const direction = query.direction === "desc" ? desc : asc
+  return query.sort === "roll"
+    ? direction(studentEnrollments.rollNumber)
+    : query.sort === "created"
+      ? direction(students.createdAt)
+      : direction(students.displayName)
+}
+
+export async function listStudentIdsForExport(
+  school: ResolvedSchool,
+  query: StudentDirectoryQuery & { pageSize: number },
+) {
+  const year = await resolveAcademicYearId(school.id, query.academicYearId)
+  const db = getDb()
+  const whereClause = buildStudentDirectoryWhere(school, year.id, query)
+
   const countRow = await db
     .select({ total: count() })
     .from(students)
@@ -208,13 +225,40 @@ export async function listStudents(school: ResolvedSchool, query: StudentDirecto
   const total = Number(countRow[0]?.total ?? 0)
 
   const offset = (query.page - 1) * query.pageSize
-  const direction = query.direction === "desc" ? desc : asc
-  const orderBy =
-    query.sort === "roll"
-      ? direction(studentEnrollments.rollNumber)
-      : query.sort === "created"
-        ? direction(students.createdAt)
-        : direction(students.displayName)
+  const rows = await db
+    .select({ id: students.id })
+    .from(students)
+    .innerJoin(studentEnrollments, eq(studentEnrollments.studentId, students.id))
+    .where(whereClause)
+    .orderBy(studentDirectoryOrderBy(query))
+    .limit(query.pageSize)
+    .offset(offset)
+
+  const totalPages = Math.max(1, Math.ceil(total / query.pageSize))
+  return {
+    ids: rows.map((row) => row.id),
+    pagination: {
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+      totalPages,
+    },
+    academicYearId: year.id,
+  }
+}
+
+export async function listStudents(school: ResolvedSchool, query: StudentDirectoryQuery) {
+  const year = await resolveAcademicYearId(school.id, query.academicYearId)
+  const db = getDb()
+  const whereClause = buildStudentDirectoryWhere(school, year.id, query)
+  const countRow = await db
+    .select({ total: count() })
+    .from(students)
+    .innerJoin(studentEnrollments, eq(studentEnrollments.studentId, students.id))
+    .where(whereClause)
+  const total = Number(countRow[0]?.total ?? 0)
+
+  const offset = (query.page - 1) * query.pageSize
 
   const rows = await db
     .select({
@@ -230,7 +274,7 @@ export async function listStudents(school: ResolvedSchool, query: StudentDirecto
     .innerJoin(sections, eq(sections.id, studentEnrollments.sectionId))
     .innerJoin(academicYears, eq(academicYears.id, studentEnrollments.academicYearId))
     .where(whereClause)
-    .orderBy(orderBy)
+    .orderBy(studentDirectoryOrderBy(query))
     .limit(query.pageSize)
     .offset(offset)
 
@@ -249,23 +293,30 @@ export async function listStudents(school: ResolvedSchool, query: StudentDirecto
       : []
   const portalUsernameByStudent = new Map(portalAccounts.map((row) => [row.studentId, row.loginUsername]))
 
+  const guardians =
+    studentIds.length > 0
+      ? await db
+          .select({
+            studentId: guardianRelationships.studentId,
+            name: parentProfiles.fullName,
+            phone: parentProfiles.phone,
+          })
+          .from(guardianRelationships)
+          .innerJoin(parentProfiles, eq(parentProfiles.id, guardianRelationships.parentProfileId))
+          .where(
+            and(
+              eq(guardianRelationships.schoolId, school.id),
+              inArray(guardianRelationships.studentId, studentIds),
+              eq(guardianRelationships.isPrimary, true),
+              eq(guardianRelationships.status, "active"),
+            ),
+          )
+      : []
+  const guardianByStudent = new Map(guardians.map((row) => [row.studentId, row]))
+
   const items = await Promise.all(
     rows.map(async (row) => {
-      const [guardian] = await db
-        .select({
-          name: parentProfiles.fullName,
-          phone: parentProfiles.phone,
-        })
-        .from(guardianRelationships)
-        .innerJoin(parentProfiles, eq(parentProfiles.id, guardianRelationships.parentProfileId))
-        .where(
-          and(
-            eq(guardianRelationships.studentId, row.student.id),
-            eq(guardianRelationships.isPrimary, true),
-            eq(guardianRelationships.status, "active"),
-          ),
-        )
-        .limit(1)
+      const guardian = guardianByStudent.get(row.student.id)
       return {
         ...studentPublic(row.student, row.enrollment),
         gradeName: row.gradeName,
@@ -445,11 +496,16 @@ export async function getStudentDetail(school: ResolvedSchool, id: string, inclu
   }
 }
 
+export type CreateStudentOptions = {
+  initialPassword?: string
+}
+
 export async function createStudent(
   school: ResolvedSchool,
   adminId: string,
   body: StudentCreate,
   meta: Meta,
+  options?: CreateStudentOptions,
 ) {
   await assertPlacement(school.id, body.academicYearId, body.gradeId, body.sectionId)
   await assertRollAvailable(
@@ -562,7 +618,13 @@ export async function createStudent(
 
       if (body.enablePortalAccount ?? true) {
         const loginUsername = await allocatePortalLoginUsername(tx, school.id, school.schoolCode)
-        const passwordHash = await hashInitialStudentPassword(body.dateOfBirth)
+        let passwordHash: string
+        if (options?.initialPassword) {
+          assertPasswordPolicy(options.initialPassword)
+          passwordHash = await hashPassword(options.initialPassword)
+        } else {
+          passwordHash = await hashInitialStudentPassword(body.dateOfBirth)
+        }
         await tx.insert(studentAccounts).values({
           schoolId: school.id,
           studentId: student.id,

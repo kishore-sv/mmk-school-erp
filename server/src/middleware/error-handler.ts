@@ -1,9 +1,16 @@
 import type { ErrorRequestHandler } from "express"
 import { ZodError } from "zod"
 
+import { resetDbConnection } from "../db"
 import { ApiError } from "../features/platform/errors"
 import { mapKnownRequestError, requestErrorLogMeta } from "../lib/map-request-error"
 import { log } from "../utils/logger"
+
+function isBrokenPostgresConnection(error: unknown): boolean {
+  const meta = requestErrorLogMeta(error)
+  const text = meta.error ?? ""
+  return text.includes("ERR_POSTGRES_INVALID_MESSAGE") || text.includes("Failed to read data")
+}
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   if (res.headersSent) {
@@ -35,6 +42,10 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
       },
     })
     return
+  }
+
+  if (isBrokenPostgresConnection(error)) {
+    resetDbConnection()
   }
 
   const mapped = mapKnownRequestError(error)
