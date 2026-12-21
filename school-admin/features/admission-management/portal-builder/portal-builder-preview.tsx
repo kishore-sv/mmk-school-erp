@@ -27,9 +27,9 @@ export function PortalBuilderPreview({ className }: { className?: string }) {
     previewViewport === "mobile" ? "max-w-sm" : previewViewport === "tablet" ? "max-w-2xl" : "max-w-5xl"
 
   return (
-    <div className={cn("overflow-hidden rounded-xl border bg-muted/30 p-3", className)}>
-      <div className={cn("mx-auto overflow-hidden rounded-lg border bg-background shadow-sm transition-all", widthClass)}>
-        <PublicAdmissionsSiteRenderer
+    <div className={cn("overflow-hidden rounded-xl border bg-muted/30 p-3 w-full h-full", className)}>
+      <div className={cn("mx-auto overflow-hidden rounded-lg border bg-background shadow-sm transition-all w-full h-full", widthClass)}>
+        {/* <PublicAdmissionsSiteRenderer
           school={{
             name: state.school.name,
             email: (state.draft.settings as { general?: { publicEnquiryEmail?: string } }).general?.publicEnquiryEmail,
@@ -46,7 +46,8 @@ export function PortalBuilderPreview({ className }: { className?: string }) {
             applicationFeesEnabled: Boolean((cycle as { applicationFeeEnabled?: boolean })?.applicationFeeEnabled),
             formatDate: formatDisplayDate,
           }}
-        />
+        /> */}
+        <iframe src={state?.urls.publicUrl ?? ""} className="min-h-200 w-full" frameBorder="0" />
       </div>
     </div>
   )

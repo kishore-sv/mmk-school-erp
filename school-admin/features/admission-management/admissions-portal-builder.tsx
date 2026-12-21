@@ -14,6 +14,8 @@ import {
   PortalBuilderSettingsTab,
   PortalBuilderWorkflowTab,
 } from "@/features/admission-management/portal-builder/portal-builder-tabs"
+import Link from "next/link"
+import { IconArrowRight } from "@tabler/icons-react"
 
 const BUILDER_TABS = ["overview", "application-form", "admission-workflow", "domains", "settings"] as const
 const LEGACY_WEBSITE_TABS = new Set(["templates", "sections", "theme", "seo"])
@@ -48,7 +50,7 @@ function BuilderWorkspace({ initialTab }: { initialTab?: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tab = parseTab(initialTab ?? searchParams.get("tab"))
-  const { loading, apiAvailable } = usePortalBuilder()
+  const { loading, apiAvailable, state } = usePortalBuilder()
 
   const setTab = useCallback(
     (next: string) => {
@@ -79,9 +81,14 @@ function BuilderWorkspace({ initialTab }: { initialTab?: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-muted-foreground text-sm">
-        Configure the application form, admission cycles, and domains. Manage the public website under Public website.
-      </p>
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">
+          Configure the application form, admission cycles, and domains. Manage the public website under Public website.
+        </p>
+        <Link className="text-sm underline-offset-4 group hover:underline" href={state?.urls.publicUrl ?? ""} target="_blank">
+          View live site <IconArrowRight className="inline-block w-4 h-4 ml-1  group-hover:-rotate-45 transition-transform duration-200" />
+        </Link>
+      </div>
       <BuilderHeader />
       <PortalBuilderSaveBar />
       <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">

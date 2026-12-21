@@ -188,7 +188,7 @@ export function ProfileEditor() {
         />
         <BrandingField
           label="School banner"
-          hint="PNG, JPEG, or WebP. Recommended 1600 × 400 px. Up to 8 MB."
+          hint="PNG, JPEG, or WebP. Recommended 1440 × 1800 px portrait. This size fits the school portal login page. Up to 8 MB."
           preview={profile.bannerUrl}
           onFile={(file) => void upload("banner", file)}
           onRemove={() => void remove("banner")}
