@@ -48,6 +48,7 @@ import * as help from "../help/help.controller"
 import { requireAdmissionApplicant } from "./admissions/admission-applicant.middleware"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
+import * as analytics from "./analytics/analytics.controller"
 import { schoolAdminRealtimeRouter } from "../realtime/realtime.routes"
 
 export const schoolRouter = Router()
@@ -151,6 +152,12 @@ protectedRouter.use(
 )
 protectedRouter.get("/authorization/catalog", schoolAdmins.permissionCatalog)
 protectedRouter.get("/dashboard/summary", dashboard.getDashboardSummary)
+protectedRouter.get("/analytics/overview", analytics.overview)
+protectedRouter.get("/analytics/students", analytics.students)
+protectedRouter.get("/analytics/attendance", analytics.attendance)
+protectedRouter.get("/analytics/teachers", analytics.teachers)
+protectedRouter.get("/analytics/admissions", analytics.admissions)
+protectedRouter.get("/analytics/examinations", analytics.examinations)
 protectedRouter.use("/realtime", schoolAdminRealtimeRouter)
 
 const adminWrite = [requireSchoolOrigin, requireSchoolCsrf] as const

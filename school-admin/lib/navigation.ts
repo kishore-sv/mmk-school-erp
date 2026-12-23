@@ -296,6 +296,11 @@ export const navigation: NavSection[] = [
         description:
           "Operational reports for Indian schools: filters, export formats (CSV, Excel, PDF), audience, and links to the module screens that hold the data today.",
       },
+      {
+        title: "School Analytics",
+        href: "/reports-analytics/analytics",
+        description: "Monitor school performance, student activity and academic operations.",
+      },
     ],
   },
   {

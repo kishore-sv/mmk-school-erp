@@ -27,6 +27,7 @@ type PrefixRule = {
   resource: string
   matchResource?: (path: string) => string
   action?: (path: string, method: string) => string | undefined
+  readAlsoGrantedBy?: readonly string[]
 }
 
 const PREFIX_RULES: PrefixRule[] = [
@@ -133,6 +134,11 @@ const PREFIX_RULES: PrefixRule[] = [
   { prefix: "/fees", resource: "fee.structures" },
   { prefix: "/transport/routes", resource: "transport.routes" },
   { prefix: "/transport/vehicles", resource: "transport.vehicles" },
+  {
+    prefix: "/analytics",
+    resource: "reports.analytics",
+    readAlsoGrantedBy: ["reports.catalogue"],
+  },
   { prefix: "/audit-events", resource: "settings.audit" },
   { prefix: "/homework", resource: "learning.homework" },
   { prefix: "/admission-portal-builder", resource: "admission.portal" },
@@ -183,7 +189,10 @@ export function apiRouteRequirement(path: string, method: string): ApiRouteRequi
     const resource = rule.matchResource?.(normalized) ?? rule.resource
     const action = rule.action?.(normalized, verb)
     const level = action ? "write" : levelForMethod(verb)
-    return withAcademicReferenceDelegates({ resource, level, action }, verb)
+    return withAcademicReferenceDelegates(
+      { resource, level, action, readAlsoGrantedBy: rule.readAlsoGrantedBy },
+      verb,
+    )
   }
 
   return null

@@ -26,6 +26,7 @@ import { NotificationsInbox } from "@/features/communication/notifications-inbox
 import { PlatformAnnouncementsInbox } from "@/features/communication/platform-announcements-inbox"
 import { SchoolAnnouncementsManager } from "@/features/communication/school-announcements-manager"
 import { ReportCatalogue } from "@/features/reports-analytics/report-catalogue"
+import { SchoolAnalyticsPage } from "@/features/reports-analytics/school-analytics-page"
 import { HomeworkManager } from "@/features/learning/homework-manager"
 import { AuditLog } from "@/features/settings-permissions/audit-log"
 import { PaymentGatewaysSettings } from "@/features/settings-permissions/payment-gateways-settings"
@@ -109,6 +110,7 @@ export default async function SectionPage({
       {item.href === "/notifications-communication/platform-announcements" ? <PlatformAnnouncementsInbox /> : null}
       {item.href === "/notifications-communication/notifications" ? <NotificationsInbox /> : null}
       {item.href === "/reports-analytics/catalogue" ? <ReportCatalogue /> : null}
+      {item.href === "/reports-analytics/analytics" ? <SchoolAnalyticsPage /> : null}
       {item.href === "/settings-permissions/security" ? <SecuritySettings /> : null}
       {item.href === "/settings-permissions/payment-gateways" ? <PaymentGatewaysSettings /> : null}
       {item.href === "/settings-permissions/audit" ? <AuditLog /> : null}

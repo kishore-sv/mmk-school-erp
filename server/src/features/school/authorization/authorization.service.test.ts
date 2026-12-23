@@ -42,3 +42,12 @@ test("collections-only admin can read grades and sections delegates", () => {
   expect(() => assertApiAuthorized(perms, gradesReq)).not.toThrow()
   expect(() => assertApiAuthorized(perms, sectionsReq)).not.toThrow()
 })
+
+test("report catalogue read can access analytics overview", () => {
+  const requirement = apiRouteRequirement("/analytics/overview", "GET")
+  expect(requirement?.resource).toBe("reports.analytics")
+  expect(requirement?.readAlsoGrantedBy).toContain("reports.catalogue")
+  expect(() =>
+    assertApiAuthorized(permissions({ "reports.catalogue": { read: true, write: false } }), requirement),
+  ).not.toThrow()
+})

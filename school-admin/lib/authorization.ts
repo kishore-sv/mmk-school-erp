@@ -11,6 +11,12 @@ export type ClientAuthorization = {
 
 const UNIVERSAL_READ_HREFS = new Set(["/help"])
 
+/** Page read granted when the mapped resource or any alias has read access. */
+const PAGE_READ_ALIASES: Record<string, readonly string[]> = {
+  "reports.analytics": ["reports.catalogue"],
+  "reports.catalogue": ["reports.analytics"],
+}
+
 export function canReadPage(authorization: ClientAuthorization | null | undefined, href: string): boolean {
   if (!authorization) {
     return false
@@ -26,7 +32,11 @@ export function canReadPage(authorization: ClientAuthorization | null | undefine
   if (!key) {
     return false
   }
-  return Boolean(authorization.pages[key]?.read)
+  if (authorization.pages[key]?.read) {
+    return true
+  }
+  const aliases = PAGE_READ_ALIASES[key]
+  return aliases?.some((alias) => authorization.pages[alias]?.read) ?? false
 }
 
 export function canWritePage(authorization: ClientAuthorization | null | undefined, resourceKey: string): boolean {

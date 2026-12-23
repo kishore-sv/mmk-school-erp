@@ -39,17 +39,19 @@ export type HelpSummary = {
 
 const platformQuery = "platform=mobile"
 
+const HELP_BASE = "/v1/mobile/portal/help"
+
 export function fetchHelpSummary() {
-  return mobileApi<HelpSummary>(`/portal/help/summary?${platformQuery}`)
+  return mobileApi<HelpSummary>(`${HELP_BASE}/summary?${platformQuery}`)
 }
 
 export function searchHelp(q: string) {
   const params = new URLSearchParams({ q, platform: "mobile" })
-  return mobileApi<{ articles: HelpArticle[] }>(`/portal/help/search?${params}`)
+  return mobileApi<{ articles: HelpArticle[] }>(`${HELP_BASE}/search?${params}`)
 }
 
 export function fetchHelpArticle(slug: string) {
   return mobileApi<{ article: HelpArticleDetail }>(
-    `/portal/help/articles/${encodeURIComponent(slug)}?${platformQuery}`,
+    `${HELP_BASE}/articles/${encodeURIComponent(slug)}?${platformQuery}`,
   )
 }

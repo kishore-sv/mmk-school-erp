@@ -49,6 +49,7 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
   { key: "communication.announcements", label: "Announcements", group: "Communication", href: "/notifications-communication/announcements" },
   { key: "communication.notifications", label: "Notifications", group: "Communication", href: "/notifications-communication/notifications" },
   { key: "reports.catalogue", label: "Report catalogue", group: "Reports & Analytics", href: "/reports-analytics/catalogue" },
+  { key: "reports.analytics", label: "School analytics", group: "Reports & Analytics", href: "/reports-analytics/analytics" },
   { key: "settings.security", label: "Security", group: "Settings & Permissions", href: "/settings-permissions/security" },
   { key: "settings.audit", label: "Audit", group: "Settings & Permissions", href: "/settings-permissions/audit" },
   { key: "admin.roles_permissions", label: "Roles & permissions", group: "Admins", href: "/admins/roles-permissions" },

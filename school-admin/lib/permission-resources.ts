@@ -39,6 +39,7 @@ const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   { key: "communication.announcements", href: "/notifications-communication/platform-announcements" },
   { key: "communication.notifications", href: "/notifications-communication/notifications" },
   { key: "reports.catalogue", href: "/reports-analytics/catalogue" },
+  { key: "reports.analytics", href: "/reports-analytics/analytics" },
   { key: "settings.security", href: "/settings-permissions/security" },
   { key: "settings.audit", href: "/settings-permissions/audit" },
   { key: "admin.roles_permissions", href: "/admins/roles-permissions" },
