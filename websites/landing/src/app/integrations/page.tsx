@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 
 export const metadata = createMetadata({
   title: "Integrations",
-  description: "Configurable push, email, SMS, WhatsApp, and school fee payment options for MMK School ERP. No provider is claimed as already connected.",
+  description: "Configurable push, email, and school fee payment options for MMK School ERP. No provider is claimed as already connected.",
   path: "/integrations",
 })
 

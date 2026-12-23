@@ -148,7 +148,7 @@ export function HomePage() {
         <PageContainer className="py-16 md:py-24">
           <h2 className="max-w-xl text-2xl font-semibold">Parent and student engagement</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Guardians see the children linked to them. Students see their own classwork and published results. Notices can be limited to a class or role. Email, SMS, and WhatsApp are configurable channels, not assumed connections.
+            Guardians see the children linked to them. Students see their own classwork and published results. Notices can be limited to a class or role. Email and push are configurable channels, not assumed connections.
           </p>
           <div className="mt-6 flex flex-wrap gap-4 text-sm">
             <Link className="underline-offset-4 hover:underline" href="/platform/parent-portal">Parent portal</Link>

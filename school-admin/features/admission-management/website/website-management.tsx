@@ -98,9 +98,6 @@ function WebsiteWorkspace({ initialTab }: { initialTab?: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-muted-foreground text-sm">
-        Manage the public multi-page school website. Use Save and publish to update the live site.
-      </p>
       <WebsiteHeader />
       <PortalBuilderSaveBar />
       <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4 px-1 pt-1 sm:px-2">

@@ -338,7 +338,7 @@ export const modules: ModuleRecord[] = [
     slug: "notifications-communication",
     title: "Notifications and Communication",
     definition:
-      "Notifications and communication lets the school compose announcements, choose an audience, and send them in the app, with email, SMS, WhatsApp, and push available as configurable channels.",
+      "Notifications and communication lets the school compose announcements, choose an audience, and send them in the app, with email and push available as configurable channels.",
     problem:
       "A class notice sent to the whole school creates noise, and the office cannot see who it was meant for.",
     whoUses: ["School administrators", "Teachers with permission", "Parents and students as recipients"],
@@ -351,7 +351,7 @@ export const modules: ModuleRecord[] = [
       "Audience, role, class, and section targeting",
       "Templates",
       "In-app and push notifications",
-      "Configurable email, SMS, and WhatsApp",
+      "Configurable email and push",
       "Delivery history and preferences",
     ],
     related: ["parent-management", "calendar-events"],

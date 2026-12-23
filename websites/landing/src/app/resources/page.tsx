@@ -53,7 +53,8 @@ export default function Page() {
               </li>
             ))}
           </ul>
-          <Separator className="mask-radial-faded mt-8 mb-6" />
+          <p className="mt-4 text-sm text-muted-foreground">More videos coming soon...</p>
+          <Separator className="mask-radial-faded mt-4 mb-6" />
           <div className="flex gap-2">
           <Button variant="outline" className="w-fit group flex items-center gap-2">
             <IconBrandYoutube className="w-4 h-4 group-hover:text-red-500 group-hover:scale-110 transition-all duration-300 ease-in-out" />

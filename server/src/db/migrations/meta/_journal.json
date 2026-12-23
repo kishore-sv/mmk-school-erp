@@ -351,6 +351,13 @@
       "when": 1799678400000,
       "tag": "0049_help_center",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1799764800000,
+      "tag": "0050_hall_ticket_custom_instructions",
+      "breakpoints": true
     }
   ]
 }

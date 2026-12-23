@@ -350,7 +350,7 @@ export const features: FeatureRecord[] = [
     howItWorks: ['Compose the message', 'Select role, class, or section', 'Send and review history'],
     capabilities: ['Audience selection', 'Templates', 'In-app notices', 'Delivery history'],
     audiences: ['Administrators', 'Authorised teachers'],
-    faqs: [{ question: 'Are SMS and WhatsApp always connected?', answer: 'They are configurable channels. A provider is not implied to be already connected.' }],
+    faqs: [{ question: 'Which channels are available?', answer: 'In-app notices, push notifications, and email are the channels described for MMK School ERP today.' }],
   },
   {
     slug: 'parent-communication',

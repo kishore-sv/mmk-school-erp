@@ -64,6 +64,8 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
   const [saveState, setSaveState] = useState<SaveState>("idle")
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "tablet" | "mobile">("desktop")
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
+  const stateRef = useRef(state)
+  stateRef.current = state
 
   const syncSavedDraft = useCallback((next: PortalBuilderState) => {
     setSavedDraftKey(draftSnapshotKey(next.draft))
@@ -125,17 +127,15 @@ export function PortalBuilderProvider({ children }: { children: ReactNode }) {
 
   const persistDraft = useCallback(
     async (body: Record<string, unknown>) => {
-      let snapshot: PortalBuilderState | null = null
-      setState((prev) => {
-        if (!prev) {
-          return prev
-        }
-        snapshot = { ...prev, draft: applyDraftPatch(prev.draft, body) }
-        return snapshot
-      })
-      if (!snapshot) {
+      const prev = stateRef.current
+      if (!prev) {
         return
       }
+      const snapshot: PortalBuilderState = {
+        ...prev,
+        draft: applyDraftPatch(prev.draft, body),
+      }
+      setState(snapshot)
       setSaveState("saving")
       try {
         await savePortalBuilderDraft({

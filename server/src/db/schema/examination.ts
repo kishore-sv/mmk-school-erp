@@ -492,6 +492,7 @@ export const examinationDocumentPdfSettings = pgTable("examination_document_pdf_
   showSealArea: boolean("show_seal_area").notNull().default(false),
   showSubjectCode: boolean("show_subject_code").notNull().default(false),
   showExaminationInstructions: boolean("show_examination_instructions").notNull().default(true),
+  hallTicketInstructions: jsonb("hall_ticket_instructions").$type<string[] | null>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
 

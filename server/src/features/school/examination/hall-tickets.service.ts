@@ -27,6 +27,7 @@ import type { ExaminationDocumentPdfSettingsUpdate, HallTicketGenerate } from ".
 import {
   buildHallTicketPdf,
   buildZipFromFiles,
+  DEFAULT_HALL_TICKET_INSTRUCTIONS,
   downloadObjectBytes,
   type ExaminationPdfSettings,
   type HallTicketPdfStudent,
@@ -37,6 +38,20 @@ import { computeDurationLabel, type TimetableScheduleSnapshotRow } from "./timet
 
 function hashPdfSettings(settings: ExaminationPdfSettings): string {
   return createHash("sha256").update(JSON.stringify(settings)).digest("hex")
+}
+
+function rowToPdfSettings(row: typeof examinationDocumentPdfSettings.$inferSelect): ExaminationPdfSettings {
+  return {
+    showLogo: row.showLogo,
+    showStudentPhoto: row.showStudentPhoto,
+    showAddress: row.showAddress,
+    showContactDetails: row.showContactDetails,
+    showSignatureArea: row.showSignatureArea,
+    showSealArea: row.showSealArea,
+    showSubjectCode: row.showSubjectCode,
+    showExaminationInstructions: row.showExaminationInstructions,
+    hallTicketInstructions: row.hallTicketInstructions ?? null,
+  }
 }
 
 export async function getOrCreatePdfSettings(schoolId: string): Promise<ExaminationPdfSettings> {
@@ -57,18 +72,10 @@ export async function getOrCreatePdfSettings(schoolId: string): Promise<Examinat
       showSealArea: false,
       showSubjectCode: false,
       showExaminationInstructions: true,
+      hallTicketInstructions: null,
     }
   }
-  return {
-    showLogo: row.showLogo,
-    showStudentPhoto: row.showStudentPhoto,
-    showAddress: row.showAddress,
-    showContactDetails: row.showContactDetails,
-    showSignatureArea: row.showSignatureArea,
-    showSealArea: row.showSealArea,
-    showSubjectCode: row.showSubjectCode,
-    showExaminationInstructions: row.showExaminationInstructions,
-  }
+  return rowToPdfSettings(row)
 }
 
 export async function updatePdfSettings(
@@ -90,6 +97,9 @@ export async function updatePdfSettings(
   if (body.showExaminationInstructions !== undefined) {
     patch.showExaminationInstructions = body.showExaminationInstructions
   }
+  if (body.hallTicketInstructions !== undefined) {
+    patch.hallTicketInstructions = body.hallTicketInstructions
+  }
   const [row] = await db
     .update(examinationDocumentPdfSettings)
     .set(patch)
@@ -106,7 +116,7 @@ export async function updatePdfSettings(
     userAgent: meta.userAgent,
     correlationId: meta.correlationId,
   })
-  return row
+  return rowToPdfSettings(row!)
 }
 
 async function loadExamination(schoolId: string, examinationId: string) {
@@ -274,6 +284,8 @@ export async function getAdminHallTicketState(school: ResolvedSchool, examinatio
     eligibleStudentCount: enrollments.length,
     eligibleStudents,
     pdfSettings: settings,
+    timetableGeneralInstructions: published?.meta.generalInstructions ?? null,
+    systemDefaultHallTicketInstructions: [...DEFAULT_HALL_TICKET_INSTRUCTIONS],
     batch: batch
       ? {
           id: batch.id,

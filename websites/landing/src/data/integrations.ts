@@ -38,34 +38,6 @@ export const integrations: IntegrationRecord[] = [
     ],
   },
   {
-    slug: "sms",
-    title: "SMS Integration",
-    definition:
-      "SMS is a configurable channel for short school notices to people the school is allowed to message.",
-    detail: [
-      "Audience selection stays in the notification composer.",
-      "An SMS provider has to be configured before SMS is sent.",
-      "Parents can still read in-app notices if SMS is not enabled.",
-    ],
-    caveats: [
-      "The website does not claim a specific SMS operator is connected.",
-    ],
-  },
-  {
-    slug: "whatsapp",
-    title: "WhatsApp Integration",
-    definition:
-      "WhatsApp is a configurable communication channel for school notices, not a replacement for the parent or teacher portal.",
-    detail: [
-      "The school targets a role, class, or section first.",
-      "WhatsApp sending requires a provider configuration.",
-      "Classwork such as homework and the digital diary remains in the learning module.",
-    ],
-    caveats: [
-      "This is not a claim that a WhatsApp Business account is already connected.",
-    ],
-  },
-  {
     slug: "fee-payment-gateway",
     title: "School Fee Payment Gateway",
     definition:

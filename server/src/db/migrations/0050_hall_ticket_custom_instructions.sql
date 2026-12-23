@@ -1,0 +1,3 @@
+ALTER TABLE "examination_document_pdf_settings" ADD COLUMN "hall_ticket_instructions" jsonb;--> statement-breakpoint
+UPDATE "examination_hall_ticket_batches" SET "status" = 'outdated', "updated_at" = now() WHERE "status" IN ('pending', 'generating', 'ready', 'published');--> statement-breakpoint
+UPDATE "examination_hall_tickets" SET "status" = 'outdated', "updated_at" = now() WHERE "status" IN ('pending', 'generated');

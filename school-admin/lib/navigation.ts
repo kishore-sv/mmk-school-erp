@@ -143,14 +143,14 @@ export const navigation: NavSection[] = [
     description: "Teachers, departments, academic assignments, and portal access.",
     items: [
       {
-        title: "Teachers directory",
-        href: "/teacher-management/directory",
-        description: "Search and filter teachers, add new staff, and open individual profiles.",
-      },
-      {
         title: "Departments",
         href: "/teacher-management/departments",
         description: "Create departments, assign heads, and archive unused units.",
+      },
+      {
+        title: "Teachers directory",
+        href: "/teacher-management/directory",
+        description: "Search and filter teachers, add new staff, and open individual profiles.",
       },
     ],
   },

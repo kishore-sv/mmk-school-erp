@@ -227,6 +227,11 @@ export const examinationDocumentPdfSettingsSchema = z.object({
   showSealArea: z.boolean().optional(),
   showSubjectCode: z.boolean().optional(),
   showExaminationInstructions: z.boolean().optional(),
+  hallTicketInstructions: z
+    .array(z.string().trim().min(1).max(500))
+    .max(30)
+    .nullable()
+    .optional(),
 })
 
 export type StructureEntryCreate = z.infer<typeof structureEntryCreateSchema>

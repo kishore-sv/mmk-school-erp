@@ -271,44 +271,50 @@ export function AcademicYearsManager() {
         </CardHeader>
         <CardContent>
           <form className="flex flex-col gap-4" onSubmit={(event) => void save(event)}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Name" value={form.name} onChange={(value) => setForm((c) => ({ ...c, name: value }))} />
-              <Field
-                label="Code"
-                value={form.code}
-                disabled={editingActive}
-                onChange={(value) => setForm((c) => ({ ...c, code: value }))}
-              />
-              <StatusField
-                value={form.status}
-                onChange={(value) => setForm((c) => ({ ...c, status: value }))}
-              />
-              <Field
-                label="Start date"
-                type="date"
-                value={form.startDate}
-                disabled={editingActive}
-                onChange={(value) => setForm((c) => ({ ...c, startDate: value }))}
-              />
-              <Field
-                label="End date"
-                type="date"
-                value={form.endDate}
-                disabled={editingActive}
-                onChange={(value) => setForm((c) => ({ ...c, endDate: value }))}
-              />
-              <Field
-                label="Admission start"
-                type="date"
-                value={form.admissionStartDate}
-                onChange={(value) => setForm((c) => ({ ...c, admissionStartDate: value }))}
-              />
-              <Field
-                label="Admission end"
-                type="date"
-                value={form.admissionEndDate}
-                onChange={(value) => setForm((c) => ({ ...c, admissionEndDate: value }))}
-              />
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Field label="Name" value={form.name} onChange={(value) => setForm((c) => ({ ...c, name: value }))} />
+                <Field
+                  label="Code"
+                  value={form.code}
+                  disabled={editingActive}
+                  onChange={(value) => setForm((c) => ({ ...c, code: value }))}
+                />
+                <StatusField
+                  value={form.status}
+                  onChange={(value) => setForm((c) => ({ ...c, status: value }))}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Start date"
+                  type="date"
+                  value={form.startDate}
+                  disabled={editingActive}
+                  onChange={(value) => setForm((c) => ({ ...c, startDate: value }))}
+                />
+                <Field
+                  label="End date"
+                  type="date"
+                  value={form.endDate}
+                  disabled={editingActive}
+                  onChange={(value) => setForm((c) => ({ ...c, endDate: value }))}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Admission start"
+                  type="date"
+                  value={form.admissionStartDate}
+                  onChange={(value) => setForm((c) => ({ ...c, admissionStartDate: value }))}
+                />
+                <Field
+                  label="Admission end"
+                  type="date"
+                  value={form.admissionEndDate}
+                  onChange={(value) => setForm((c) => ({ ...c, admissionEndDate: value }))}
+                />
+              </div>
             </div>
             <Field
               label="Description (optional)"

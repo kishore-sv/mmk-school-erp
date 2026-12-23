@@ -23,7 +23,7 @@ export default function Page() {
         </section>
         <section>
           <h2 className="text-xl font-semibold">Product philosophy</h2>
-          <p className="mt-3 text-muted-foreground">Start from the school year and the people in it. Give each role only the work they do. Keep history when a student moves class. Say clearly when a channel such as SMS is configurable rather than already connected.</p>
+          <p className="mt-3 text-muted-foreground">Start from the school year and the people in it. Give each role only the work they do. Keep history when a student moves class. Say clearly when a channel such as email is configurable rather than already connected.</p>
         </section>
         <section>
           <h2 className="text-xl font-semibold">Digitisation, usability, and access</h2>

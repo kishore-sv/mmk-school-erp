@@ -1,6 +1,6 @@
 "use client"
 
-import { IconLoader2 } from "@tabler/icons-react"
+import { IconLoader2, IconPencil } from "@tabler/icons-react"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
@@ -20,9 +20,10 @@ import {
 import Link from "next/link"
 
 import { api } from "@/lib/api"
-import { notifyApiFailure, notifySuccess } from "@/lib/notify"
+import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
 import { AcademicScopeFilters } from "./academic-scope-filters"
+import { HallTicketInstructionsDialog } from "./hall-ticket-instructions-dialog"
 import { useAcademicScope } from "./use-academic-scope"
 
 type ExaminationOption = { id: string; structureName: string }
@@ -36,6 +37,7 @@ type PdfSettings = {
   showSealArea: boolean
   showSubjectCode: boolean
   showExaminationInstructions: boolean
+  hallTicketInstructions: string[] | null
 }
 
 type EligibleStudent = {
@@ -50,6 +52,8 @@ type HallTicketState = {
   eligibleStudentCount: number
   eligibleStudents: EligibleStudent[]
   pdfSettings: PdfSettings
+  timetableGeneralInstructions: string | null
+  systemDefaultHallTicketInstructions: string[]
   batch: {
     id: string
     status: string
@@ -76,7 +80,7 @@ function formatHallTicketBatchStatus(status: string): string {
   return status
 }
 
-const settingToggles: Array<{ key: keyof PdfSettings; label: string }> = [
+const settingToggles: Array<{ key: keyof Omit<PdfSettings, "hallTicketInstructions">; label: string }> = [
   { key: "showLogo", label: "Show school logo" },
   { key: "showStudentPhoto", label: "Show student photo" },
   { key: "showAddress", label: "Show school address" },
@@ -86,6 +90,20 @@ const settingToggles: Array<{ key: keyof PdfSettings; label: string }> = [
   { key: "showSubjectCode", label: "Show subject code" },
   { key: "showExaminationInstructions", label: "Show examination instructions" },
 ]
+
+function hallTicketInstructionsForEditor(settings: PdfSettings, state: HallTicketState): string[] {
+  if (settings.hallTicketInstructions !== null) {
+    return [...settings.hallTicketInstructions]
+  }
+  const fromTimetable = state.timetableGeneralInstructions?.trim()
+  if (fromTimetable) {
+    return fromTimetable
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  }
+  return [...state.systemDefaultHallTicketInstructions]
+}
 
 async function downloadBlob(path: string, filename: string) {
   const response = await fetch(`/api/v1/school${path}`, { credentials: "include" })
@@ -109,7 +127,10 @@ export function ExamHallTicketsTab() {
   const [settings, setSettings] = useState<PdfSettings | null>(null)
   const [students, setStudents] = useState<Array<{ enrollmentId: string; rollNumber: string; displayName: string }>>([])
   const [selectedEnrollmentIds, setSelectedEnrollmentIds] = useState<Set<string>>(new Set())
-  const [busyAction, setBusyAction] = useState<null | "generate" | "publish" | "saveSettings" | "downloadZip">(null)
+  const [busyAction, setBusyAction] = useState<
+    null | "generate" | "publish" | "saveSettings" | "saveInstructions" | "downloadZip"
+  >(null)
+  const [instructionsDialogOpen, setInstructionsDialogOpen] = useState(false)
 
   const allSelected = students.length > 0 && selectedEnrollmentIds.size === students.length
   const someSelected = selectedEnrollmentIds.size > 0 && !allSelected
@@ -184,6 +205,31 @@ export function ExamHallTicketsTab() {
   useEffect(() => {
     void loadState()
   }, [loadState])
+
+  async function saveInstructions(lines: string[]) {
+    if (lines.length === 0) {
+      notifyError("Add at least one instruction", "Hall tickets need at least one instruction line.")
+      return
+    }
+    setBusyAction("saveInstructions")
+    try {
+      const res = await api<{ settings: PdfSettings }>("/examination/hall-tickets/pdf-settings", {
+        method: "PATCH",
+        body: JSON.stringify({ hallTicketInstructions: lines }),
+      })
+      setSettings(res.settings)
+      if (state) {
+        setState({ ...state, pdfSettings: res.settings })
+      }
+      notifySuccess("Examination instructions saved.")
+      setInstructionsDialogOpen(false)
+      void loadState({ preserveSelection: true })
+    } catch (error) {
+      notifyApiFailure(error, "Instructions could not be saved.")
+    } finally {
+      setBusyAction(null)
+    }
+  }
 
   async function saveSettings() {
     if (!settings) {
@@ -413,14 +459,29 @@ export function ExamHallTicketsTab() {
           <CardContent className="space-y-3">
             {settingToggles.map((toggle) => (
               <div key={toggle.key} className="space-y-1">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={settings[toggle.key]}
-                    onChange={(event) => setSettings({ ...settings, [toggle.key]: event.target.checked })}
-                  />
-                  {toggle.label}
-                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={settings[toggle.key]}
+                      onChange={(event) => setSettings({ ...settings, [toggle.key]: event.target.checked })}
+                    />
+                    {toggle.label}
+                  </label>
+                  {toggle.key === "showExaminationInstructions" ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      disabled={controlsLocked || !state}
+                      onClick={() => setInstructionsDialogOpen(true)}
+                    >
+                      <IconPencil className="mr-1 size-3.5" />
+                      Edit
+                    </Button>
+                  ) : null}
+                </div>
                 {toggle.key === "showSignatureArea" ? (
                   <p className="text-muted-foreground pl-6 text-xs">
                     Upload the principal signature in{" "}
@@ -459,6 +520,16 @@ export function ExamHallTicketsTab() {
             </Button>
           </CardContent>
         </Card>
+      ) : null}
+
+      {settings && state ? (
+        <HallTicketInstructionsDialog
+          open={instructionsDialogOpen}
+          onOpenChange={setInstructionsDialogOpen}
+          initialLines={hallTicketInstructionsForEditor(settings, state)}
+          saving={busyAction === "saveInstructions"}
+          onSave={saveInstructions}
+        />
       ) : null}
 
       <Card>

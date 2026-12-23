@@ -25,7 +25,7 @@ import type { FeeProviderConfig } from "../fee-management/fee-types"
 
 type ProviderId = "paytm" | "razorpay"
 
-const PROVIDER_ORDER: ProviderId[] = ["paytm", "razorpay"]
+const PROVIDER_ORDER: ProviderId[] = ["razorpay", "paytm"]
 
 function resolveFocusedProvider(
   res: {
@@ -45,7 +45,7 @@ function resolveFocusedProvider(
   if (configured) {
     return configured
   }
-  return PROVIDER_ORDER.find((id) => res.globallyEnabledProviders.includes(id)) ?? "paytm"
+  return PROVIDER_ORDER.find((id) => res.globallyEnabledProviders.includes(id)) ?? "razorpay"
 }
 
 function providersForSelect(globallyEnabled: ProviderId[], active: ProviderId | null): ProviderId[] {

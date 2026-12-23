@@ -15,6 +15,8 @@ export type ExaminationPdfSettings = {
   showSealArea: boolean
   showSubjectCode: boolean
   showExaminationInstructions: boolean
+  /** When set, overrides timetable general instructions and system defaults on hall tickets. */
+  hallTicketInstructions: string[] | null
 }
 
 export type SchoolPdfBranding = {
@@ -258,7 +260,7 @@ export async function buildTimetablePdf(input: {
 const HALL_TICKET_MARGIN = 28
 const HALL_TICKET_INNER = 40
 const HALL_TICKET_FOOTER = 36
-const DEFAULT_HALL_TICKET_INSTRUCTIONS = [
+export const DEFAULT_HALL_TICKET_INSTRUCTIONS = [
   "Students must carry a printed copy of this hall ticket on every examination day.",
   "Students must enter the examination hall at least 15 minutes before the examination starts.",
   "Students arriving more than 15 minutes after the start will not be permitted to write the examination.",
@@ -342,6 +344,27 @@ function hallTicketInstructionLines(generalInstructions: string | null): string[
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean)
+}
+
+function numberInstructionLine(line: string, index: number): string {
+  const trimmed = line.trim()
+  if (!trimmed) {
+    return ""
+  }
+  return /^\d+\.\s/.test(trimmed) ? trimmed : `${index + 1}. ${trimmed}`
+}
+
+export function resolveHallTicketInstructionLines(
+  settings: ExaminationPdfSettings,
+  timetableGeneralInstructions: string | null,
+): string[] {
+  if (settings.hallTicketInstructions !== null) {
+    return settings.hallTicketInstructions
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map(numberInstructionLine)
+  }
+  return hallTicketInstructionLines(timetableGeneralInstructions)
 }
 
 function drawHallTicketBorder(page: PDFPage) {
@@ -645,7 +668,7 @@ export async function buildHallTicketPdf(input: {
   })
 
   if (input.settings.showExaminationInstructions) {
-    const instructions = hallTicketInstructionLines(input.context.generalInstructions)
+    const instructions = resolveHallTicketInstructionLines(input.settings, input.context.generalInstructions)
     ensureSpace(28)
     y -= 14
     page.drawText("IMPORTANT INSTRUCTIONS:", {

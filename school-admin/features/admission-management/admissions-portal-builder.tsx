@@ -39,9 +39,14 @@ function BuilderHeader() {
   }
 
   return (
-    <div>
+    <div className="flex items-center justify-between">
+      <div>
       <p className="text-lg font-semibold">{state.school.name} admissions portal</p>
-      <p className="text-muted-foreground text-sm">Code {state.school.schoolCode}</p>
+      <p className="text-muted-foreground text-sm">Code <span className="font-medium text-foreground">{state.school.schoolCode}</span></p>
+      </div>
+      <Link className="text-sm underline-offset-4 group hover:underline" href={state?.urls.publicUrl ?? ""} target="_blank">
+          View live site <IconArrowRight className="inline-block w-4 h-4 ml-1  group-hover:-rotate-45 transition-transform duration-200" />
+        </Link>
     </div>
   )
 }
@@ -81,14 +86,6 @@ function BuilderWorkspace({ initialTab }: { initialTab?: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-muted-foreground text-sm">
-          Configure the application form, admission cycles, and domains. Manage the public website under Public website.
-        </p>
-        <Link className="text-sm underline-offset-4 group hover:underline" href={state?.urls.publicUrl ?? ""} target="_blank">
-          View live site <IconArrowRight className="inline-block w-4 h-4 ml-1  group-hover:-rotate-45 transition-transform duration-200" />
-        </Link>
-      </div>
       <BuilderHeader />
       <PortalBuilderSaveBar />
       <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">

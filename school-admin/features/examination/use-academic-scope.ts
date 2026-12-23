@@ -60,7 +60,12 @@ export function useAcademicScope() {
     ])
 
     if (yearsResult.status === "rejected" || gradesResult.status === "rejected") {
-      const error = yearsResult.status === "rejected" ? yearsResult.reason : gradesResult.reason
+      const error =
+        yearsResult.status === "rejected"
+          ? yearsResult.reason
+          : gradesResult.status === "rejected"
+            ? gradesResult.reason
+            : new Error("Could not load academic data.")
       notifyApiFailure(error, "Could not load academic data.")
       return
     }
