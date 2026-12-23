@@ -29,7 +29,7 @@ test("parses a local admissions hostname", () => {
 })
 
 test("parses a production admissions hostname", () => {
-  const parsed = parseTenantHost("mmk-demo.admissions.mmkerp.com", config)
+  const parsed = parseTenantHost("mmk-mmk.admissions.mmkerp.com", config)
   expect(parsed).toEqual({ ok: true, app: "admissions", label: "mmk-demo" })
 })
 

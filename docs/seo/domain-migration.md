@@ -47,7 +47,7 @@ Production defaults in code and `.env.example`:
 | School admin | `{school-code}.admin.mmkerp.com` | `SCHOOL_ADMIN_PRODUCTION_BASE_DOMAIN=admin.mmkerp.com` |
 | Teacher/student/parent portal | `{school-code}.mmkerp.com` | `SCHOOL_PORTAL_PRODUCTION_BASE_DOMAIN=mmkerp.com` |
 | Blog | `https://blogs.mmkerp.com` | `websites/landing/src/config/site.ts` |
-| Admissions demo | `https://demo.admissions.mmkerp.com` | `websites/landing/src/config/site.ts` |
+| Admissions demo | `https://mmk.admissions.mmkerp.com` | `websites/landing/src/config/site.ts` |
 | Transactional email | `noreply@mmkerp.com`, `support@mmkerp.com` | `EMAIL_FROM`, `SUPPORT_EMAIL` in `server/src/config/env.ts` |
 
 Configure wildcard DNS (`*.mmkerp.com`, `*.admin.mmkerp.com`) and TLS at the host. School tenant labels must not collide with reserved hosts (`www`, `blogs`, `demo`, etc.).

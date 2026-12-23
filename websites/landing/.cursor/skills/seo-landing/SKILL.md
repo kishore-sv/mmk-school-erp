@@ -11,4 +11,4 @@ description: Technical SEO for www.mmkerp.com. Use when writing metadata, JSON-L
 - Open with a plain-language definition on module and feature pages.
 - Do not claim a search ranking.
 - Do not use meta keywords; rely on title, description, and content.
-- Blog (`blogs.mmkerp.com`), admissions demo (`demo.admissions.mmkerp.com`), and school tenants (`{code}.mmkerp.com`, `{code}.admin.mmkerp.com`) use other subdomains on `mmkerp.com`.
+- Blog (`blogs.mmkerp.com`), admissions demo (`mmk.admissions.mmkerp.com`), and school tenants (`{code}.mmkerp.com`, `{code}.admin.mmkerp.com`) use other subdomains on `mmkerp.com`.

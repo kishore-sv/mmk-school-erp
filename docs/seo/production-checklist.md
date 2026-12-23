@@ -46,7 +46,7 @@ bun run build
 
 - School portals: `{school}.mmkerp.com`, school admin: `{school}.admin.mmkerp.com` - see `docs/school-admin/tenant-domains.md`
 - Blog: `blogs.mmkerp.com`
-- Admissions demo: `demo.admissions.mmkerp.com`
+- Admissions demo: `mmk.admissions.mmkerp.com`
 - Transactional email from `@mmkerp.com` (SPF/DKIM on `mmkerp.com`)
 
 Plan separate Search Console properties or sitemaps if those surfaces are indexable products.
