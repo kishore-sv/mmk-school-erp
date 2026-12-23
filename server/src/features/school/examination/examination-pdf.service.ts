@@ -231,8 +231,8 @@ export async function buildTimetablePdf(input: {
       row.subjectName,
       formatHallTicketTime(row.examStartTime),
       formatHallTicketTime(row.examEndTime),
-      row.durationLabel ?? "—",
-      row.roomName ?? "—",
+      row.durationLabel ?? "-",
+      row.roomName ?? "-",
     ]
     for (let i = 0; i < columns.length; i += 1) {
       const text = values[i]!.length > 28 ? `${values[i]!.slice(0, 27)}…` : values[i]!
@@ -328,7 +328,7 @@ function formatHallTicketTime(value: string): string {
 
 function formatClassification(value: string | null | undefined): string {
   if (!value) {
-    return "—"
+    return "-"
   }
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
@@ -598,11 +598,11 @@ export async function buildHallTicketPdf(input: {
   sorted.forEach((row, index) => {
     const values = [
       String(index + 1),
-      ...(showSubjectCodeColumn ? [row.subjectCode?.trim() || "—"] : []),
+      ...(showSubjectCodeColumn ? [row.subjectCode?.trim() || "-"] : []),
       row.subjectName,
       formatClassification(row.classification),
       `${formatHallTicketDate(row.examDate)}\n${formatHallTicketTime(row.examStartTime)} - ${formatHallTicketTime(row.examEndTime)}`,
-      ...(showRoomColumn ? [row.roomName?.trim() || "—"] : []),
+      ...(showRoomColumn ? [row.roomName?.trim() || "-"] : []),
     ]
     const wrapped = values.map((value, columnIndex) =>
       value.includes("\n")

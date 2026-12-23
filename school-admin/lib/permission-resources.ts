@@ -2,8 +2,8 @@
 const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   { key: "dashboard", href: "/dashboard" },
   { key: "school_setup.profile", href: "/school-setup/profile" },
+  { key: "school_setup.profile", href: "/school-setup/help-support" },
   { key: "school_setup.academic_years", href: "/school-setup/academic-years" },
-  { key: "school_setup.shifts", href: "/school-setup/shifts" },
   { key: "school_setup.working_days", href: "/school-setup/working-days" },
   { key: "school_setup.calendar", href: "/school-setup/calendar" },
   { key: "academic.classes_sections", href: "/academic-management/classes" },
@@ -33,16 +33,16 @@ const RESOURCE_HREFS: Array<{ key: string; href: string }> = [
   { key: "learning.homework", href: "/learning-classroom/homework" },
   { key: "fee.structures", href: "/fee-management/structures" },
   { key: "fee.collections", href: "/fee-management/collections" },
-  { key: "transport.routes", href: "/transport-management/routes" },
   { key: "transport.vehicles", href: "/transport-management/vehicles" },
+  { key: "transport.routes", href: "/transport-management/routes" },
   { key: "communication.announcements", href: "/notifications-communication/announcements" },
   { key: "communication.announcements", href: "/notifications-communication/platform-announcements" },
   { key: "communication.notifications", href: "/notifications-communication/notifications" },
   { key: "reports.catalogue", href: "/reports-analytics/catalogue" },
   { key: "settings.security", href: "/settings-permissions/security" },
   { key: "settings.audit", href: "/settings-permissions/audit" },
-  { key: "admin.directory", href: "/admins" },
   { key: "admin.roles_permissions", href: "/admins/roles-permissions" },
+  { key: "admin.directory", href: "/admins" },
 ]
 
 export function resourceForHref(pathname: string): string | undefined {

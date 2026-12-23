@@ -1,12 +1,6 @@
-# School setup - shifts, working days, calendar
+# School setup - working days, calendar
 
 School Admin routes under `/school-setup/*`. Data is tenant-scoped to the signed-in school.
-
-## Shifts (`/school-setup/shifts`)
-
-- API: `GET/POST /v1/school/shifts`, `PATCH/DELETE /v1/school/shifts/{id}`
-- Fields: name, code, start/end time (**12-hour with AM/PM**, e.g. `8:00 AM`), optional description, status
-- End time must be after start time; shift codes are unique per school
 
 ## Working days (`/school-setup/working-days`)
 

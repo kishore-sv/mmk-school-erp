@@ -15,6 +15,7 @@ export const sectionTitles: Record<string, string> = {
   audit: "Audit logs and security",
   users: "Platform users",
   settings: "Settings",
+  "help-articles": "Help articles",
 }
 
 export function crumbsForPath(pathname: string): Crumb[] {

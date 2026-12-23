@@ -61,7 +61,6 @@ export function WorkingDaysManager() {
           <CardTitle className="text-base">Weekly pattern</CardTitle>
           <CardDescription>
             Choose which days the school normally operates. Holidays and exceptions are managed in the school calendar.
-            Shift-specific patterns can be added when timetables support them.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

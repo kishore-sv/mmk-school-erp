@@ -748,7 +748,7 @@ export function PortalBuilderSettingsTab() {
         <CardDescription>
           Disabling applications keeps the public website online while hiding Apply actions and blocking new application
           drafts. The live site uses the last published settings
-          {livePendingPublish ? " (you have unpublished changes — use Save and publish)." : "."}
+          {livePendingPublish ? " (you have unpublished changes - use Save and publish)." : "."}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-2">

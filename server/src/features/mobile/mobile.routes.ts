@@ -10,6 +10,7 @@ import {
 } from "./middleware"
 import { requirePortalPasswordChanged } from "../school/portal-auth/middleware"
 import * as portalFeaturesController from "../school/portal-features/controller"
+import * as helpPortal from "../help/help-portal.controller"
 import * as homework from "../homework/portal-homework.controller"
 import { mobileRealtimeRouter } from "../realtime/realtime.routes"
 
@@ -106,5 +107,11 @@ portalFeatures.post(
   "/homework/teacher/:id/attachments/uploads/:uploadId/complete",
   homework.portalTeacherCompleteAttachment,
 )
+portalFeatures.get("/help/support-contact", helpPortal.portalSupportContact)
+portalFeatures.get("/help/summary", helpPortal.portalHelpSummary)
+portalFeatures.get("/help/search", helpPortal.portalSearchArticles)
+portalFeatures.get("/help/articles", helpPortal.portalListArticles)
+portalFeatures.get("/help/articles/:slug", helpPortal.portalGetArticle)
+portalFeatures.post("/help/articles/:id/feedback", helpPortal.portalSubmitFeedback)
 portalFeatures.use("/realtime", mobileRealtimeRouter)
 mobileRouter.use("/portal", portalFeatures)

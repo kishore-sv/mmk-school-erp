@@ -10,6 +10,7 @@ import { monitoringRouter } from "./monitoring/monitoring.routes"
 import { paymentGatewaysRouter } from "./payment-gateways/payment-gateways.routes"
 import { settingsRouter } from "./settings/settings.routes"
 import { platformRealtimeRouter } from "../realtime/realtime.routes"
+import { platformHelpRouter } from "../help/help-platform.routes"
 
 export const platformRouter = Router()
 
@@ -22,3 +23,4 @@ platformRouter.use("/monitoring", monitoringRouter)
 platformRouter.use("/settings", settingsRouter)
 platformRouter.use("/payment-gateways", paymentGatewaysRouter)
 platformRouter.use("/realtime", requirePlatformAdmin, requirePasswordChanged, platformRealtimeRouter)
+platformRouter.use("/help", platformHelpRouter)

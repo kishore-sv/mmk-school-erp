@@ -15,6 +15,8 @@ import { PlatformPaymentGatewaysCard } from "./platform-payment-gateways"
 type PlatformSettings = {
   environment: string
   supportEmail: string
+  supportPhone: string | null
+  supportAvailability: string | null
   email: { provider: string; from: string; replyTo: string | null }
   storage: { provider: string; bucket: string; region: string }
   tenancy: {
@@ -126,6 +128,10 @@ export function PlatformSettingsPage() {
           <CardContent>
             <SettingRow label="Environment" value={settings.environment} />
             <SettingRow label="Support email" value={settings.supportEmail} />
+            {settings.supportPhone ? <SettingRow label="Support phone" value={settings.supportPhone} /> : null}
+            {settings.supportAvailability ? (
+              <SettingRow label="Support availability" value={settings.supportAvailability} />
+            ) : null}
             <SettingRow label="Email provider" value={settings.email.provider} />
             <SettingRow label="From address" value={settings.email.from} />
             {settings.email.replyTo ? (

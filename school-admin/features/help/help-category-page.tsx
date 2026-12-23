@@ -1,0 +1,52 @@
+"use client"
+
+import Link from "next/link"
+import { useEffect, useState } from "react"
+
+import { notifyApiFailure } from "@/lib/notify"
+
+import { fetchArticlesByCategory, fetchHelpCategories, type HelpArticleSummary } from "./help-api"
+
+export function HelpCategoryPage({ slug }: { slug: string }) {
+  const [title, setTitle] = useState(slug)
+  const [articles, setArticles] = useState<HelpArticleSummary[]>([])
+
+  useEffect(() => {
+    void fetchHelpCategories()
+      .then((res) => {
+        const cat = res.categories.find((c) => c.slug === slug)
+        if (cat) setTitle(cat.title)
+      })
+      .catch(() => undefined)
+    void fetchArticlesByCategory(slug)
+      .then((res) => setArticles(res.articles))
+      .catch((caught) => notifyApiFailure(caught, "Articles could not be loaded"))
+  }, [slug])
+
+  return (
+    <div className="flex max-w-2xl flex-col gap-4">
+      <div className="text-muted-foreground text-sm">
+        <Link href="/help" className="hover:text-foreground">
+          Help & Documentation
+        </Link>
+        <span className="mx-2">/</span>
+        <span>{title}</span>
+      </div>
+      <h1 className="text-xl font-semibold">{title}</h1>
+      {articles.length === 0 ? (
+        <p className="text-muted-foreground text-sm">No published articles in this category yet.</p>
+      ) : (
+        <ul className="space-y-3">
+          {articles.map((article) => (
+            <li key={article.id}>
+              <Link href={`/help/articles/${article.slug}`} className="font-medium hover:underline">
+                {article.title}
+              </Link>
+              <p className="text-muted-foreground text-sm">{article.summary}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

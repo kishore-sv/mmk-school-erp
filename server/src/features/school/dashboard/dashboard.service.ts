@@ -5,17 +5,15 @@ import { getDashboardOperations } from "./dashboard-operations.service"
 import * as grades from "../grades/grades.service"
 import * as profile from "../profile/profile.service"
 import * as sections from "../sections/sections.service"
-import * as shifts from "../shifts/shifts.service"
 import * as subjects from "../subjects/subjects.service"
 import * as workingDays from "../working-days/working-days.service"
 
 export async function getDashboardSummary(school: ResolvedSchool, permissions: EffectivePermissions) {
-  const [schoolProfile, years, gradeList, subjectList, shiftList, days] = await Promise.all([
+  const [schoolProfile, years, gradeList, subjectList, days] = await Promise.all([
     profile.getSchoolProfile(school),
     academicYears.listAcademicYears(school),
     grades.listGrades(school),
     subjects.listSubjects(school),
-    shifts.listShifts(school),
     workingDays.listWorkingDays(school),
   ])
 
@@ -42,7 +40,6 @@ export async function getDashboardSummary(school: ResolvedSchool, permissions: E
     gradeCount: gradeList.length,
     sectionCount,
     subjectCount: subjectList.length,
-    shiftCount: shiftList.length,
     workingDayCount: days.filter((day) => day.isWorking).length,
     operations,
   }

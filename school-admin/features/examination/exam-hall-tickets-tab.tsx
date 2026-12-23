@@ -368,7 +368,7 @@ export function ExamHallTicketsTab() {
               {state.timetablePublished ? (
                 <span className="text-green-700 dark:text-green-400">Published</span>
               ) : (
-                <span className="text-amber-700 dark:text-amber-400">Not published — publish the timetable first.</span>
+                <span className="text-amber-700 dark:text-amber-400">Not published - publish the timetable first.</span>
               )}
             </p>
             {state.batch ? (
@@ -386,10 +386,10 @@ export function ExamHallTicketsTab() {
                   </p>
                 ) : null}
                 {isGenerating ? (
-                  <p className="text-primary text-xs font-medium">Generating hall tickets — please wait…</p>
+                  <p className="text-primary text-xs font-medium">Generating hall tickets - please wait…</p>
                 ) : null}
                 {isPublishing ? (
-                  <p className="text-primary text-xs font-medium">Publishing hall tickets — please wait…</p>
+                  <p className="text-primary text-xs font-medium">Publishing hall tickets - please wait…</p>
                 ) : null}
                 {isPublished && state.batch.publishedAt ? (
                   <p className="text-muted-foreground text-xs">

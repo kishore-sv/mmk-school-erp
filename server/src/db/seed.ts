@@ -62,3 +62,5 @@ if (existing) {
 }
 
 await seedDevSchoolFromEnv(process.env)
+const { seedHelpArticles } = await import("./seed-help-articles")
+await seedHelpArticles(getDb())

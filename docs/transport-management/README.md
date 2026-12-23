@@ -52,8 +52,8 @@ Unique constraints: `(school_id, registration_number)`, `(school_id, route_code)
 
 ## UI
 
-- `/transport-management/routes`
 - `/transport-management/vehicles`
+- `/transport-management/routes`
 
 ## Migration
 

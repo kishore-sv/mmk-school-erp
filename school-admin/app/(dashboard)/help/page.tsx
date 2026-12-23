@@ -7,8 +7,8 @@ const section = navigationSection("/help")!
 export default function HelpPage() {
   return (
     <ModuleScreen
-      title={section.title}
-      description={section.description}
+      title="Help & Documentation"
+      description="Find guides, instructions and answers to help you manage your school efficiently."
       crumbs={[
         { label: "Dashboard", href: "/dashboard" },
         { label: section.title },

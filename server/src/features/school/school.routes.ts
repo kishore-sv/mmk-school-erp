@@ -19,7 +19,6 @@ import { brandingHandlers } from "./files/branding.controller"
 import * as academicYears from "./academic-years/academic-years.controller"
 import * as calendar from "./calendar/calendar.controller"
 import * as profile from "./profile/profile.controller"
-import * as shifts from "./shifts/shifts.controller"
 import * as workingDays from "./working-days/working-days.controller"
 import * as grades from "./grades/grades.controller"
 import * as sections from "./sections/sections.controller"
@@ -45,6 +44,7 @@ import * as admissionPublic from "./admissions/admission-public.controller"
 import * as admissionPortalBuilder from "./admissions/admission-portal-builder.controller"
 import * as admissionDashboard from "./admissions/admission-dashboard.controller"
 import * as portalPublic from "./portal-public/portal-public.controller"
+import * as help from "../help/help.controller"
 import { requireAdmissionApplicant } from "./admissions/admission-applicant.middleware"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
@@ -176,6 +176,15 @@ protectedRouter.patch(
   requireSchoolCsrf,
   portalPublic.updateAdminSettings,
 )
+protectedRouter.get("/help-support/settings", help.getSupportSettings)
+protectedRouter.patch("/help-support/settings", ...adminWrite, help.patchSupportSettings)
+protectedRouter.get("/help/platform-support", help.getPlatformSupport)
+protectedRouter.get("/help/categories", help.listSchoolAdminCategories)
+protectedRouter.get("/help/articles", help.listSchoolAdminArticles)
+protectedRouter.get("/help/articles/recent", help.recentSchoolAdminArticles)
+protectedRouter.get("/help/search", help.searchSchoolAdminArticles)
+protectedRouter.get("/help/articles/:slug", help.getSchoolAdminArticle)
+protectedRouter.post("/help/articles/:id/feedback", ...adminWrite, help.submitSchoolAdminFeedback)
 protectedRouter.get("/academic-years", academicYears.listAcademicYears)
 protectedRouter.post("/academic-years", requireSchoolOrigin, requireSchoolCsrf, academicYears.createAcademicYear)
 protectedRouter.patch("/academic-years/:id", requireSchoolOrigin, requireSchoolCsrf, academicYears.updateAcademicYear)
@@ -191,10 +200,6 @@ protectedRouter.post(
   requireSchoolCsrf,
   academicYears.deactivateAcademicYear,
 )
-protectedRouter.get("/shifts", shifts.listShifts)
-protectedRouter.post("/shifts", requireSchoolOrigin, requireSchoolCsrf, shifts.createShift)
-protectedRouter.patch("/shifts/:id", requireSchoolOrigin, requireSchoolCsrf, shifts.updateShift)
-protectedRouter.delete("/shifts/:id", requireSchoolOrigin, requireSchoolCsrf, shifts.deleteShift)
 protectedRouter.get("/working-days", workingDays.getWorkingDays)
 protectedRouter.patch("/working-days", requireSchoolOrigin, requireSchoolCsrf, workingDays.updateWorkingDays)
 protectedRouter.get("/calendar/settings", calendar.getCalendarSettings)

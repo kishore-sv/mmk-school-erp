@@ -1,5 +1,7 @@
 import { Router } from "express"
 
+import * as helpPortal from "../../help/help-portal.controller"
+
 import { requireSchoolAvailable, requireSchoolHost } from "../../../middleware/tenant-host"
 import { requirePortalPasswordChanged, requirePortalUser } from "../portal-auth/middleware"
 import * as controller from "./controller"
@@ -81,5 +83,16 @@ portalFeaturesRouter.post(
   requirePortalOrigin,
   requirePortalCsrf,
   homework.portalTeacherCompleteAttachment,
+)
+portalFeaturesRouter.get("/help/support-contact", helpPortal.portalSupportContact)
+portalFeaturesRouter.get("/help/summary", helpPortal.portalHelpSummary)
+portalFeaturesRouter.get("/help/search", helpPortal.portalSearchArticles)
+portalFeaturesRouter.get("/help/articles", helpPortal.portalListArticles)
+portalFeaturesRouter.get("/help/articles/:slug", helpPortal.portalGetArticle)
+portalFeaturesRouter.post(
+  "/help/articles/:id/feedback",
+  requirePortalOrigin,
+  requirePortalCsrf,
+  helpPortal.portalSubmitFeedback,
 )
 portalFeaturesRouter.use("/realtime", portalRealtimeRouter)

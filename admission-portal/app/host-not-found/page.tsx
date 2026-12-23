@@ -7,7 +7,7 @@ export default function HostNotFoundPage() {
         <AdmissionEmptyState
           title="School admissions site not found"
           description={
-            "Use your school's admissions web address—for example school-code.localhost:3003 while developing locally, or the subdomain your school shared with parents."
+            "Use your school's admissions web address-for example school-code.localhost:3003 while developing locally, or the subdomain your school shared with parents."
           }
         />
       </div>

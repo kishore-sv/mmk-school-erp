@@ -50,4 +50,7 @@ for (const migration of migrations) {
   })
 }
 
+const { seedHelpArticles } = await import("./seed-help-articles")
+await seedHelpArticles(db)
+
 console.log("Migrations applied.")

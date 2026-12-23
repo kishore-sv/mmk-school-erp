@@ -346,7 +346,7 @@ export const REPORT_CATALOGUE: ReportCatalogueEntry[] = [
     description: "Weekly period grid for a class section suitable for classroom display.",
     categoryKey: "staff",
     audiences: ["Academic coordinator", "Teachers"],
-    filters: ["Academic year", "Class", "Section", "Shift"],
+    filters: ["Academic year", "Class", "Section"],
     exports: ["pdf"],
     availability: "on_screen",
     sourceHref: "/timetable-management?tab=section",
@@ -415,7 +415,7 @@ export const REPORT_CATALOGUE: ReportCatalogueEntry[] = [
   {
     id: "dashboard-setup",
     name: "School setup readiness",
-    description: "Checklist of academic year, shifts, grades, sections, and subjects configured.",
+    description: "Checklist of academic year, grades, sections, and subjects configured.",
     categoryKey: "administration",
     audiences: ["School admin", "Implementation team"],
     filters: ["As of today"],

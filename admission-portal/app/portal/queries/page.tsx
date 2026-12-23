@@ -164,7 +164,7 @@ export default function QueriesPage() {
                         {preview}
                       </p>
                     ) : item.status === "resolved" ? (
-                      <p className="text-muted-foreground mt-2 text-sm">Resolved — open to view the conversation.</p>
+                      <p className="text-muted-foreground mt-2 text-sm">Resolved - open to view the conversation.</p>
                     ) : null}
                   </button>
                   <div className="flex shrink-0 flex-col items-end gap-2">

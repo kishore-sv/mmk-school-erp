@@ -162,14 +162,14 @@ export function PortalExamTimetableView({
               <TableBody>
                 {detail.rows.map((row) => (
                   <TableRow key={`${row.subjectName}-${row.examDate}`}>
-                    <TableCell>{row.examDate ? formatDisplayDate(row.examDate) : "—"}</TableCell>
+                    <TableCell>{row.examDate ? formatDisplayDate(row.examDate) : "-"}</TableCell>
                     <TableCell className="font-medium">{row.subjectName}</TableCell>
                     <TableCell>
                       {row.examStartTime && row.examEndTime
                         ? `${formatTime12h(row.examStartTime)} – ${formatTime12h(row.examEndTime)}${row.durationLabel ? ` (${row.durationLabel})` : ""}`
-                        : "—"}
+                        : "-"}
                     </TableCell>
-                    <TableCell>{row.roomName ?? "—"}</TableCell>
+                    <TableCell>{row.roomName ?? "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

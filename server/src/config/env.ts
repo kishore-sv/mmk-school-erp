@@ -67,6 +67,8 @@ const envSchema = z.object({
   RESEND_WEBHOOK_SECRET: z.string().default(""),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
   SUPPORT_EMAIL: z.string().default("support@mmkerp.com"),
+  SUPPORT_PHONE: z.string().default(""),
+  SUPPORT_AVAILABILITY: z.string().default(""),
   SOCKET_IO_PATH: z.string().min(1).default("/socket.io"),
   SOCKET_PING_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
   SOCKET_PING_INTERVAL_MS: z.coerce.number().int().positive().default(25_000),

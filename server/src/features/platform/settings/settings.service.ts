@@ -12,6 +12,8 @@ export async function getPlatformSettings() {
   return {
     environment: env.NODE_ENV,
     supportEmail: env.SUPPORT_EMAIL,
+    supportPhone: env.SUPPORT_PHONE?.trim() || null,
+    supportAvailability: env.SUPPORT_AVAILABILITY?.trim() || null,
     email: {
       provider: env.EMAIL_PROVIDER,
       from: env.EMAIL_FROM,

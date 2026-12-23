@@ -80,7 +80,6 @@ type Summary = {
   gradeCount: number
   sectionCount: number
   subjectCount: number
-  shiftCount: number
   workingDayCount: number
   operations: DashboardOperations
 }
@@ -96,7 +95,6 @@ export function SchoolDashboard() {
     gradeCount: 0,
     sectionCount: 0,
     subjectCount: 0,
-    shiftCount: 0,
     workingDayCount: 0,
     operations: {
       date: "",
@@ -127,19 +125,13 @@ export function SchoolDashboard() {
   }, [])
 
   const checklist = useMemo(() => {
-    const { activeYear, gradeCount, sectionCount, subjectCount, shiftCount, workingDayCount } = summary
+    const { activeYear, gradeCount, sectionCount, subjectCount, workingDayCount } = summary
     return [
       {
         label: "Active academic year",
         done: activeYear !== null,
         href: "/school-setup/academic-years",
         hint: activeYear ? `${activeYear.name} (${activeYear.code})` : "Set one year as active",
-      },
-      {
-        label: "School shifts",
-        done: shiftCount > 0,
-        href: "/school-setup/shifts",
-        hint: shiftCount > 0 ? `${shiftCount} shift${shiftCount === 1 ? "" : "s"}` : "Define at least one shift",
       },
       {
         label: "Working week",
@@ -186,7 +178,6 @@ export function SchoolDashboard() {
     ["Grades", loading ? "-" : String(summary.gradeCount)],
     ["Sections", loading ? "-" : String(summary.sectionCount)],
     ["Subjects", loading ? "-" : String(summary.subjectCount)],
-    ["Shifts", loading ? "-" : String(summary.shiftCount)],
   ]
 
   return (
@@ -205,7 +196,7 @@ export function SchoolDashboard() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metricCards.map(([label, value]) => (
           <Card key={label}>
             <CardHeader className="pb-2">

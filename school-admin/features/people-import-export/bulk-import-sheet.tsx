@@ -346,12 +346,12 @@ export function BulkImportSheet({
                   {rows.map((row) => (
                     <TableRow key={row.rowNumber}>
                       <TableCell>{row.rowNumber}</TableCell>
-                      <TableCell>{row.previewLabel ?? "—"}</TableCell>
+                      <TableCell>{row.previewLabel ?? "-"}</TableCell>
                       <TableCell>
                         <StatusBadge value={row.status} />
                       </TableCell>
                       <TableCell className="max-w-md text-sm text-muted-foreground">
-                        {row.issues.map((issue) => issue.message).join("; ") || "—"}
+                        {row.issues.map((issue) => issue.message).join("; ") || "-"}
                       </TableCell>
                     </TableRow>
                   ))}

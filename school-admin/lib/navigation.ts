@@ -44,9 +44,13 @@ export const navigation: NavSection[] = [
     items: [
       { title: "School profile", href: "/school-setup/profile", description: "Name, contact details, address, description, logo, banner, principal signature, and school seal for this school." },
       { title: "Academic years", href: "/school-setup/academic-years", description: "Create academic years, set date ranges, and choose which year is active for daily work." },
-      { title: "School shifts", href: "/school-setup/shifts", description: "Define shift names, codes, and daily operating times for timetables." },
       { title: "Working days", href: "/school-setup/working-days", description: "Set the default weekly working pattern for the school." },
       { title: "School calendar", href: "/school-setup/calendar", description: "Manage holidays and events. Indian national holidays can be applied by default." },
+      {
+        title: "Help & Support",
+        href: "/school-setup/help-support",
+        description: "Contact email and phone shown to students, parents, and teachers in their Help & Support page.",
+      },
     ],
   },
   {
@@ -167,7 +171,7 @@ export const navigation: NavSection[] = [
     title: "Timetable Management",
     href: "/timetable-management",
     icon: IconClock,
-    description: "Class, section, and teacher timetables built from shifts, periods, and rooms.",
+    description: "Class, section, and teacher timetables built from periods and rooms.",
     items: [
       {
         title: "Rooms",
@@ -206,15 +210,15 @@ export const navigation: NavSection[] = [
     description: "Exam setup, marks entry, verification, grading, and report cards.",
     items: [
       {
-        title: "Exam Timetable & Hall Tickets",
-        href: "/examination-assessment/timetable-hall-tickets",
-        description: "Build and publish class exam timetables, generate hall ticket PDFs, and manage PDF display settings.",
-      },
-      {
         title: "Examinations",
         href: "/examination-assessment/examinations",
         description:
           "Configure class-wise exam patterns, schedule examinations, open marks entry, review submissions, and publish results - use tabs on this page.",
+      },
+      {
+        title: "Exam Timetable & Hall Tickets",
+        href: "/examination-assessment/timetable-hall-tickets",
+        description: "Build and publish class exam timetables, generate hall ticket PDFs, and manage PDF display settings.",
       },
       {
         title: "Report cards",
@@ -257,8 +261,8 @@ export const navigation: NavSection[] = [
     icon: IconBus,
     description: "Register vehicles, plan routes, and configure morning and afternoon stop schedules.",
     items: [
-      { title: "Routes", href: "/transport-management/routes", description: "Create routes, assign vehicles and drivers, and manage ordered stops with arrival times." },
       { title: "Vehicles", href: "/transport-management/vehicles", description: "Register buses and vans, track capacity, and see route assignments." },
+      { title: "Routes", href: "/transport-management/routes", description: "Create routes, assign vehicles and drivers, and manage ordered stops with arrival times." },
     ],
   },
   {
@@ -301,14 +305,14 @@ export const navigation: NavSection[] = [
     description: "School administrator accounts, custom roles, and page-level access permissions.",
     items: [
       {
-        title: "Admin directory",
-        href: "/admins",
-        description: "Create and manage school administrator accounts, roles, activation, and credentials.",
-      },
-      {
         title: "Roles & permissions",
         href: "/admins/roles-permissions",
         description: "Define custom roles and configure page-level read, write, and sensitive action permissions.",
+      },
+      {
+        title: "Admin directory",
+        href: "/admins",
+        description: "Create and manage school administrator accounts, roles, activation, and credentials.",
       },
     ],
   },
@@ -328,10 +332,10 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    title: "Help",
+    title: "Help & Documentation",
     href: "/help",
     icon: IconHeadset,
-    description: "Guides, documentation, and videos for learning the school admin portal.",
+    description: "Find guides, instructions and answers to help you manage your school efficiently.",
     items: [],
   },
 ]

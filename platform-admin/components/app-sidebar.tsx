@@ -79,6 +79,7 @@ const groups = [
     title: "Support",
     icon: IconHeadset,
     items: [
+      { title: "Help articles", href: "/sections/help-articles" },
       { title: "Support Tickets", href: "/sections/tickets" },
       { title: "Feature Requests", href: "/sections/requests" },
     ],

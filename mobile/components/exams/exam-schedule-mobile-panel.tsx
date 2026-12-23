@@ -154,10 +154,10 @@ export function ExamScheduleMobilePanel({
             <View key={`${row.subjectName}-${row.examDate}`} className="border-b border-border py-2 last:border-b-0">
               <Text className="text-sm font-semibold text-foreground">{row.subjectName}</Text>
               <Text className="text-xs text-muted-foreground">
-                {row.examDate ? formatDisplayDate(row.examDate) : "—"} ·{" "}
+                {row.examDate ? formatDisplayDate(row.examDate) : "-"} ·{" "}
                 {row.examStartTime && row.examEndTime
                   ? `${formatTime12h(row.examStartTime)} – ${formatTime12h(row.examEndTime)}`
-                  : "—"}
+                  : "-"}
               </Text>
             </View>
           ))}

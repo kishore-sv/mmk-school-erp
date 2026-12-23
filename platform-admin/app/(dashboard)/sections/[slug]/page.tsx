@@ -5,6 +5,7 @@ import { PlatformAuditLog } from "@/features/audit/platform-audit-log"
 import { PlatformHealthPage } from "@/features/monitoring/platform-health-page"
 import { PlatformQueuesPage } from "@/features/monitoring/platform-queues-page"
 import { PlatformSettingsPage } from "@/features/settings/platform-settings-page"
+import { PlatformHelpCmsPage } from "@/features/help/platform-help-cms"
 import { sectionTitles } from "@/lib/page-titles"
 
 export default async function SectionPage({
@@ -32,6 +33,8 @@ export default async function SectionPage({
         <PlatformHealthPage />
       ) : slug === "queues" ? (
         <PlatformQueuesPage />
+      ) : slug === "help-articles" ? (
+        <PlatformHelpCmsPage />
       ) : (
         <div className="rounded-xl border p-8">
           <p className="font-medium">This section is not available yet.</p>

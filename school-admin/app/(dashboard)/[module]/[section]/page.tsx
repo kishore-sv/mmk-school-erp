@@ -3,12 +3,12 @@ import { notFound, redirect } from "next/navigation"
 import { ModuleScreen } from "@/components/module-screen"
 import { AcademicYearsManager } from "@/features/school-setup/academic-years-manager"
 import { CalendarManager } from "@/features/school-setup/calendar-manager"
-import { ShiftsManager } from "@/features/school-setup/shifts-manager"
 import { WorkingDaysManager } from "@/features/school-setup/working-days-manager"
 import { ClassesManager } from "@/features/academic-management/classes-manager"
 import { GradingManager } from "@/features/academic-management/grading-manager"
 import { SubjectsManager } from "@/features/academic-management/subjects-manager"
 import { ProfileEditor } from "@/features/school/profile-editor"
+import { HelpSupportSettings } from "@/features/school-setup/help-support-settings"
 import { AdmissionsDashboard } from "@/features/admission-management/admissions-dashboard"
 import { ApplicationsManager } from "@/features/admission-management/applications-manager"
 import { AdmissionsPortalBuilder } from "@/features/admission-management/admissions-portal-builder"
@@ -85,9 +85,9 @@ export default async function SectionPage({
     >
       {item.href === "/school-setup/profile" ? <ProfileEditor /> : null}
       {item.href === "/school-setup/academic-years" ? <AcademicYearsManager /> : null}
-      {item.href === "/school-setup/shifts" ? <ShiftsManager /> : null}
       {item.href === "/school-setup/working-days" ? <WorkingDaysManager /> : null}
       {item.href === "/school-setup/calendar" ? <CalendarManager /> : null}
+      {item.href === "/school-setup/help-support" ? <HelpSupportSettings /> : null}
       {item.href === "/academic-management/classes" ? <ClassesManager /> : null}
       {item.href === "/academic-management/subjects" ? <SubjectsManager /> : null}
       {item.href === "/academic-management/grading" ? <GradingManager /> : null}

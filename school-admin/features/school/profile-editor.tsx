@@ -210,7 +210,6 @@ export function ProfileEditor() {
           onRemove={() => void remove("school_seal")}
         />
       </div>
-      <p className="text-muted-foreground text-sm">The school code and subscription details stay with Platform Admin.</p>
       <Button type="submit" disabled={pending} className="w-fit">{pending ? "Saving..." : "Save profile"}</Button>
     </form>
     <PortalPublicSeoEditor />

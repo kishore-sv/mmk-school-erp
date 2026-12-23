@@ -15,7 +15,6 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
   { key: "dashboard", label: "Dashboard", group: "Dashboard", href: "/dashboard" },
   { key: "school_setup.profile", label: "School profile", group: "School Setup", href: "/school-setup/profile" },
   { key: "school_setup.academic_years", label: "Academic years", group: "School Setup", href: "/school-setup/academic-years" },
-  { key: "school_setup.shifts", label: "School shifts", group: "School Setup", href: "/school-setup/shifts" },
   { key: "school_setup.working_days", label: "Working days", group: "School Setup", href: "/school-setup/working-days" },
   { key: "school_setup.calendar", label: "School calendar", group: "School Setup", href: "/school-setup/calendar" },
   { key: "academic.classes_sections", label: "Classes and sections", group: "Academic Management", href: "/academic-management/classes" },
@@ -45,15 +44,15 @@ export const PERMISSION_RESOURCES: PermissionResource[] = [
   { key: "learning.homework", label: "Homework", group: "Learning & Classroom", href: "/learning-classroom/homework" },
   { key: "fee.structures", label: "Fee structures", group: "Fee Management", href: "/fee-management/structures" },
   { key: "fee.collections", label: "Fee collections", group: "Fee Management", href: "/fee-management/collections" },
-  { key: "transport.routes", label: "Routes", group: "Transport Management", href: "/transport-management/routes" },
   { key: "transport.vehicles", label: "Vehicles", group: "Transport Management", href: "/transport-management/vehicles" },
+  { key: "transport.routes", label: "Routes", group: "Transport Management", href: "/transport-management/routes" },
   { key: "communication.announcements", label: "Announcements", group: "Communication", href: "/notifications-communication/announcements" },
   { key: "communication.notifications", label: "Notifications", group: "Communication", href: "/notifications-communication/notifications" },
   { key: "reports.catalogue", label: "Report catalogue", group: "Reports & Analytics", href: "/reports-analytics/catalogue" },
   { key: "settings.security", label: "Security", group: "Settings & Permissions", href: "/settings-permissions/security" },
   { key: "settings.audit", label: "Audit", group: "Settings & Permissions", href: "/settings-permissions/audit" },
-  { key: "admin.directory", label: "Admin directory", group: "Admins", href: "/admins" },
   { key: "admin.roles_permissions", label: "Roles & permissions", group: "Admins", href: "/admins/roles-permissions" },
+  { key: "admin.directory", label: "Admin directory", group: "Admins", href: "/admins" },
 ]
 
 export const PERMISSION_ACTIONS: PermissionAction[] = [

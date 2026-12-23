@@ -21,7 +21,7 @@ const TEACHER_INSTRUCTIONS = [
   "photo_url: optional link to a teacher photo (http or https).",
   "Dates use DD/MM/YYYY. work_email is required and becomes the portal username when an account is created.",
   "department: department name or code. reporting_manager_employee_id: existing employee ID.",
-  "Subject, section, and class teacher assignment columns are optional — leave them blank if not needed.",
+  "Subject, section, and class teacher assignment columns are optional - leave them blank if not needed.",
   "When you use class teacher or section slots, fill academic year, grade, and section together for that slot.",
   "create_portal_account: yes/no (default yes). teacher_password optional; if omitted, a unique temporary password is assigned.",
 ]

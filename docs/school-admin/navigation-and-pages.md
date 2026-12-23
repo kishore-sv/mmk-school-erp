@@ -11,7 +11,6 @@ The sidebar has 16 top-level modules. Modules with sub-pages **do not** have a s
 | `/dashboard` | Home: setup checklist, counts |
 | `/school-setup/profile` | School profile and branding |
 | `/school-setup/academic-years` | Academic years |
-| `/school-setup/shifts` | Shifts |
 | `/school-setup/working-days` | Working days |
 | `/school-setup/calendar` | School calendar |
 | `/academic-management/classes` | Classes and sections |
