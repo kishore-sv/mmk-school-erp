@@ -1,0 +1,16 @@
+/**
+ * WhatsApp-style repeating doodle tile for portal chat (light mode only).
+ * Tile matches illustrations/school-chat-wallpaper.svg (600×600, #FAFAF8 base).
+ */
+.portal-chat-conversation-wallpaper {
+  background-color: #fafaf8;
+  background-image: url("/illustrations/school-chat-wallpaper.svg");
+  background-repeat: repeat;
+  background-size: 600px 600px;
+  background-position: 0 0;
+}
+
+.dark .portal-chat-conversation-wallpaper {
+  background-color: transparent;
+  background-image: none;
+}

@@ -15,6 +15,7 @@ import { AuthProvider } from "../hooks/use-auth";
 import { PortalInboxProvider } from "../hooks/use-portal-inbox";
 import { PortalToastHost } from "../components/notifications/portal-notification-toast";
 import { ensurePushNotificationsBootstrapped } from "../services/notifications/push-bootstrap";
+import { NetworkOfflineGate } from "../components/network/network-offline-gate";
 import { portalStackScreenOptions, stackFade } from "../lib/stack-screen-options";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -81,21 +82,23 @@ export default function RootLayout() {
           <AuthProvider>
             <PortalInboxProvider>
               <SplashScreenGate>
-                <StatusBar style="dark" />
-                <Stack screenOptions={portalStackScreenOptions}>
-                  <Stack.Screen name="index" />
-                  <Stack.Screen name="(auth)" />
-                  <Stack.Screen name="account" />
-                  <Stack.Screen name="(teacher)" />
-                  <Stack.Screen name="(student)" />
-                  <Stack.Screen name="(parent)" />
-                  <Stack.Screen
-                    name="modals/fee-payment"
-                    options={{ presentation: "modal", headerShown: false, ...stackFade }}
-                  />
-                  <Stack.Screen name="+not-found" options={stackFade} />
-                </Stack>
-                <PortalToastHost />
+                <NetworkOfflineGate>
+                  <StatusBar style="dark" />
+                  <Stack screenOptions={portalStackScreenOptions}>
+                    <Stack.Screen name="index" />
+                    <Stack.Screen name="(auth)" />
+                    <Stack.Screen name="account" />
+                    <Stack.Screen name="(teacher)" />
+                    <Stack.Screen name="(student)" />
+                    <Stack.Screen name="(parent)" />
+                    <Stack.Screen
+                      name="modals/fee-payment"
+                      options={{ presentation: "modal", headerShown: false, ...stackFade }}
+                    />
+                    <Stack.Screen name="+not-found" options={stackFade} />
+                  </Stack>
+                  <PortalToastHost />
+                </NetworkOfflineGate>
               </SplashScreenGate>
             </PortalInboxProvider>
           </AuthProvider>

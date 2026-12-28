@@ -1,6 +1,8 @@
 import { Image, Text, View } from "react-native"
 
+import { formatNetworkErrorMessage, isNetworkErrorMessage } from "../../lib/network-errors"
 import { PrimaryButton } from "../ui/primary-button"
+import { NoInternetScreen } from "./no-internet-screen"
 
 type ScreenStateProps = {
   illustration?: number
@@ -32,6 +34,10 @@ export function LoadingState({ message = "Loading…" }: { message?: string }) {
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  if (isNetworkErrorMessage(message)) {
+    return <NoInternetScreen message={formatNetworkErrorMessage(message)} onRetry={onRetry} />
+  }
+
   return (
     <ScreenState
       illustration={require("../../assets/illustrations/no-content.png")}

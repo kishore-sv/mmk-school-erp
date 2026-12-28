@@ -32,6 +32,7 @@ import {
   type ChatMessage,
 } from "../../services/chat/chat-api"
 import type { ConversationAvatar } from "../../types/chat-avatar"
+import { ChatMessageWallpaper, CHAT_THREAD_PLAIN_BG } from "./chat-message-wallpaper"
 import { ChatKeyboardScrollView } from "./chat-keyboard-scroll-view"
 import { ChatConversationAvatar } from "./chat-conversation-avatar"
 import { ChatDateSeparator } from "./chat-date-separator"
@@ -51,7 +52,6 @@ type ChatThreadScreenProps = {
 
 const NEAR_BOTTOM_THRESHOLD_PX = 96
 
-const CHAT_WALLPAPER = "#e8e5df"
 const CHAT_INPUT_PLACEHOLDER = "#8696a0"
 const CHAT_INPUT_NATIVE_ID = "chat-thread-input"
 const COMPOSER_ROW_MIN_HEIGHT = 48
@@ -394,7 +394,12 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
         <View className={`max-w-[88%] flex-row items-end gap-1.5 ${outgoing ? "self-end" : "self-start"}`}>
           {showPeerAvatar ? <ChatConversationAvatar avatar={threadAvatar} size={28} /> : null}
           <View
-            className={`max-w-full rounded-2xl px-3 py-2 ${outgoing ? "rounded-br-sm bg-primary" : "rounded-bl-sm bg-white"}`}
+            className={`max-w-full rounded-2xl px-3 py-2 shadow-sm ${
+              outgoing
+                ? "rounded-br-sm bg-primary"
+                : "rounded-bl-sm border border-border/50 bg-white"
+            }`}
+            style={outgoing ? undefined : { backgroundColor: "#ffffff" }}
           >
             <Text className={`text-base ${outgoing ? "text-primary-foreground" : "text-foreground"}`}>
               {message.body}
@@ -487,7 +492,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
   )
 
   return (
-    <View className="flex-1" style={{ flex: 1, backgroundColor: CHAT_WALLPAPER }}>
+    <View className="flex-1" style={{ flex: 1, backgroundColor: CHAT_THREAD_PLAIN_BG }}>
       <View
         className="border-b border-primary/30 bg-primary-foreground px-3 pb-4"
         style={{ paddingTop: insets.top + 8 }}
@@ -540,7 +545,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
         </View>
       </View>
 
-      <View style={{ flex: 1, minHeight: 0, backgroundColor: CHAT_WALLPAPER }}>
+      <View style={{ flex: 1, minHeight: 0, backgroundColor: CHAT_THREAD_PLAIN_BG }}>
         {loading ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color="#625DF2" />
@@ -579,10 +584,10 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
             style={{ flex: 1, minHeight: 0 }}
             textInputNativeID={CHAT_INPUT_NATIVE_ID}
           >
-            <View className="relative" style={{ flex: 1, minHeight: 0 }}>
+            <ChatMessageWallpaper enabled style={{ position: "relative" }}>
               <FlatList
                 ref={flatListRef}
-                style={{ flex: 1 }}
+                style={{ flex: 1, backgroundColor: "transparent" }}
                 data={listItems}
                 keyExtractor={(item) => item.id}
                 renderItem={renderMessageItem}
@@ -642,7 +647,7 @@ export function ChatThreadScreen({ role: _role }: ChatThreadScreenProps) {
                   <Ionicons name="chevron-down" size={22} color="#1447e6" />
                 </Pressable>
               ) : null}
-            </View>
+            </ChatMessageWallpaper>
             <KeyboardStickyView
               offset={stickyComposerOffset}
               style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}

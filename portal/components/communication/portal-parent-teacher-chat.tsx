@@ -11,6 +11,8 @@ import {
   IconSend,
 } from "@tabler/icons-react"
 
+import "@/components/chat/chat-conversation-wallpaper.css"
+
 import { ChatConversationAvatar } from "@/components/chat/chat-conversation-avatar"
 import {
   ChatListCategoryChips,
@@ -684,8 +686,13 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                     <div className="text-destructive flex flex-1 items-center justify-center p-6 text-sm">{messagesError}</div>
                   ) : (
                     <MessageScrollerProvider autoScroll>
-                      <MessageScroller className="min-h-0 flex-1">
-                        <MessageScrollerViewport className="p-4">
+                      <MessageScroller
+                        className={cn(
+                          "min-h-0 flex-1 bg-transparent",
+                          messages.length > 0 && "portal-chat-conversation-wallpaper",
+                        )}
+                      >
+                        <MessageScrollerViewport className="bg-transparent p-4">
                           <MessageScrollerContent className="gap-3">
                             {olderBefore ? (
                               <div className="flex justify-center pb-2">
@@ -733,7 +740,7 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
                                         "max-w-[min(100%,28rem)] rounded-2xl px-3 py-2 text-sm shadow-sm",
                                         own
                                           ? "bg-primary text-primary-foreground rounded-br-md"
-                                          : "bg-muted rounded-bl-md",
+                                          : "rounded-bl-md border border-border/60 bg-white text-foreground",
                                       )}
                                     >
                                       <p className="whitespace-pre-wrap break-words">{message.body}</p>
