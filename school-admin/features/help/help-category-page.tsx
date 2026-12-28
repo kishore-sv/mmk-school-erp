@@ -36,14 +36,14 @@ export function HelpCategoryPage({ slug }: { slug: string }) {
       {articles.length === 0 ? (
         <p className="text-muted-foreground text-sm">No published articles in this category yet.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul>
           {articles.map((article) => (
-            <li key={article.id}>
-              <Link href={`/help/articles/${article.slug}`} className="font-medium hover:underline">
-                {article.title}
-              </Link>
-              <p className="text-muted-foreground text-sm">{article.summary}</p>
-            </li>
+            <Link href={`/help/articles/${article.slug}`} key={article.id} className="hover:bg-muted hover:scale-102 transition-all duration-300 group block p-2 rounded-md w-full h-fit">
+              <li>
+                <p className="font-medium">{article.title}</p>
+                <p className="text-muted-foreground text-sm group-hover:text-foreground transition-all duration-300">{article.summary}</p>
+              </li>
+            </Link>
           ))}
         </ul>
       )}

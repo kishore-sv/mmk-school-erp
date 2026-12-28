@@ -78,7 +78,7 @@ export function HelpArticlePage({ slug }: { slug: string }) {
           </ul>
         </section>
       ) : null}
-      <section className="rounded-lg border p-4">
+      <section className="rounded-lg border p-4 shadow-sm">
         <p className="font-medium">Was this guide helpful?</p>
         {feedbackSent ? (
           <p className="text-muted-foreground mt-2 text-sm">Thanks - your response was recorded.</p>
@@ -97,6 +97,7 @@ export function HelpArticlePage({ slug }: { slug: string }) {
               value={feedbackComment}
               onChange={(e) => setFeedbackComment(e.target.value)}
               rows={2}
+              className="max-h-28"
             />
           </div>
         )}

@@ -118,7 +118,7 @@ export function HelpCenter() {
             <h2 className="mb-3 text-lg font-semibold">Browse by category</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {categories.map((cat) => (
-                <Card key={cat.id}>
+                <Card key={cat.id} className="shadow-md">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base">{cat.title}</CardTitle>
                     {cat.description ? <CardDescription>{cat.description}</CardDescription> : null}
