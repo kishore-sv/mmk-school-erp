@@ -1,12 +1,18 @@
+import { sql } from "drizzle-orm"
 import { index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
-import { schools } from "./platform"
+import { academicYears, schoolAdminAccounts, schools, studentEnrollments, students } from "./platform"
 
 export const transportVehicleType = pgEnum("transport_vehicle_type", ["bus", "mini_bus", "van", "other"])
 
 export const transportEntityStatus = pgEnum("transport_entity_status", ["active", "inactive", "archived"])
 
 export const transportScheduleType = pgEnum("transport_schedule_type", ["morning_pickup", "afternoon_drop"])
+
+export const studentTransportAssignmentStatus = pgEnum("student_transport_assignment_status", [
+  "active",
+  "removed",
+])
 
 export const transportVehicles = pgTable(
   "transport_vehicles",
@@ -99,5 +105,54 @@ export const transportRouteStops = pgTable(
     uniqueIndex("transport_route_stops_schedule_sequence_key").on(table.scheduleId, table.sequence),
     index("transport_route_stops_school_schedule_idx").on(table.schoolId, table.scheduleId),
     index("transport_route_stops_schedule_seq_idx").on(table.scheduleId, table.sequence),
+  ],
+)
+
+export const studentTransportAssignments = pgTable(
+  "student_transport_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    studentEnrollmentId: uuid("student_enrollment_id")
+      .notNull()
+      .references(() => studentEnrollments.id, { onDelete: "cascade" }),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYears.id, { onDelete: "cascade" }),
+    routeId: uuid("route_id")
+      .notNull()
+      .references(() => transportRoutes.id, { onDelete: "restrict" }),
+    vehicleId: uuid("vehicle_id").references(() => transportVehicles.id, { onDelete: "set null" }),
+    pickupStopId: uuid("pickup_stop_id").references(() => transportRouteStops.id, { onDelete: "set null" }),
+    dropStopId: uuid("drop_stop_id").references(() => transportRouteStops.id, { onDelete: "set null" }),
+    status: studentTransportAssignmentStatus("status").notNull().default("active"),
+    remarks: text("remarks"),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+    assignedByAdminId: uuid("assigned_by_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedByAdminId: uuid("removed_by_admin_id").references(() => schoolAdminAccounts.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("student_transport_assignments_list_idx").on(table.schoolId, table.academicYearId, table.status),
+    index("student_transport_assignments_student_year_idx").on(
+      table.schoolId,
+      table.studentId,
+      table.academicYearId,
+    ),
+    index("student_transport_assignments_route_idx").on(table.schoolId, table.routeId, table.status),
+    uniqueIndex("student_transport_assignments_active_student_year_key")
+      .on(table.schoolId, table.studentId, table.academicYearId)
+      .where(sql`status = 'active'`),
   ],
 )

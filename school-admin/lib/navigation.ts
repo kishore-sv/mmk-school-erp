@@ -263,6 +263,11 @@ export const navigation: NavSection[] = [
     items: [
       { title: "Vehicles", href: "/transport-management/vehicles", description: "Register buses and vans, track capacity, and see route assignments." },
       { title: "Routes", href: "/transport-management/routes", description: "Create routes, assign vehicles and drivers, and manage ordered stops with arrival times." },
+      {
+        title: "Grade-wise Bus Students",
+        href: "/transport-management/grade-wise-bus-students",
+        description: "Assign school transport routes and vehicles to students by academic year, grade and section.",
+      },
     ],
   },
   {

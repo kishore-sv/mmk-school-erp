@@ -133,6 +133,7 @@ const PREFIX_RULES: PrefixRule[] = [
   },
   { prefix: "/fees", resource: "fee.structures" },
   { prefix: "/transport/routes", resource: "transport.routes" },
+  { prefix: "/transport/student-assignments", resource: "transport.routes" },
   { prefix: "/transport/vehicles", resource: "transport.vehicles" },
   {
     prefix: "/analytics",

@@ -69,3 +69,32 @@ export async function fetchTransportRoute(schoolCode: string, accessToken: strin
     accessToken,
   })
 }
+
+export type TransportAssignmentResponse = {
+  academicYear: { id: string; name: string }
+  assignment: {
+    id: string
+    route: TransportRouteDetail
+    pickupStop: {
+      stopName: string
+      arrivalTime: string
+      arrivalTimeDisplay: string
+      landmark: string | null
+    } | null
+    dropStop: {
+      stopName: string
+      arrivalTime: string
+      arrivalTimeDisplay: string
+      landmark: string | null
+    } | null
+    remarks: string | null
+    assignedAt: string
+  } | null
+}
+
+export async function fetchTransportAssignment(schoolCode: string, accessToken: string) {
+  return mobileApi<TransportAssignmentResponse>("/v1/mobile/portal/transport/assignment", {
+    schoolCode,
+    accessToken,
+  })
+}

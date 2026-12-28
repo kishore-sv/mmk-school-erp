@@ -80,6 +80,7 @@ portalFeatures.post("/fees/payments/online", portalFeaturesController.feesCreate
 portalFeatures.post("/fees/payments/online/confirm", portalFeaturesController.feesConfirmRazorpayPayment)
 portalFeatures.get("/transport/routes", portalFeaturesController.transportRoutes)
 portalFeatures.get("/transport/routes/:routeId", portalFeaturesController.transportRoute)
+portalFeatures.get("/transport/assignment", portalFeaturesController.transportAssignment)
 portalFeatures.get("/exams/results", portalFeaturesController.examResults)
 portalFeatures.get("/exams/report-card", portalFeaturesController.examReportCard)
 portalFeatures.get("/exams/timetables", portalFeaturesController.examTimetableList)

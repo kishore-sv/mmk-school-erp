@@ -272,8 +272,8 @@ export const transportRoutes: RequestHandler = async (req, res, next) => {
     if (!req.school || !req.portalUser) {
       throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
     }
-    if (!["teacher", "student", "parent"].includes(req.portalUser.role)) {
-      throw new ApiError(403, "FORBIDDEN", "You do not have access to transport routes.")
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "Use your assigned transport view instead of the school route catalogue.")
     }
     const query = portalTransportRoutesListSchema.parse(req.query)
     res.status(200).json(await portalTransport.listPortalTransportRoutes(req.school, query))
@@ -287,14 +287,30 @@ export const transportRoute: RequestHandler = async (req, res, next) => {
     if (!req.school || !req.portalUser) {
       throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
     }
-    if (!["teacher", "student", "parent"].includes(req.portalUser.role)) {
-      throw new ApiError(403, "FORBIDDEN", "You do not have access to transport routes.")
+    if (req.portalUser.role !== "teacher") {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to this route.")
     }
     const routeId = [req.params.routeId].flat()[0]
     if (!routeId) {
       throw new ApiError(400, "VALIDATION_ERROR", "The route id is required.")
     }
     res.status(200).json(await portalTransport.getPortalTransportRoute(req.school, routeId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const transportAssignment: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "This view is not available for your role.")
+    }
+    res.status(200).json(
+      await portalTransport.getPortalStudentTransportAssignment(req.school, portalActor(req), sessionSlice(req)),
+    )
   } catch (error) {
     next(error)
   }

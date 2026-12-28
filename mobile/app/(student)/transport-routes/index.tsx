@@ -1,7 +1,5 @@
-import { TransportRoutesScreen } from "../../../components/transport/transport-routes-screen"
+import { TransportAssignmentScreen } from "../../../components/transport/transport-assignment-screen"
 
 export default function StudentTransportRoutes() {
-  return (
-    <TransportRoutesScreen title="Transport routes" showBack />
-  )
+  return <TransportAssignmentScreen title="My transport" showBack />
 }

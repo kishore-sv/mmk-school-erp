@@ -10,7 +10,8 @@ School Admin module for registering vehicles and configuring bus routes with ind
 - Ordered stops with arrival times (12-hour input, stored as 24-hour `HH:MM`)
 - Active / inactive / archived (archive) lifecycle
 - Permissions: `transport.routes`, `transport.vehicles`
-- Student allocation, GPS, driver apps, and fees are **out of scope**
+- Grade-wise student transport assignments (per academic year)
+- GPS, driver apps, and transport fees remain **out of scope**
 
 ## Data model
 
@@ -20,6 +21,7 @@ School Admin module for registering vehicles and configuring bus routes with ind
 | `transport_routes` | Route header, driver fields, optional `vehicle_id` |
 | `transport_route_schedules` | `morning_pickup` or `afternoon_drop` per route |
 | `transport_route_stops` | Ordered stops with `arrival_time` and `sequence` |
+| `student_transport_assignments` | Per-student route/vehicle/stop assignment for an academic year |
 
 Unique constraints: `(school_id, registration_number)`, `(school_id, route_code)`, `(route_id, schedule_type)`, `(schedule_id, sequence)`.
 
@@ -54,20 +56,36 @@ Unique constraints: `(school_id, registration_number)`, `(school_id, route_code)
 
 - `/transport-management/vehicles`
 - `/transport-management/routes`
+- `/transport-management/grade-wise-bus-students`
+
+## Student assignments (school admin)
+
+- `GET /transport/student-assignments` — paginated students with assignment status
+- `GET /transport/student-assignments/summary` — totals for summary cards
+- `GET /transport/student-assignments/route-options?routeId=` — vehicles and stops for a route
+- `POST /transport/student-assignments/check-conflicts`
+- `POST /transport/student-assignments` — bulk assign (`skip_assigned` | `replace_existing`)
+- `PATCH /transport/student-assignments/:id`
+- `POST /transport/student-assignments/:id/remove`
+- `POST /transport/student-assignments/bulk-remove`
+
+One **active** assignment per student per academic year. Removal sets `status = removed` (history retained).
 
 ## Migration
 
-`0023_transport_management.sql`
+- `0023_transport_management.sql`
+- `0051_student_transport_assignments.sql`
 
 ## Portal and mobile (read-only)
 
-Teacher, student, and parent users can view **active** routes only. School Admin APIs under `/transport/*` remain write-capable and are not exposed to portal sessions.
+**Teachers** can still browse all **active** school routes (read-only). **Students and parents** see only their own active assignment for the current academic year; the full route catalogue is not exposed to them.
 
 | Client | Route |
 | --- | --- |
-| Web portal (all roles) | `/{role}/transport/routes` |
-| Web API | `GET /v1/school/portal/transport/routes`, `GET /v1/school/portal/transport/routes/:routeId` |
-| Mobile API | `GET /v1/mobile/portal/transport/routes`, `GET /v1/mobile/portal/transport/routes/:routeId` |
-| Mobile app | Settings → Transport routes; detail modal with call driver (`tel:`) when mobile is configured |
+| Web portal (teacher) | `/{role}/transport/routes` — full route list |
+| Web portal (student/parent) | same URL — assigned transport only |
+| Web API (teacher) | `GET /v1/school/portal/transport/routes`, `.../routes/:routeId` |
+| Web API (student/parent) | `GET /v1/school/portal/transport/assignment` |
+| Mobile API | same split; assignment at `.../transport/assignment` |
 
-Portal list search matches route name, code, driver, and vehicle registration. Inactive vehicles on a route are shown as unassigned. Driver mobile is shown only on the detail view. Student/parent route assignment is **not** part of this release.
+Driver mobile is shown on the assignment/detail view when configured.

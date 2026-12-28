@@ -1,5 +1,8 @@
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
 import { ApiError } from "../../platform/errors"
+import { getActiveAcademicYear } from "../academic-years/academic-years.service"
+import { contextStudentId, type PortalFeaturesUser } from "../portal-features/service"
+import { getActiveAssignmentForStudent } from "./student-transport-assignments.service"
 import { getRoute, listRoutes } from "./transport-routes.service"
 import type { RouteListQuery } from "./transport.schemas"
 
@@ -72,6 +75,22 @@ export async function listPortalTransportRoutes(school: ResolvedSchool, query: P
     routes,
     pagination: result.pagination,
   }
+}
+
+export async function getPortalStudentTransportAssignment(
+  school: ResolvedSchool,
+  user: PortalFeaturesUser,
+  session: { selectedStudentId: string | null },
+) {
+  if (user.role !== "student" && user.role !== "parent") {
+    throw new ApiError(403, "FORBIDDEN", "You do not have access to student transport.")
+  }
+  const year = await getActiveAcademicYear(school.id)
+  if (!year) {
+    throw new ApiError(404, "NO_ACTIVE_YEAR", "No active academic year is set for this school.")
+  }
+  const studentId = contextStudentId(user, session)
+  return getActiveAssignmentForStudent(school, year.id, studentId, year.name)
 }
 
 export async function getPortalTransportRoute(school: ResolvedSchool, routeId: string) {

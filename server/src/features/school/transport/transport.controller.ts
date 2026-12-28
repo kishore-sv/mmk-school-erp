@@ -10,6 +10,16 @@ import {
   vehicleListQuerySchema,
   vehicleUpdateSchema,
 } from "./transport.schemas"
+import * as assignments from "./student-transport-assignments.service"
+import {
+  studentTransportAssignSchema,
+  studentTransportBulkRemoveSchema,
+  studentTransportConflictCheckSchema,
+  studentTransportListQuerySchema,
+  studentTransportRouteOptionsQuerySchema,
+  studentTransportSummaryQuerySchema,
+  studentTransportUpdateSchema,
+} from "./student-transport-assignments.schemas"
 import * as routes from "./transport-routes.service"
 import * as vehicles from "./transport-vehicles.service"
 
@@ -157,6 +167,119 @@ export const updateRoute: RequestHandler = async (req, res, next) => {
     }
     const body = routeUpdateSchema.parse(req.body)
     res.status(200).json(await routes.updateRoute(req.school, req.schoolAdmin.id, id, body, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const listStudentTransportAssignments: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const query = studentTransportListQuerySchema.parse(req.query)
+    res.status(200).json(await assignments.listGradeWiseStudents(req.school, query))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const studentTransportSummary: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const query = studentTransportSummaryQuerySchema.parse(req.query)
+    res.status(200).json(await assignments.gradeWiseSummary(req.school, query))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const studentTransportRouteOptions: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const query = studentTransportRouteOptionsQuerySchema.parse(req.query)
+    res.status(200).json(await assignments.routeOptionsForAssignment(req.school, query.routeId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const checkStudentTransportConflicts: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const body = studentTransportConflictCheckSchema.parse(req.body)
+    res.status(200).json(
+      await assignments.checkAssignmentConflicts(req.school, body.academicYearId, body.studentEnrollmentIds),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const assignStudentTransport: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const body = studentTransportAssignSchema.parse(req.body)
+    res
+      .status(201)
+      .json(await assignments.assignTransport(req.school, req.schoolAdmin.id, body, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const updateStudentTransportAssignment: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const id = idParam(req)
+    if (!id) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The assignment id is required.")
+    }
+    const body = studentTransportUpdateSchema.parse(req.body)
+    res
+      .status(200)
+      .json(await assignments.updateAssignment(req.school, req.schoolAdmin.id, id, body, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const removeStudentTransportAssignment: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const id = idParam(req)
+    if (!id) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The assignment id is required.")
+    }
+    res
+      .status(200)
+      .json(await assignments.removeAssignment(req.school, req.schoolAdmin.id, id, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const bulkRemoveStudentTransportAssignments: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const body = studentTransportBulkRemoveSchema.parse(req.body)
+    res
+      .status(200)
+      .json(await assignments.bulkRemoveAssignments(req.school, req.schoolAdmin.id, body.assignmentIds, meta(req)))
   } catch (error) {
     next(error)
   }

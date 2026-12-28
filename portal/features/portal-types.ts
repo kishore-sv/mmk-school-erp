@@ -175,6 +175,28 @@ export type PortalTransportRouteListItem = {
   scheduleSummary: string
 }
 
+export type PortalTransportAssignmentResponse = {
+  academicYear: { id: string; name: string }
+  assignment: {
+    id: string
+    route: PortalTransportRouteDetail
+    pickupStop: {
+      stopName: string
+      arrivalTime: string
+      arrivalTimeDisplay: string
+      landmark: string | null
+    } | null
+    dropStop: {
+      stopName: string
+      arrivalTime: string
+      arrivalTimeDisplay: string
+      landmark: string | null
+    } | null
+    remarks: string | null
+    assignedAt: string
+  } | null
+}
+
 export type PortalTransportRouteDetail = {
   id: string
   routeCode: string
