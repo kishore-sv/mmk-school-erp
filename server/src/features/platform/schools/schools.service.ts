@@ -15,6 +15,7 @@ import {
 import { buildWelcomeEmail } from "../../school/auth/auth.service"
 import { hashPassword } from "../auth/password"
 import { insertAudit } from "../audit/audit.repository"
+import { applyInitialSchoolFeatures } from "../../entitlements/entitlements.service"
 import { enqueueEmail } from "../../../queue/email-queue"
 import { revokeAllForAdmin } from "../../school/auth/auth.repository"
 import { ApiError } from "../errors"
@@ -246,6 +247,7 @@ export async function createSchool(
         status: password ? "active" : "pending_invitation",
         isSuperAdmin: true,
       })
+      await applyInitialSchoolFeatures(tx, school.id, actorId, body.featureKeys)
       if (options?.idempotencyKey) {
         await tx.insert(platformIdempotencyKeys).values({
           adminUserId: actorId,

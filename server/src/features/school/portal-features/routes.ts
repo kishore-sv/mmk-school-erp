@@ -7,12 +7,21 @@ import { requirePortalPasswordChanged, requirePortalUser } from "../portal-auth/
 import * as controller from "./controller"
 import * as homework from "../../homework/portal-homework.controller"
 import { portalRealtimeRouter } from "../../realtime/realtime.routes"
+import { schoolFeatures } from "../../entitlements/entitlements.controller"
+import { enforceFeatureEntitlement } from "../../entitlements/entitlements.middleware"
 import { requirePortalCsrf, requirePortalOrigin } from "../portal-auth/middleware"
 
 export const portalFeaturesRouter = Router()
 
-portalFeaturesRouter.use(requireSchoolHost("portal"), requireSchoolAvailable(), requirePortalUser(), requirePortalPasswordChanged)
+portalFeaturesRouter.use(
+  requireSchoolHost("portal"),
+  requireSchoolAvailable(),
+  requirePortalUser(),
+  requirePortalPasswordChanged,
+  enforceFeatureEntitlement("portal"),
+)
 
+portalFeaturesRouter.get("/features", schoolFeatures)
 portalFeaturesRouter.get("/dashboard", controller.dashboard)
 portalFeaturesRouter.get("/calendar/month", controller.calendarMonth)
 portalFeaturesRouter.get("/timetable/week", controller.timetableWeek)

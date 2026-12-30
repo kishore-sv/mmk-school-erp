@@ -356,6 +356,8 @@ export const schools = pgTable(
     archiveReason: text("archive_reason"),
     createdBy: uuid("created_by").references(() => platformAdminUsers.id),
     updatedBy: uuid("updated_by").references(() => platformAdminUsers.id),
+    featuresRevision: integer("features_revision").notNull().default(1),
+    featuresUpdatedAt: timestamp("features_updated_at", { withTimezone: true }),
     ...timestamps,
   },
   (table) => [

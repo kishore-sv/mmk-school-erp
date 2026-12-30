@@ -9,6 +9,8 @@ import { AppCrumbs } from "@/components/app-crumbs"
 import { NotificationBell } from "@/components/realtime/notification-bell"
 import { PortalRealtimeProvider } from "@/components/realtime/realtime-provider"
 import { PortalSessionProvider } from "@/components/portal-session-provider"
+import { PortalFeatureRouteGuard } from "@/components/portal-feature-route-guard"
+import { PortalFeatureEntitlementsProvider } from "@/lib/feature-entitlements"
 import { NavSearchProvider } from "@/components/sidebar-search"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -63,6 +65,7 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
 
   return (
     <PortalSessionProvider>
+      <PortalFeatureEntitlementsProvider>
       <PortalRealtimeProvider>
         <SidebarProvider>
           <NavSearchProvider>
@@ -85,12 +88,13 @@ export function PortalRoleLayout({ sidebar, children }: { sidebar: ReactNode; ch
                   chatSurface ? "gap-0 overflow-hidden" : "gap-6 overflow-y-auto",
                 )}
               >
-                {children}
+                <PortalFeatureRouteGuard>{children}</PortalFeatureRouteGuard>
               </div>
             </SidebarInset>
           </NavSearchProvider>
         </SidebarProvider>
       </PortalRealtimeProvider>
+      </PortalFeatureEntitlementsProvider>
     </PortalSessionProvider>
   )
 }

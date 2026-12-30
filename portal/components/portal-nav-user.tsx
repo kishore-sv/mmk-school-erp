@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 
 import { usePortalSession } from "@/components/portal-session-provider"
 import { NavUser } from "@/components/nav-user"
+import { SidebarProfileSkeleton } from "@/components/sidebar-skeleton"
 import { api } from "@/lib/api"
 import { loginForRole } from "@/lib/navigation"
 import { parentAvatarGradientStyle } from "@/lib/parent-avatar-gradient"
@@ -13,15 +14,7 @@ export function PortalNavUser() {
   const router = useRouter()
 
   if (!ready) {
-    return (
-      <NavUser
-        user={{
-          name: "Loading…",
-          email: "",
-          avatar: "",
-        }}
-      />
-    )
+    return <SidebarProfileSkeleton />
   }
 
   if (!user) {

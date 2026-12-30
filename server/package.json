@@ -21,6 +21,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1175.0",
     "@mmk/email": "file:../packages/email",
     "@mmk/payment": "file:../packages/payment",
+    "@mmk/entitlements": "file:../packages/entitlements",
     "@socket.io/redis-adapter": "^8.3.0",
     "cors": "^2.8.6",
     "drizzle-orm": "^0.45.4",

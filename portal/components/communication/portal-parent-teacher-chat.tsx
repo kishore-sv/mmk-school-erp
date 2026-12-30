@@ -68,6 +68,8 @@ import {
   CHAT_READ_UPDATE_EVENT,
   useChatRealtime,
 } from "@/lib/chat/use-chat-realtime"
+import { homeForRole } from "@/lib/navigation"
+import type { ApiFailure } from "@/lib/api"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { RealtimeEvents, type ChatMessageDto, type ChatReadUpdatePayload } from "@/lib/realtime/protocol"
 import { getRealtimeSocket } from "@/lib/realtime/socket-client"
@@ -259,6 +261,11 @@ export function PortalParentTeacherChat({ role }: PortalParentTeacherChatProps) 
         }
       }
     } catch (e) {
+      const failure = e as ApiFailure
+      if (failure?.code === "FEATURE_NOT_ENABLED") {
+        router.replace(homeForRole(role))
+        return
+      }
       setListError(e instanceof Error ? e.message : "Could not load conversations.")
     } finally {
       setListLoading(false)

@@ -50,6 +50,8 @@ import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
 import * as analytics from "./analytics/analytics.controller"
 import { schoolAdminRealtimeRouter } from "../realtime/realtime.routes"
+import { schoolFeatures } from "../entitlements/entitlements.controller"
+import { enforceFeatureEntitlement } from "../entitlements/entitlements.middleware"
 
 export const schoolRouter = Router()
 
@@ -59,7 +61,11 @@ schoolRouter.use("/portal/auth", portalAuthRouter)
 schoolRouter.use("/portal", portalFeaturesRouter)
 
 const admissionPublicRouter = Router()
-admissionPublicRouter.use(requireAdmissionsTenant(), requireSchoolAvailable())
+admissionPublicRouter.use(
+  requireAdmissionsTenant(),
+  requireSchoolAvailable(),
+  enforceFeatureEntitlement("admission_public"),
+)
 admissionPublicRouter.get("/website", admissionPublic.publishedWebsite)
 admissionPublicRouter.get("/context", admissionPublic.portalContext)
 admissionPublicRouter.post("/contact/uploads/intent", admissionPublic.publicContactUploadIntent)
@@ -73,7 +79,11 @@ portalPublicRouter.get("/site", portalPublic.publicSite)
 schoolRouter.use("/portal/public", portalPublicRouter)
 
 const admissionApplicantRouter = Router()
-admissionApplicantRouter.use(requireAdmissionsTenant(), requireSchoolAvailable())
+admissionApplicantRouter.use(
+  requireAdmissionsTenant(),
+  requireSchoolAvailable(),
+  enforceFeatureEntitlement("admission_applicant"),
+)
 admissionApplicantRouter.post("/auth/signup/request-otp", admissionApplicant.requestSignupOtp)
 admissionApplicantRouter.post("/auth/register", admissionApplicant.register)
 admissionApplicantRouter.post("/auth/login", admissionApplicant.login)
@@ -147,9 +157,11 @@ protectedRouter.use(
   requireSchoolAvailable(),
   requireSchoolAdmin,
   requireSchoolPasswordChanged,
+  enforceFeatureEntitlement("school_admin"),
   loadSchoolAdminPermissions,
   enforceSchoolApiAuthorization,
 )
+protectedRouter.get("/features", schoolFeatures)
 protectedRouter.get("/authorization/catalog", schoolAdmins.permissionCatalog)
 protectedRouter.get("/dashboard/summary", dashboard.getDashboardSummary)
 protectedRouter.get("/analytics/overview", analytics.overview)

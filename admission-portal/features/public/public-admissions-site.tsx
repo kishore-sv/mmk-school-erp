@@ -15,6 +15,18 @@ export function PublicAdmissionsSite({
   website: PublishedWebsiteResponse
   context: PortalContextResponse
 }) {
+  if (website.platformFeatures?.publicWebsite === false) {
+    return (
+      <div className="flex min-h-svh flex-col items-center justify-center gap-2 px-4 text-center">
+        <p className="text-lg font-semibold">{website.school.name}</p>
+        <p className="text-muted-foreground max-w-md text-sm">
+          The public school website is not enabled for this school. Please contact the school office for information.
+        </p>
+        {website.school.email ? <p className="text-sm">{website.school.email}</p> : null}
+      </div>
+    )
+  }
+
   if (website.settings?.websiteEnabled === false) {
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-2 px-4 text-center">

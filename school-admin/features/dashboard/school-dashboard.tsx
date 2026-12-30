@@ -7,7 +7,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useAuthorization } from "@/components/authorization-provider"
+import { useFeatureEntitlements } from "@/components/feature-entitlements-provider"
 import { api } from "@/lib/api"
 import { formatDisplayDateLong } from "@/lib/format-display-date"
 import { formatInr } from "@/lib/money"
@@ -93,11 +95,42 @@ type Summary = {
   operations: DashboardOperations
 }
 
+/** The API returns totals by role permission; also drop modules this school does not have. */
+function filterOperationsByFeatures(
+  operations: DashboardOperations,
+  isRouteEnabled: (href: string) => boolean,
+): DashboardOperations {
+  return {
+    ...operations,
+    alerts: operations.alerts.filter((alert) => isRouteEnabled(alert.href)),
+    attendance: isRouteEnabled("/attendance-management") ? operations.attendance : null,
+    admissions: isRouteEnabled("/admission-management") ? operations.admissions : null,
+    fees: isRouteEnabled("/fee-management") ? operations.fees : null,
+    transport: isRouteEnabled("/transport-management") ? operations.transport : null,
+  }
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="flex max-w-5xl flex-col gap-6" aria-busy="true" aria-label="Loading dashboard">
+      <Skeleton className="h-24 w-full" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((index) => (
+          <Skeleton key={index} className="h-28 w-full" />
+        ))}
+      </div>
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+  )
+}
+
 export function SchoolDashboard() {
   const { canRead } = useAuthorization()
   const [loading, setLoading] = useState(true)
-  const [checklistOpen, setChecklistOpen] = useState(true)
-  const [checklistDefaultApplied, setChecklistDefaultApplied] = useState(false)
+  const { isRouteEnabled } = useFeatureEntitlements()
+  // null until the user toggles it; until then it is open only while setup is incomplete.
+  const [checklistToggled, setChecklistOpen] = useState<boolean | null>(null)
   const [summary, setSummary] = useState<Summary>({
     profile: null,
     activeYear: null,
@@ -175,19 +208,23 @@ export function SchoolDashboard() {
   const setupComplete = checklist.every((item) => item.done)
   const completedStepCount = checklist.filter((item) => item.done).length
 
-  useEffect(() => {
-    if (!loading && !checklistDefaultApplied) {
-      setChecklistOpen(!setupComplete)
-      setChecklistDefaultApplied(true)
-    }
-  }, [loading, setupComplete, checklistDefaultApplied])
+  const checklistOpen = checklistToggled ?? !setupComplete
+
+  const operations = useMemo(
+    () => filterOperationsByFeatures(summary.operations, isRouteEnabled),
+    [summary.operations, isRouteEnabled],
+  )
 
   const metricCards = [
     ["Active year", summary.activeYear?.name ?? "None"],
-    ["Grades", loading ? "-" : String(summary.gradeCount)],
-    ["Sections", loading ? "-" : String(summary.sectionCount)],
-    ["Subjects", loading ? "-" : String(summary.subjectCount)],
+    ["Grades", String(summary.gradeCount)],
+    ["Sections", String(summary.sectionCount)],
+    ["Subjects", String(summary.subjectCount)],
   ]
+
+  if (loading) {
+    return <DashboardSkeleton />
+  }
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
@@ -207,7 +244,7 @@ export function SchoolDashboard() {
           </p>
           <p className="text-muted-foreground mt-1">
             {setupComplete
-              ? "Core setup is complete. Use the operations overview below for today’s attendance, admissions, fees, and transport."
+              ? "Core setup is complete. Use the operations overview below for today’s activity."
               : "Finish the setup checklist below so timetables, enrollment, and reports can use consistent defaults."}
           </p>
         </div>
@@ -237,9 +274,7 @@ export function SchoolDashboard() {
               <div className="min-w-0 flex-1 space-y-1.5">
                 <CardTitle className="text-base">Setup checklist</CardTitle>
                 <CardDescription>
-                  {loading
-                    ? "Loading setup status…"
-                    : setupComplete
+                  {setupComplete
                       ? "All recommended steps are done. Expand to review each step."
                       : `${completedStepCount} of ${checklist.length} recommended steps complete`}
                 </CardDescription>
@@ -295,18 +330,16 @@ export function SchoolDashboard() {
         </Card>
       </Collapsible>
 
-      <OperationsOverview operations={summary.operations} loading={loading} canRead={canRead} />
+      <OperationsOverview operations={operations} canRead={canRead} />
     </div>
   )
 }
 
 function OperationsOverview({
   operations,
-  loading,
   canRead,
 }: {
   operations: DashboardOperations
-  loading: boolean
   canRead: (href: string) => boolean
 }) {
   const dateLabel = operations.date ? formatDisplayDateLong(operations.date) : "Today"
@@ -322,7 +355,6 @@ function OperationsOverview({
         <h2 className="text-base font-semibold">Operations overview</h2>
         <p className="text-muted-foreground text-sm">
           Daily totals and alerts for {dateLabel}
-          {loading ? " · loading…" : ""}
         </p>
       </div>
 
@@ -355,7 +387,7 @@ function OperationsOverview({
         </Card>
       ) : null}
 
-      {!loading && !hasModuleData ? (
+      {!hasModuleData ? (
         <Card className="border-dashed">
           <CardContent className="text-muted-foreground py-6 text-sm">
             No operations data is available for your role, or an active academic year is required.

@@ -5,6 +5,8 @@ import { IconHeadset } from "@tabler/icons-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { AuthorizationProvider } from "@/components/authorization-provider"
+import { FeatureEntitlementsProvider } from "@/components/feature-entitlements-provider"
+import { FeatureRouteGuard } from "@/components/feature-route-guard"
 import { NotificationBell } from "@/components/realtime/notification-bell"
 import { RealtimeProvider } from "@/components/realtime/realtime-provider"
 import { RouteAccessGate } from "@/components/route-access-gate"
@@ -19,6 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthorizationProvider>
+    <FeatureEntitlementsProvider>
     <RealtimeProvider>
     <SidebarProvider>
       <NavSearchProvider>
@@ -53,13 +56,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </header>
             <SuperAdminWelcomeDialog />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 md:p-6">
-              <RouteAccessGate>{children}</RouteAccessGate>
+              <RouteAccessGate>
+                <FeatureRouteGuard>{children}</FeatureRouteGuard>
+              </RouteAccessGate>
             </div>
           </BreadcrumbProvider>
         </SidebarInset>
       </NavSearchProvider>
     </SidebarProvider>
     </RealtimeProvider>
+    </FeatureEntitlementsProvider>
     </AuthorizationProvider>
   )
 }

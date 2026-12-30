@@ -1,9 +1,11 @@
+import { useMemo } from "react"
 import { ScrollView, View } from "react-native"
 import { useScrollBottomPadding } from "../../../lib/use-scroll-bottom-padding"
 
 import { ScreenHeader } from "../../../components/navigation/screen-header"
 import { SettingsHub } from "../../../components/settings/settings-hub"
 import { useSettingsLinksWithAnnouncementBadge } from "../../../components/settings/use-settings-links"
+import { useSchoolFeatures } from "../../../hooks/use-school-features"
 
 const STUDENT_SETTINGS_LINKS = [
   { title: "Profile", href: "/(student)/profile", icon: "person-outline" as const },
@@ -19,7 +21,12 @@ const STUDENT_SETTINGS_LINKS = [
 
 export default function StudentSettings() {
   const scrollBottomPadding = useScrollBottomPadding()
-  const links = useSettingsLinksWithAnnouncementBadge(STUDENT_SETTINGS_LINKS)
+  const { isLinkEnabled } = useSchoolFeatures("student")
+  const enabledLinks = useMemo(
+    () => STUDENT_SETTINGS_LINKS.filter((link) => isLinkEnabled(link.href)),
+    [isLinkEnabled],
+  )
+  const links = useSettingsLinksWithAnnouncementBadge(enabledLinks)
   return (
     <View className="bg-background" style={{ flex: 1 }}>
       <ScreenHeader title="More" />

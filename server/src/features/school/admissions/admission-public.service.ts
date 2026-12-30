@@ -8,6 +8,7 @@ import {
   grades,
 } from "../../../db/schema"
 import type { ResolvedSchool } from "../../../middleware/tenant-host"
+import { ApiError } from "../../platform/errors"
 import { assetUrl } from "../../../storage/asset-url"
 import { draftSettingsSchema } from "./admission-portal-builder.schemas"
 import {
@@ -19,6 +20,21 @@ import {
 } from "./admission-portal-defaults"
 import { buildPublishedStandardWebsite } from "./admission-website-publish.service"
 import { ensureStandardWebsiteDraft } from "./admission-website-model"
+import { getEffectiveEnabledKeys } from "../../entitlements/entitlements.service"
+
+async function platformEntitlementFlags(schoolId: string) {
+  const { enabledKeys } = await getEffectiveEnabledKeys(schoolId)
+  return {
+    publicWebsite:
+      enabledKeys.has("public_website") ||
+      enabledKeys.has("website_cms") ||
+      enabledKeys.has("website_publish"),
+    admissions:
+      enabledKeys.has("admissions") ||
+      enabledKeys.has("applications") ||
+      enabledKeys.has("applicant_applications"),
+  }
+}
 
 function publishedPortalSettings(
   row: typeof admissionPortalSite.$inferSelect | null | undefined,
@@ -94,7 +110,9 @@ export async function getPublishedAdmissionWebsite(school: ResolvedSchool) {
     .join(", ")
   const logoUrl = await assetUrl(school.logoStorageKey)
   const bannerUrl = await assetUrl(school.bannerStorageKey)
+  const platformFeatures = await platformEntitlementFlags(school.id)
   return {
+    platformFeatures,
     school: {
       name: school.name,
       schoolCode: school.schoolCode,
@@ -180,7 +198,10 @@ export async function getAdmissionPortalContext(school: ResolvedSchool) {
     school.description,
   )
 
+  const platformFeatures = await platformEntitlementFlags(school.id)
+
   return {
+    platformFeatures,
     school: {
       name: school.name,
       schoolCode: school.schoolCode,

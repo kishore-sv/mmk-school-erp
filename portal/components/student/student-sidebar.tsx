@@ -6,7 +6,9 @@ import { NavMain } from "@/components/nav-main"
 import { PortalNavUser } from "@/components/portal-nav-user"
 import { PortalSidebarBrand } from "@/components/portal-sidebar-brand"
 import { SidebarSearch } from "@/components/sidebar-search"
+import { SidebarNavSkeleton } from "@/components/sidebar-skeleton"
 import { studentNavigation } from "@/lib/navigation"
+import { usePortalFeatureEntitlements } from "@/lib/feature-entitlements"
 import {
   Sidebar,
   SidebarContent,
@@ -17,7 +19,10 @@ import {
 
 export function StudentSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
-  const items = studentNavigation.map((item) => ({
+  const { ready: featuresReady, isRouteEnabled } = usePortalFeatureEntitlements()
+  const items = studentNavigation
+    .filter((item) => isRouteEnabled("student", item.url))
+    .map((item) => ({
     ...item,
     isActive: pathname === item.url || (item.url !== "/student" && pathname.startsWith(`${item.url}/`)),
   }))
@@ -29,7 +34,7 @@ export function StudentSidebar({ ...props }: React.ComponentProps<typeof Sidebar
       </SidebarHeader>
       <SidebarContent>
         <SidebarSearch placeholder="Search student…" />
-        <NavMain groupLabel="Student" items={items} />
+        {featuresReady ? <NavMain groupLabel="Student" items={items} /> : <SidebarNavSkeleton />}
       </SidebarContent>
       <SidebarFooter>
         <PortalNavUser />

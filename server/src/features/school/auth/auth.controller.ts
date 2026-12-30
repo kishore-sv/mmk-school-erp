@@ -111,13 +111,27 @@ export const logout: RequestHandler = async (req, res, next) => {
   }
 }
 
-export const me: RequestHandler = (req, res) => {
-  res.status(200).json({
-    user: {
-      ...req.schoolAdmin,
-      authorization: req.schoolAdminPermissions ? permissionsForClient(req.schoolAdminPermissions) : null,
-    },
-  })
+export const me: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const { getSchoolFeaturesPayload } = await import("../../entitlements/entitlements.service")
+    const features = await getSchoolFeaturesPayload(req.school.id)
+    res.status(200).json({
+      user: {
+        ...req.schoolAdmin,
+        authorization: req.schoolAdminPermissions ? permissionsForClient(req.schoolAdminPermissions) : null,
+        features: {
+          revision: features.revision,
+          updatedAt: features.updatedAt,
+          enabledKeys: features.enabledKeys,
+        },
+      },
+    })
+  } catch (error) {
+    next(error)
+  }
 }
 
 export const listSessions: RequestHandler = async (req, res, next) => {

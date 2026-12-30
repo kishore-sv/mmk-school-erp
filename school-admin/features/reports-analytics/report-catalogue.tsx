@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
+import { useFeatureEntitlements } from "@/components/feature-entitlements-provider"
 import { ListEmptyState } from "@/components/list-empty-state"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -73,35 +74,40 @@ function availabilityBadgeClass(availability: ReportAvailability) {
 export function ReportCatalogue() {
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState(TAB_ALL)
+  const { isRouteEnabled } = useFeatureEntitlements()
 
-  const counts = useMemo(() => {
-    const onScreen = REPORT_CATALOGUE.filter((r) => r.availability === "on_screen").length
-    const exportNext = REPORT_CATALOGUE.filter((r) => r.availability === "export_next").length
-    const planned = REPORT_CATALOGUE.filter((r) => r.availability === "planned").length
-    return { total: REPORT_CATALOGUE.length, onScreen, exportNext, planned }
-  }, [])
+  // Only list reports for modules this school has.
+  const reports = REPORT_CATALOGUE.filter(
+    (r) => !r.sourceHref || isRouteEnabled(r.sourceHref.split("?")[0] ?? r.sourceHref),
+  )
+  const categories = REPORT_CATEGORIES.filter((cat) => reports.some((r) => r.categoryKey === cat.key))
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return REPORT_CATALOGUE.filter((entry) => {
-      if (category !== TAB_ALL && entry.categoryKey !== category) {
-        return false
-      }
-      if (!q) {
-        return true
-      }
-      const haystack = [
-        entry.name,
-        entry.description,
-        ...entry.audiences,
-        ...entry.filters,
-        REPORT_CATEGORIES.find((c) => c.key === entry.categoryKey)?.title ?? "",
-      ]
-        .join(" ")
-        .toLowerCase()
-      return haystack.includes(q)
-    })
-  }, [category, search])
+  const counts = {
+    total: reports.length,
+    onScreen: reports.filter((r) => r.availability === "on_screen").length,
+    exportNext: reports.filter((r) => r.availability === "export_next").length,
+    planned: reports.filter((r) => r.availability === "planned").length,
+  }
+
+  const q = search.trim().toLowerCase()
+  const filtered = reports.filter((entry) => {
+    if (category !== TAB_ALL && entry.categoryKey !== category) {
+      return false
+    }
+    if (!q) {
+      return true
+    }
+    const haystack = [
+      entry.name,
+      entry.description,
+      ...entry.audiences,
+      ...entry.filters,
+      REPORT_CATEGORIES.find((c) => c.key === entry.categoryKey)?.title ?? "",
+    ]
+      .join(" ")
+      .toLowerCase()
+    return haystack.includes(q)
+  })
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -161,9 +167,9 @@ export function ReportCatalogue() {
 
       <Tabs value={category} onValueChange={setCategory} className="min-w-0 gap-4">
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1 [&_[data-slot=tabs-trigger]]:md:h-auto [&_[data-slot=tabs-trigger]]:md:flex-none">
-          <TabsTrigger value={TAB_ALL}>All ({REPORT_CATALOGUE.length})</TabsTrigger>
-          {REPORT_CATEGORIES.map((cat) => {
-            const n = REPORT_CATALOGUE.filter((r) => r.categoryKey === cat.key).length
+          <TabsTrigger value={TAB_ALL}>All ({reports.length})</TabsTrigger>
+          {categories.map((cat) => {
+            const n = reports.filter((r) => r.categoryKey === cat.key).length
             return (
               <TabsTrigger key={cat.key} value={cat.key}>
                 {cat.title} ({n})

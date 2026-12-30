@@ -5,7 +5,9 @@ import { usePathname, useRouter } from "next/navigation"
 
 import { resourceForHref } from "@/lib/permission-resources"
 
+import { useFeatureEntitlements } from "./feature-entitlements-provider"
 import { useAuthorization } from "./authorization-provider"
+import { SessionLoadingShell } from "./session-loading-shell"
 
 const PUBLIC_PATHS = new Set(["/account/password"])
 
@@ -37,7 +39,9 @@ function pathnameAllowsAccess(
 export function RouteAccessGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { ready, canRead } = useAuthorization()
+  const { ready: authReady, canRead } = useAuthorization()
+  const { ready: featuresReady } = useFeatureEntitlements()
+  const ready = authReady && featuresReady
   const allowed = useMemo(
     () => pathnameAllowsAccess(pathname, ready, canRead),
     [pathname, ready, canRead],
@@ -56,11 +60,10 @@ export function RouteAccessGate({ children }: { children: React.ReactNode }) {
   }, [allowed, ready, pathname, canRead, router])
 
   if (!ready || !allowed) {
-    return (
-      <div className="text-muted-foreground flex min-h-[40vh] items-center justify-center text-sm">
-        {ready ? null : "Loading session…"}
-      </div>
-    )
+    if (!ready) {
+      return <SessionLoadingShell />
+    }
+    return null
   }
 
   return <>{children}</>

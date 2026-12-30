@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BrandingPanel } from "@/features/schools/branding-panel"
 import { SchoolActions } from "@/features/schools/school-actions"
+import { SchoolFeaturesManagement } from "@/features/schools/school-features-management"
 import { ServerApiError, serverApi } from "@/lib/server-api"
 import type { SchoolDetail } from "@/types/platform"
 
@@ -46,6 +47,7 @@ export default async function SchoolDetailPage({
         ]}
       />
       <SchoolActions school={school} />
+      <SchoolFeaturesManagement schoolId={school.id} />
       <BrandingPanel schoolId={school.id} logoUrl={school.logoUrl} bannerUrl={school.bannerUrl} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

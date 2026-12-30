@@ -1,5 +1,5 @@
 import { ModuleScreen } from "@/components/module-screen"
-import { HelpCenter } from "@/features/help/help-center"
+import { HelpCenter } from "@/features/help"
 import { navigationSection } from "@/lib/navigation"
 
 const section = navigationSection("/help")!

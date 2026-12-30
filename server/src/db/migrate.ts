@@ -53,4 +53,8 @@ for (const migration of migrations) {
 const { seedHelpArticles } = await import("./seed-help-articles")
 await seedHelpArticles(db)
 
+const { seedProductFeatures, backfillSchoolFeatureEntitlements } = await import("./seed-product-features")
+const keyToId = await seedProductFeatures(db)
+await backfillSchoolFeatureEntitlements(db, keyToId)
+
 console.log("Migrations applied.")

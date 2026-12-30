@@ -33,6 +33,8 @@ import {
 import { notificationService } from "../services/notifications/notification-service"
 import { setupNotificationDeepLinks } from "../services/notifications/notification-deep-link"
 import { homeRouteForRole, REQUIRED_PASSWORD_CHANGE_ROUTE } from "../lib/portal-navigation"
+import { clearCachedSchoolFeatures } from "../lib/school-features"
+import { fetchSchoolFeatures } from "../services/features/school-features-api"
 
 export type AuthStatus = "initializing" | "authenticated" | "unauthenticated" | "refreshing"
 
@@ -73,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userRef.current = nextUser
     await saveSession(nextSession, nextUser)
     setStatus("authenticated")
+    void fetchSchoolFeatures().catch(() => undefined)
   }, [])
 
   const expireAuth = useCallback(async () => {
@@ -85,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionRef.current = null
     userRef.current = null
     await clearSession()
+    clearCachedSchoolFeatures()
     setStatus("unauthenticated")
     disconnectMobileRealtime()
     router.replace("/(auth)/login")
@@ -268,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       resumeMobileRealtimeFromBackground()
+      void fetchSchoolFeatures().catch(() => undefined)
       if (accessTokenNeedsRefresh(active.accessToken)) {
         void refreshMobileSession()
       }
@@ -307,6 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("unauthenticated")
     rememberNativePushToken(null)
     await clearSession()
+    clearCachedSchoolFeatures()
     disconnectMobileRealtime()
     router.replace("/(auth)/login")
 

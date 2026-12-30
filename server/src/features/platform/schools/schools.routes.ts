@@ -4,12 +4,18 @@ import { ApiError } from "../errors"
 import { requireCsrf, requireOrigin, requirePasswordChanged, requirePlatformAdmin } from "../auth/auth.middleware"
 import { brandingHandlers } from "../../school/files/branding.controller"
 import * as controller from "./schools.controller"
+import {
+  platformSchoolFeatures,
+  platformUpdateSchoolFeatures,
+} from "../../entitlements/entitlements.controller"
 
 export const schoolsRouter = Router()
 
 schoolsRouter.use(requirePlatformAdmin, requirePasswordChanged)
 schoolsRouter.get("/", controller.list)
 schoolsRouter.post("/", requireOrigin, requireCsrf, controller.create)
+schoolsRouter.get("/:id/features", platformSchoolFeatures)
+schoolsRouter.put("/:id/features", requireOrigin, requireCsrf, platformUpdateSchoolFeatures)
 schoolsRouter.get("/:id", controller.get)
 schoolsRouter.patch("/:id", requireOrigin, requireCsrf, controller.update)
 schoolsRouter.post(

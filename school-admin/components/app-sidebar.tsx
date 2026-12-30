@@ -6,6 +6,12 @@ import { useEffect, useMemo, useState } from "react"
 import { IconChevronRight, IconLogout, IconKey, IconUser } from "@tabler/icons-react"
 
 import { useAuthorization } from "@/components/authorization-provider"
+import { useFeatureEntitlements } from "@/components/feature-entitlements-provider"
+import {
+  filterNavSectionItems,
+  isAdmissionNavVisible,
+  shouldShowNavSection,
+} from "@/lib/feature-entitlements"
 import { api } from "@/lib/api"
 import {
   navigationSection,
@@ -37,6 +43,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { matchesNavSearch, SidebarSearch, useNavSearch } from "@/components/sidebar-search"
+import { SidebarNavSkeleton, SidebarProfileSkeleton } from "@/components/sidebar-skeleton"
 
 type SessionUser = {
   name: string
@@ -126,13 +133,11 @@ export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { query: searchQuery } = useNavSearch()
-  const { user: authUser, canRead } = useAuthorization()
-  const user = authUser
-  const [logoUrl, setLogoUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    setLogoUrl(user?.schoolLogoUrl ?? null)
-  }, [user])
+  const { user, ready: authReady, canRead } = useAuthorization()
+  const { features, ready: featuresReady } = useFeatureEntitlements()
+  const admissionVisibility = isAdmissionNavVisible(features)
+  const navReady = authReady && featuresReady
+  const logoUrl = user?.schoolLogoUrl ?? null
 
   async function signOut() {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined)
@@ -143,6 +148,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
+        {!authReady ? <SidebarProfileSkeleton /> : (
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
@@ -160,22 +166,23 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        )}
       </SidebarHeader>
       <SidebarContent>
         <SidebarSearch placeholder="Search modules…" />
-        {sidebarNavGroups.map((group) => {
+        {!navReady ? <SidebarNavSkeleton /> : sidebarNavGroups.map((group) => {
+          const entitlementOptions = { ready: featuresReady }
           const sections = group.sectionHrefs
             .map((href) => navigationSection(href))
             .filter((section): section is NavSection => Boolean(section))
-            .map((section) => ({
-              ...section,
-              items: section.items.filter((item) => canRead(item.href)),
-            }))
-            .filter((section) => {
-              if (section.items.length === 0 && !canRead(section.href)) {
-                return false
+            .flatMap((section) => {
+              if (section.href === "/admission-management" && !admissionVisibility.any) {
+                return []
               }
-              return true
+              const items = filterNavSectionItems(section, features, canRead, entitlementOptions)
+              return shouldShowNavSection(section, items, features, canRead, entitlementOptions)
+                ? [{ ...section, items }]
+                : []
             })
             .filter((section) => sectionMatchesSearch(section, searchQuery))
           if (sections.length === 0) {
@@ -219,6 +226,7 @@ export function AppSidebar() {
         })}
       </SidebarContent>
       <SidebarFooter className="border-t">
+        {!authReady ? <SidebarProfileSkeleton /> : (
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -257,6 +265,7 @@ export function AppSidebar() {
             </DropdownMenu>
           </SidebarMenuItem>
         </SidebarMenu>
+        )}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

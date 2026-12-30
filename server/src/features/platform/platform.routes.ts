@@ -11,10 +11,12 @@ import { paymentGatewaysRouter } from "./payment-gateways/payment-gateways.route
 import { settingsRouter } from "./settings/settings.routes"
 import { platformRealtimeRouter } from "../realtime/realtime.routes"
 import { platformHelpRouter } from "../help/help-platform.routes"
+import { platformCatalogue } from "../entitlements/entitlements.controller"
 
 export const platformRouter = Router()
 
 platformRouter.use("/auth", authRouter)
+platformRouter.get("/features/catalogue", requirePlatformAdmin, requirePasswordChanged, platformCatalogue)
 platformRouter.use("/schools", schoolsRouter)
 platformRouter.use("/dashboard", dashboardRouter)
 platformRouter.use("/analytics", analyticsRouter)

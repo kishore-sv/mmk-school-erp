@@ -1,4 +1,8 @@
 export type PublishedWebsiteResponse = {
+  platformFeatures?: {
+    publicWebsite: boolean
+    admissions: boolean
+  }
   school: {
     name: string
     schoolCode: string
@@ -44,6 +48,10 @@ export type PortalThemeTokens = {
 }
 
 export type PortalContextResponse = {
+  platformFeatures?: {
+    publicWebsite: boolean
+    admissions: boolean
+  }
   school: { name: string; schoolCode: string; logoUrl: string | null }
   portalTheme: PortalThemeTokens
   academicYear: {

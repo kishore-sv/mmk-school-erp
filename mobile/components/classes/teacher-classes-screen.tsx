@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { useRouter } from "expo-router"
 
 import { useAuth } from "../../hooks/use-auth"
+import { useSchoolFeatures } from "../../hooks/use-school-features"
 import { PRIMARY_COLOR } from "../../lib/theme-colors"
 import { fetchTeacherClasses } from "../../services/portal/classes-api"
 import type { TeacherClassesResponse } from "../../types/classes"
@@ -15,6 +16,7 @@ import { PortalRefreshControl } from "../ui/portal-refresh-control"
 export function TeacherClassesScreen() {
   const scrollBottomPadding = useScrollBottomPadding()
   const router = useRouter()
+  const { isLinkEnabled } = useSchoolFeatures("teacher")
   const { user, getAccessToken, ready } = useAuth()
   const [data, setData] = useState<TeacherClassesResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -130,7 +132,7 @@ export function TeacherClassesScreen() {
               )}
 
               <View className="flex-row flex-wrap gap-2">
-                {item.isClassTeacher ? (
+                {item.isClassTeacher && isLinkEnabled("/(teacher)/(tabs)/attendance") ? (
                   <Pressable
                     className="flex-row items-center gap-1.5 rounded-xl border border-border px-3 py-2"
                     onPress={() => router.push("/(teacher)/(tabs)/attendance")}

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { usePortalSession } from "@/components/portal-session-provider"
+import { SidebarProfileSkeleton } from "@/components/sidebar-skeleton"
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -21,7 +22,7 @@ export function PortalSidebarBrand() {
   const { user, ready } = usePortalSession()
   const role = user?.role
   const href = role ? homeForRole(role) : "/"
-  const schoolName = user?.schoolName ?? (ready ? "School portal" : "Loading…")
+  const schoolName = user?.schoolName ?? "School portal"
   const logoUrl = user?.schoolLogoUrl
   const [logoFailed, setLogoFailed] = useState(false)
   const initials =
@@ -31,6 +32,10 @@ export function PortalSidebarBrand() {
       .join("")
       .slice(0, 2)
       .toUpperCase() || "SC"
+
+  if (!ready) {
+    return <SidebarProfileSkeleton />
+  }
 
   return (
     <SidebarMenu>

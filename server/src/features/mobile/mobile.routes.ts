@@ -13,6 +13,8 @@ import * as portalFeaturesController from "../school/portal-features/controller"
 import * as helpPortal from "../help/help-portal.controller"
 import * as homework from "../homework/portal-homework.controller"
 import { mobileRealtimeRouter } from "../realtime/realtime.routes"
+import { schoolFeatures } from "../entitlements/entitlements.controller"
+import { enforceFeatureEntitlement } from "../entitlements/entitlements.middleware"
 
 export const mobileRouter = Router()
 
@@ -62,7 +64,14 @@ portalAuth.post(
 mobileRouter.use("/portal/auth", portalAuth)
 
 const portalFeatures = Router()
-portalFeatures.use(requireMobileSchoolFromHeader, requireSchoolAvailable(), requireMobilePortalUser, requirePortalPasswordChanged)
+portalFeatures.use(
+  requireMobileSchoolFromHeader,
+  requireSchoolAvailable(),
+  requireMobilePortalUser,
+  requirePortalPasswordChanged,
+  enforceFeatureEntitlement("portal"),
+)
+portalFeatures.get("/features", schoolFeatures)
 portalFeatures.get("/dashboard", portalFeaturesController.dashboard)
 portalFeatures.get("/calendar/month", portalFeaturesController.calendarMonth)
 portalFeatures.get("/profile", portalFeaturesController.profile)

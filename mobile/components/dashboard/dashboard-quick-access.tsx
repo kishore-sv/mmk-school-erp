@@ -1,8 +1,10 @@
+import { useMemo } from "react"
 import { Platform, Pressable, Text, View } from "react-native"
 import { router } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import FontAwesome from "@expo/vector-icons/FontAwesome"
 
+import { useSchoolFeatures } from "../../hooks/use-school-features"
 import type { PortalRole } from "../../types/portal"
 
 type QuickAccessItem = {
@@ -238,7 +240,11 @@ function QuickAccessTile({ item }: { item: QuickAccessItem }) {
 }
 
 export function DashboardQuickAccess({ role }: { role: PortalRole }) {
-  const items = QUICK_ACCESS[role]
+  const { isLinkEnabled } = useSchoolFeatures(role)
+  const items = useMemo(
+    () => QUICK_ACCESS[role].filter((item) => isLinkEnabled(item.href)),
+    [isLinkEnabled, role],
+  )
 
   return (
     <View className="gap-3">

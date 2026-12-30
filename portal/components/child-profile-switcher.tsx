@@ -4,6 +4,7 @@ import { IconSelector } from "@tabler/icons-react"
 
 import type { LinkedChild } from "@/components/portal-session-provider"
 import { usePortalSession } from "@/components/portal-session-provider"
+import { SidebarProfileSkeleton } from "@/components/sidebar-skeleton"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -53,8 +54,12 @@ function SelectedChildRow({ child, showSelector }: { child: LinkedChild; showSel
 }
 
 export function ChildProfileSwitcher() {
-  const { user, selectChild } = usePortalSession()
+  const { user, ready, selectChild } = usePortalSession()
   const { isMobile } = useSidebar()
+
+  if (!ready) {
+    return <SidebarProfileSkeleton />
+  }
 
   if (!user || user.role !== "parent") {
     return null

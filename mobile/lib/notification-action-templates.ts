@@ -1,3 +1,5 @@
+import { homeRouteForRole } from "./portal-navigation"
+import { isFeatureTabRoute, mobileRouteEnabled } from "./school-features"
 import type { PortalRole } from "../types/portal"
 
 export type NotificationActionContext = {
@@ -183,16 +185,26 @@ function mapPortalActionHref(portalActionHref: string, role: PortalRole): string
   return mobilePath
 }
 
+function gateNotificationHref(href: string | null, role: PortalRole): string | null {
+  if (!href) {
+    return null
+  }
+  if (isFeatureTabRoute(href, role) || mobileRouteEnabled(href, role, { ready: true })) {
+    return href
+  }
+  return homeRouteForRole(role)
+}
+
 export function resolveNotificationActionHref(ctx: NotificationActionContext): string | null {
   const template = notificationActionTemplates[ctx.actionKey]
   if (template) {
     const href = template.resolveHref(ctx)
     if (href) {
-      return href
+      return gateNotificationHref(href, ctx.role)
     }
   }
   if (typeof ctx.portalActionHref === "string") {
-    return mapPortalActionHref(ctx.portalActionHref, ctx.role)
+    return gateNotificationHref(mapPortalActionHref(ctx.portalActionHref, ctx.role), ctx.role)
   }
   return null
 }

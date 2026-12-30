@@ -81,6 +81,7 @@ const schoolFields = z.object({
   adminPhone: phone,
   adminPassword: z.string().max(128).optional().or(z.literal("")),
   adminPasswordConfirm: z.string().max(128).optional().or(z.literal("")),
+  featureKeys: z.array(z.string().min(1)).optional(),
 })
 
 const dateOrder = (value: { subscriptionEnd: string; subscriptionStart: string }) =>

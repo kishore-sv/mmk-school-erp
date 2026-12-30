@@ -1,15 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { PortalEmptyState } from "@/components/portal-empty-state"
+import { PortalPageSkeleton } from "@/components/portal-page-skeleton"
 import { usePortalSession } from "@/components/portal-session-provider"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
 import type { PortalDashboardPayload } from "@/features/portal-types"
 import { PortalDashboardProfileCard } from "@/features/dashboard/portal-dashboard-profile-card"
+import { usePortalFeatureEntitlements } from "@/lib/feature-entitlements"
 import { portalApi } from "@/lib/api"
 import { formatDisplayDate, formatDisplayDateLong } from "@/lib/format-display-date"
 import { notifyApiFailure } from "@/lib/notify"
@@ -29,22 +30,22 @@ const QUICK_LINKS: Record<Role, Array<{ title: string; href: string; description
     { title: "My timetable", href: "/teacher/timetable", description: "This week's teaching schedule." ,icon: <IconCalendar />},
     { title: "My profile", href: "/teacher/profile", description: "Your staff profile details." ,icon: <IconUser />},
     {title:"Chats", href: "/teacher/communication", description: "Chat with your students." ,icon: <IconMessageCircle />},
-    {title:"Diary & Homework", href: "/teacher/diary-and-homework", description: "View your students' diary and homework." ,icon: <IconBook />},
+    {title:"Diary & Homework", href: "/teacher/homework", description: "View your students' diary and homework." ,icon: <IconBook />},
     {title:"Attendance", href: "/teacher/attendance", description: "View your attendance." ,icon: <IconUser />},
   ],
   student: [
     { title: "School calendar", href: "/student/calendar", description: "Holidays and published events.", icon: <IconCalendar /> },
     { title: "Timetable", href: "/student/timetable", description: "Your class periods for the week." ,icon: <IconCalendar />},
     { title: "Profile", href: "/student/profile", description: "Your student record summary." ,icon: <IconUser />},
-    {title:"Diary & Homework", href: "/student/diary-and-homework", description: "View your diary and homework." ,icon: <IconBook />},
+    {title:"Diary & Homework", href: "/student/diary-homework", description: "View your diary and homework." ,icon: <IconBook />},
     {title:"Attendance", href: "/student/attendance", description: "View your attendance." ,icon: <IconUser />},
   ],
   parent: [
     { title: "School calendar", href: "/parent/calendar", description: "Holidays and school events.", icon: <IconCalendar /> },
     { title: "Timetable", href: "/parent/timetable", description: "Schedule for the selected child." ,icon: <IconCalendar />},
     { title: "Child profile", href: "/parent/profile", description: "Class and enrollment details." ,icon: <IconUser />},
-    {title:"Chats", href: "parent/communication", description: "Chat with your child's teachers." ,icon: <IconMessageCircle />},
-    {title:"Diary & Homework", href: "/parent/diary-and-homework", description: "View your child's diary and homework." ,icon: <IconBook />},
+    { title: "Chats", href: "/parent/communication", description: "Chat with your child's teachers.", icon: <IconMessageCircle /> },
+    {title:"Diary & Homework", href: "/parent/diary-homework", description: "View your child's diary and homework." ,icon: <IconBook />},
     {title:"Attendance", href: "/parent/attendance", description: "View your child's attendance." ,icon: <IconCheckbox />},
 
   ],
@@ -52,6 +53,11 @@ const QUICK_LINKS: Record<Role, Array<{ title: string; href: string; description
 
 export function PortalDashboard({ role }: { role: Role }) {
   const { user, ready } = usePortalSession()
+  const { isRouteEnabled } = usePortalFeatureEntitlements()
+  const quickLinks = useMemo(
+    () => QUICK_LINKS[role].filter((link) => isRouteEnabled(role, link.href)),
+    [isRouteEnabled, role],
+  )
   const [data, setData] = useState<PortalDashboardPayload | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -67,14 +73,7 @@ export function PortalDashboard({ role }: { role: Role }) {
   }, [ready, user, user?.selectedStudent?.studentId])
 
   if (!ready || loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-44 w-full rounded-2xl" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    )
+    return <PortalPageSkeleton />
   }
 
   if (!user || !data) {
@@ -117,7 +116,7 @@ export function PortalDashboard({ role }: { role: Role }) {
 
       <DashboardSection title="Quick links">
         <DashboardGrid>
-          {QUICK_LINKS[role].map((link) => (
+          {quickLinks.map((link) => (
             <Link key={link.href} href={link.href} className="rounded-lg border p-4 transition-colors hover:bg-accent/40">
               <div className="flex items-center gap-2 ">
                 <div className="p-1 rounded-md flex items-center justify-center">

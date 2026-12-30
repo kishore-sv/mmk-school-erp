@@ -1,11 +1,13 @@
 import { Stack } from "expo-router"
 
+import { FeatureRouteGuard } from "../../components/navigation/feature-route-guard"
 import { RoleGuard } from "../../components/navigation/role-guard"
 import { portalStackScreenOptions, stackFade } from "../../lib/stack-screen-options"
 
 export default function TeacherLayout() {
   return (
     <RoleGuard role="teacher">
+      <FeatureRouteGuard role="teacher" />
       <Stack screenOptions={portalStackScreenOptions}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="diary-homework" options={stackFade} />
