@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm"
 
 import { env } from "../../../config"
 import { getDb } from "../../../db"
-import { emailJobs, emailWebhookEvents } from "../../../db/schema"
+import { adminComposedEmails, emailJobs, emailWebhookEvents } from "../../../db/schema"
 import { resendEventToStatus, shouldApplyEmailStatusUpdate, verifyResendWebhook, type EmailJobStatus } from "../../../email"
 
 export class ResendWebhookError extends Error {
@@ -83,6 +83,15 @@ export async function processResendWebhook(input: {
             updatedAt: new Date(),
           })
           .where(eq(emailJobs.id, job.id))
+        const composedStatus = nextStatus as (typeof adminComposedEmails.$inferSelect)["status"]
+        await db
+          .update(adminComposedEmails)
+          .set({
+            status: composedStatus,
+            deliveredAt: deliveredAt ?? undefined,
+            updatedAt: new Date(),
+          })
+          .where(eq(adminComposedEmails.emailJobId, job.id))
       }
     } else {
       processError = "No matching email_jobs row for provider message id."

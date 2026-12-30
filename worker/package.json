@@ -12,6 +12,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1173.0",
     "@mmk/email": "file:../packages/email",
     "firebase-admin": "^14.5.1",
     "zod": "^4.1.12"

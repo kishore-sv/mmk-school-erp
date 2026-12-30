@@ -52,6 +52,20 @@ export function wrapTransactionalText(input: TransactionalEmailTextInput): strin
   return lines.join("\n")
 }
 
+export function wrapAdminOutboundHtml(input: { bodyHtml: string; productName?: string }): string {
+  const product = input.productName ?? DEFAULT_PRODUCT
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
+<body style="margin:0;padding:24px;background:#f3f4f6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
+  <div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:8px;padding:32px;border:1px solid #e5e7eb;">
+    <p style="margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7280;">${escapeHtml(product)}</p>
+    <div style="font-size:15px;line-height:1.65;color:#111827;">${input.bodyHtml}</div>
+  </div>
+</body>
+</html>`
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")

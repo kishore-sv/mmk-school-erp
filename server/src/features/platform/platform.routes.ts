@@ -13,6 +13,7 @@ import { platformRealtimeRouter } from "../realtime/realtime.routes"
 import { platformHelpRouter } from "../help/help-platform.routes"
 import { platformSupportTicketsRouter } from "../support-tickets/support-tickets.routes"
 import { platformCatalogue } from "../entitlements/entitlements.controller"
+import { adminEmailRouter } from "./admin-email/admin-email.routes"
 
 export const platformRouter = Router()
 
@@ -28,3 +29,4 @@ platformRouter.use("/payment-gateways", paymentGatewaysRouter)
 platformRouter.use("/realtime", requirePlatformAdmin, requirePasswordChanged, platformRealtimeRouter)
 platformRouter.use("/help", platformHelpRouter)
 platformRouter.use("/support-tickets", platformSupportTicketsRouter)
+platformRouter.use("/email", adminEmailRouter)

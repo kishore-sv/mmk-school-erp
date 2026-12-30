@@ -17,12 +17,18 @@ export interface EmailProvider {
   send(message: EmailMessage): Promise<EmailResult>
 }
 
+export type EmailComposeOptions = {
+  skipTransactionalWrap?: boolean
+  composedEmailId?: string
+}
+
 export type EmailJobPayload = {
   id: string
   emailJobId: string
   priority: EmailPriority
   jobType: string
   to: string
+  toList?: string[]
   subject: string
   text: string
   html: string
@@ -32,4 +38,10 @@ export type EmailJobPayload = {
   correlationId: string | null
   schoolId?: string | null
   devOnlyOtp?: string
+  from?: string
+  replyTo?: string
+  cc?: string[]
+  bcc?: string[]
+  composeOptions?: EmailComposeOptions
+  attachmentUploadIds?: string[]
 }

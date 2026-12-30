@@ -2,11 +2,13 @@ import { RedisClient, SQL } from "bun"
 import {
   EmailSendError,
   EmailService,
+  wrapAdminOutboundHtml,
   wrapTransactionalHtml,
   wrapTransactionalText,
   type EmailProviderName,
 } from "@mmk/email"
 
+import { loadAttachmentsForComposedEmail } from "../email-attachments"
 import { log } from "../logger"
 import type { Env } from "../config/env"
 
@@ -18,6 +20,7 @@ type JobPayload = {
   priority: Priority
   jobType: string
   to: string
+  toList?: string[]
   subject: string
   text: string
   html: string
@@ -26,6 +29,13 @@ type JobPayload = {
   attempt: number
   maxAttempts: number
   devOnlyOtp?: string
+  from?: string
+  replyTo?: string
+  cc?: string[]
+  bcc?: string[]
+  composeOptions?: { skipTransactionalWrap?: boolean; composedEmailId?: string }
+  attachmentUploadIds?: string[]
+  correlationId?: string | null
 }
 
 const READY_KEY = "mmk:email:ready"
@@ -95,22 +105,39 @@ export async function runEmailWorker(options: {
     await sql`update email_jobs set status = 'processing', attempts = attempts + 1, updated_at = now() where id = ${job.emailJobId}::uuid`
     try {
       const schoolName = await schoolNameForJob(job.schoolId)
-      const html = wrapTransactionalHtml({
-        schoolName,
-        bodyHtml: job.html,
-        supportEmail: options.env.SUPPORT_EMAIL,
-      })
-      const text = wrapTransactionalText({
-        schoolName,
-        bodyText: job.text,
-        supportEmail: options.env.SUPPORT_EMAIL,
-      })
+      const skipWrap = job.composeOptions?.skipTransactionalWrap === true
+      const html = skipWrap
+        ? wrapAdminOutboundHtml({ bodyHtml: job.html })
+        : wrapTransactionalHtml({
+            schoolName,
+            bodyHtml: job.html,
+            supportEmail: options.env.SUPPORT_EMAIL,
+          })
+      const text = skipWrap
+        ? job.text
+        : wrapTransactionalText({
+            schoolName,
+            bodyText: job.text,
+            supportEmail: options.env.SUPPORT_EMAIL,
+          })
+      const composedEmailId =
+        job.composeOptions?.composedEmailId ?? (job.correlationId?.trim() ? job.correlationId : null)
+      const attachments = composedEmailId
+        ? await loadAttachmentsForComposedEmail(sql, options.env, composedEmailId)
+        : []
+      const fromHeader = job.from?.trim() ? job.from : options.env.EMAIL_FROM
       const result = await email.sendEmail({
+        from: fromHeader,
+        replyTo: job.replyTo,
         to: job.to,
+        toList: job.toList,
+        cc: job.cc,
+        bcc: job.bcc,
         subject: job.subject,
         text,
         html,
         idempotencyKey: job.idempotencyKey,
+        attachments: attachments.length ? attachments : undefined,
       })
       const status = jobStatusAfterSend(result.provider, result.accepted)
       const invitation = status === "previewed" ? "previewed" : status === "sent" ? "sent" : "failed"
@@ -120,12 +147,29 @@ export async function runEmailWorker(options: {
           status = ${status}::email_job_status,
           provider = ${result.provider},
           provider_message_id = ${result.providerMessageId},
-          sender = ${options.env.EMAIL_FROM},
+          sender = ${fromHeader},
           sent_at = ${sentAt}::timestamptz,
           last_error = null,
           updated_at = now()
         where id = ${job.emailJobId}::uuid
       `
+      if (composedEmailId && status === "sent" && result.providerMessageId) {
+        await sql`
+          update admin_composed_emails set
+            status = 'sent'::admin_composed_email_status,
+            resend_email_id = ${result.providerMessageId},
+            sent_at = ${sentAt}::timestamptz,
+            updated_at = now()
+          where id = ${composedEmailId}::uuid
+        `
+      } else if (composedEmailId && status === "previewed") {
+        await sql`
+          update admin_composed_emails set
+            status = 'previewed'::admin_composed_email_status,
+            updated_at = now()
+          where id = ${composedEmailId}::uuid
+        `
+      }
       if (job.jobType === "school.welcome") {
         await sql`update school_admin_accounts set invitation_delivery = ${invitation}::invitation_delivery_status, updated_at = now() where school_id = (select school_id from email_jobs where id = ${job.emailJobId}::uuid)`
       }

@@ -8,6 +8,7 @@ import {
   IconBuilding,
   IconChartBar,
   IconChevronRight,
+  IconMail,
   IconCreditCard,
   IconHeadset,
   IconLayoutDashboard,
@@ -16,7 +17,6 @@ import {
   IconSettings,
   IconShieldLock,
   IconSpeakerphone,
-  IconUsers,
 } from "@tabler/icons-react"
 
 import { api } from "@/lib/api"
@@ -76,12 +76,16 @@ const groups = [
     ],
   },
   {
+    title: "Communication",
+    icon: IconMail,
+    items: [{ title: "Email Centre", href: "/communication/email" }],
+  },
+  {
     title: "Support",
     icon: IconHeadset,
     items: [
       { title: "Help articles", href: "/sections/help-articles" },
       { title: "Support Tickets", href: "/sections/tickets" },
-      { title: "Feature Requests", href: "/sections/requests" },
     ],
   },
   {
@@ -97,11 +101,9 @@ const groups = [
 type NavGroup = (typeof groups)[number]
 
 const platformLinks = [
-  { title: "Usage & Limits", href: "/sections/usage", icon: IconChartBar },
   { title: "Announcements", href: "/sections/announcements", icon: IconSpeakerphone },
   { title: "Analytics", href: "/sections/analytics", icon: IconChartBar },
   { title: "Audit Logs & Security", href: "/sections/audit", icon: IconShieldLock },
-  { title: "Platform Users", href: "/sections/users", icon: IconUsers },
   { title: "Settings", href: "/sections/settings", icon: IconSettings },
 ] as const
 

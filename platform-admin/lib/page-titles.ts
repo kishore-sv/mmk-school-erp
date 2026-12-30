@@ -3,17 +3,14 @@ export type Crumb = { label: string; href?: string }
 export const sectionTitles: Record<string, string> = {
   plans: "Plans",
   subscriptions: "Active subscriptions",
-  usage: "Usage and limits",
   payments: "Payments",
   invoices: "Invoices",
   tickets: "Support tickets",
-  requests: "Feature requests",
   announcements: "Announcements",
   health: "System health",
   queues: "Queue monitoring",
   analytics: "Analytics",
   audit: "Audit logs and security",
-  users: "Platform users",
   settings: "Settings",
   "help-articles": "Help articles",
 }
@@ -47,6 +44,13 @@ export function crumbsForPath(pathname: string): Crumb[] {
     return [
       { label: "Dashboard", href: "/dashboard" },
       { label: "Change password" },
+    ]
+  }
+  if (parts[0] === "communication" && parts[1] === "email") {
+    return [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Communication" },
+      { label: "Email Centre" },
     ]
   }
   if (parts[0] === "sections") {

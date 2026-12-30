@@ -100,6 +100,26 @@ export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "admission_portal_asset",
   "admission_enquiry_attachment",
   "support_ticket_attachment",
+  "admin_email_attachment",
+])
+
+export const adminEmailSenderVerificationStatus = pgEnum("admin_email_sender_verification_status", [
+  "unknown",
+  "verified",
+  "not_verified",
+  "pending",
+])
+
+export const adminComposedEmailStatus = pgEnum("admin_composed_email_status", [
+  "queued",
+  "processing",
+  "previewed",
+  "sent",
+  "delivered",
+  "failed",
+  "dead",
+  "bounced",
+  "complained",
 ])
 
 export const studentStatus = pgEnum("student_status", ["active", "inactive", "archived"])
@@ -1272,6 +1292,113 @@ export const emailJobAttempts = pgTable(
   (table) => [index("email_job_attempts_job_idx").on(table.jobId)],
 )
 
+export const adminEmailSenders = pgTable(
+  "admin_email_senders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    displayName: text("display_name").notNull(),
+    emailAddress: text("email_address").notNull(),
+    domain: text("domain").notNull(),
+    replyTo: text("reply_to"),
+    isDefault: boolean("is_default").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+    verificationStatus: adminEmailSenderVerificationStatus("verification_status")
+      .notNull()
+      .default("unknown"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => platformAdminUsers.id),
+    updatedBy: uuid("updated_by").references(() => platformAdminUsers.id),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("admin_email_senders_active_idx").on(table.isActive, table.archivedAt),
+    index("admin_email_senders_email_idx").on(table.emailAddress),
+  ],
+)
+
+export const adminComposedEmails = pgTable(
+  "admin_composed_emails",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => adminEmailSenders.id),
+    fromDisplayName: text("from_display_name").notNull(),
+    fromAddress: text("from_address").notNull(),
+    toAddresses: jsonb("to_addresses").$type<string[]>().notNull(),
+    ccAddresses: jsonb("cc_addresses").$type<string[]>().notNull().default([]),
+    bccAddresses: jsonb("bcc_addresses").$type<string[]>().notNull().default([]),
+    replyTo: text("reply_to"),
+    subject: text("subject").notNull(),
+    htmlBody: text("html_body").notNull(),
+    textBody: text("text_body").notNull(),
+    status: adminComposedEmailStatus("status").notNull().default("queued"),
+    emailJobId: uuid("email_job_id").references(() => emailJobs.id),
+    resendEmailId: text("resend_email_id"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => platformAdminUsers.id),
+    queuedAt: timestamp("queued_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("admin_composed_emails_created_at_idx").on(table.createdAt),
+    index("admin_composed_emails_created_by_idx").on(table.createdBy),
+    index("admin_composed_emails_sender_idx").on(table.senderId),
+    index("admin_composed_emails_job_idx").on(table.emailJobId),
+    index("admin_composed_emails_status_idx").on(table.status),
+  ],
+)
+
+export const adminEmailDrafts = pgTable(
+  "admin_email_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    senderId: uuid("sender_id").references(() => adminEmailSenders.id),
+    toAddresses: jsonb("to_addresses").$type<string[]>().notNull().default([]),
+    ccAddresses: jsonb("cc_addresses").$type<string[]>().notNull().default([]),
+    bccAddresses: jsonb("bcc_addresses").$type<string[]>().notNull().default([]),
+    replyTo: text("reply_to"),
+    subject: text("subject").notNull().default(""),
+    htmlBody: text("html_body").notNull().default(""),
+    textBody: text("text_body").notNull().default(""),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => platformAdminUsers.id),
+    ...timestamps,
+  },
+  (table) => [
+    index("admin_email_drafts_created_by_idx").on(table.createdBy),
+    index("admin_email_drafts_updated_at_idx").on(table.updatedAt),
+  ],
+)
+
+export const adminEmailAttachments = pgTable(
+  "admin_email_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    composedEmailId: uuid("composed_email_id").references(() => adminComposedEmails.id),
+    draftId: uuid("draft_id").references(() => adminEmailDrafts.id, { onDelete: "cascade" }),
+    storageUploadId: uuid("storage_upload_id")
+      .notNull()
+      .references(() => storageUploads.id),
+    originalFilename: text("original_filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    fileSize: integer("file_size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("admin_email_attachments_composed_idx").on(table.composedEmailId),
+    index("admin_email_attachments_draft_idx").on(table.draftId),
+  ],
+)
+
 export const platformTables = {
   platformAdminUsers,
   platformAdminSessions,
@@ -1313,5 +1440,9 @@ export const platformTables = {
   emailJobs,
   emailWebhookEvents,
   emailJobAttempts,
+  adminEmailSenders,
+  adminComposedEmails,
+  adminEmailDrafts,
+  adminEmailAttachments,
   platformIdempotencyKeys,
 }

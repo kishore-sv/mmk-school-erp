@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+
 import { PageHeader } from "@/components/page-header"
 import { PlatformAnalyticsPage } from "@/features/analytics/platform-analytics-page"
 import { PlatformAnnouncementsPage } from "@/features/announcements/platform-announcements-page"
@@ -15,6 +17,9 @@ export default async function SectionPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
+  if (slug === "requests" || slug === "users" || slug === "usage") {
+    notFound()
+  }
   const title = sectionTitles[slug] ?? "Unavailable"
   return (
     <div className="flex min-w-0 flex-col gap-6">

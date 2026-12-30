@@ -13,6 +13,16 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().default(""),
   SUPPORT_EMAIL: z.string().default("support@mmkerp.com"),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
+  STORAGE_PROVIDER: z.enum(["minio", "s3", "r2", "supabase"]).default("minio"),
+  STORAGE_ENDPOINT: z.string().default(""),
+  STORAGE_REGION: z.string().min(1).default("us-east-1"),
+  STORAGE_BUCKET: z.string().default("mmk"),
+  STORAGE_ACCESS_KEY_ID: z.string().default(""),
+  STORAGE_SECRET_ACCESS_KEY: z.string().default(""),
+  STORAGE_FORCE_PATH_STYLE: z
+    .union([z.boolean(), z.string()])
+    .transform((value) => value === true || value === "true")
+    .default(false),
   PUSH_PROVIDER: z.enum(["console", "fcm"]).default("console"),
   FCM_PROJECT_ID: z.string().default(""),
   FCM_CLIENT_EMAIL: z.string().default(""),

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { summarizeFeatureSelection } from "@/lib/school-features-summary"
 import { defaultFeatureKeySet, SchoolFeatureSelector } from "@/features/schools/school-feature-selector"
 
@@ -16,27 +15,23 @@ export function SchoolFeaturesModulesCard({ value, onChange }: Props) {
   const [open, setOpen] = useState(false)
   const summary = useMemo(() => summarizeFeatureSelection(value), [value])
 
+  const summaryLine = [
+    `${summary.moduleCount} modules enabled`,
+    `${summary.optionalCount} optional features`,
+    `Public website ${summary.publicWebsite ? "enabled" : "disabled"}`,
+    `Admissions ${summary.admissions ? "enabled" : "disabled"}`,
+  ].join(" · ")
+
   return (
-  <>
-    <Card>
-      <CardHeader>
-        <CardTitle>School features & modules</CardTitle>
-        <CardDescription>Choose the product features and services available to this school.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <ul className="text-muted-foreground list-inside list-disc text-sm">
-          <li>{summary.moduleCount} modules enabled</li>
-          <li>{summary.optionalCount} optional features enabled</li>
-          <li>Public website {summary.publicWebsite ? "enabled" : "disabled"}</li>
-          <li>Admissions {summary.admissions ? "enabled" : "disabled"}</li>
-        </ul>
-        <Button type="button" className="w-fit" onClick={() => setOpen(true)}>
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" className="shrink-0" onClick={() => setOpen(true)}>
           Configure features
         </Button>
-      </CardContent>
-    </Card>
-    <SchoolFeatureSelector open={open} onOpenChange={setOpen} value={value} onApply={onChange} />
-  </>
+        <p className="text-muted-foreground min-w-0 flex-1 text-sm">{summaryLine}</p>
+      </div>
+      <SchoolFeatureSelector open={open} onOpenChange={setOpen} value={value} onApply={onChange} />
+    </>
   )
 }
 

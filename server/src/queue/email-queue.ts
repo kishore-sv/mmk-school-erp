@@ -33,6 +33,7 @@ export type EnqueueEmailInput = {
   priority: EmailPriority
   jobType: string
   to: string
+  toList?: string[]
   subject: string
   text: string
   html: string
@@ -41,6 +42,12 @@ export type EnqueueEmailInput = {
   correlationId?: string | null
   devOnlyOtp?: string
   maxAttempts?: number
+  from?: string
+  replyTo?: string
+  cc?: string[]
+  bcc?: string[]
+  composeOptions?: EmailJobPayload["composeOptions"]
+  attachmentUploadIds?: string[]
 }
 
 export async function enqueueEmail(input: EnqueueEmailInput): Promise<string | null> {
@@ -83,6 +90,7 @@ export async function enqueueEmail(input: EnqueueEmailInput): Promise<string | n
     priority: input.priority,
     jobType: input.jobType,
     to: input.to,
+    toList: input.toList,
     subject: input.subject,
     text: input.text,
     html: input.html,
@@ -91,6 +99,12 @@ export async function enqueueEmail(input: EnqueueEmailInput): Promise<string | n
     maxAttempts: row.maxAttempts,
     correlationId: input.correlationId ?? null,
     schoolId: input.schoolId ?? null,
+    from: input.from,
+    replyTo: input.replyTo,
+    cc: input.cc,
+    bcc: input.bcc,
+    composeOptions: input.composeOptions,
+    attachmentUploadIds: input.attachmentUploadIds,
     ...(env.NODE_ENV === "development" && input.devOnlyOtp ? { devOnlyOtp: input.devOnlyOtp } : {}),
   }
   try {

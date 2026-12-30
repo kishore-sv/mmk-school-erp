@@ -65,6 +65,8 @@ const envSchema = z.object({
   EMAIL_REPLY_TO: z.string().default(""),
   RESEND_API_KEY: z.string().default(""),
   RESEND_WEBHOOK_SECRET: z.string().default(""),
+  /** Comma-separated domains treated as send-eligible when Resend domain list API is unavailable. */
+  EMAIL_DOMAIN_ALLOWLIST: z.string().default(""),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
   SUPPORT_EMAIL: z.string().default("support@mmkerp.com"),
   SUPPORT_PHONE: z.string().default(""),

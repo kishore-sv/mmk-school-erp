@@ -1,13 +1,24 @@
 export type EmailProviderName = "console" | "resend" | "ses"
 
+export type EmailAttachmentInput = {
+  filename: string
+  content: Uint8Array
+}
+
 export type SendEmailInput = {
   from: string
   replyTo?: string
+  /** Primary recipient (legacy); combined with `toList` when present. */
   to: string
+  /** Additional To recipients when sending one message to many. */
+  toList?: string[]
+  cc?: string[]
+  bcc?: string[]
   subject: string
   text: string
   html: string
   idempotencyKey?: string
+  attachments?: EmailAttachmentInput[]
 }
 
 export type SendEmailResult = {

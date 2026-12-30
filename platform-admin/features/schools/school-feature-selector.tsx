@@ -145,7 +145,7 @@ export function SchoolFeatureSelector({ open, onOpenChange, value, onApply }: Pr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="flex h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="flex h-[calc(100vh-4rem)] w-[calc(100vw-24rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
       >
         <DialogHeader className="shrink-0 gap-3 border-b px-6 py-4 text-left">
           <DialogTitle className="text-lg">School features & modules</DialogTitle>

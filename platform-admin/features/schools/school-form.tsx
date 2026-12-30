@@ -168,9 +168,12 @@ export function SchoolForm({
     }
   }
 
+  const sectionClass =
+    "flex flex-col gap-4 rounded-lg border border-border p-4 md:p-5"
+
   return (
-    <form className="flex flex-col gap-8" onSubmit={(event) => void submit(event)}>
-      <section className="flex flex-col gap-4">
+    <form className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
+      <section className={sectionClass}>
         <h2 className="text-lg font-medium">School information</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="School name" value={values.name} onChange={(value) => set("name", value)} required />
@@ -196,7 +199,7 @@ export function SchoolForm({
           <Field label="Board or affiliation" value={values.board} onChange={(value) => set("board", value)} />
         </div>
       </section>
-      <section className="flex flex-col gap-4">
+      <section className={sectionClass}>
         <h2 className="text-lg font-medium">Address</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Country" value={values.country} onChange={(value) => set("country", value)} required />
@@ -207,7 +210,7 @@ export function SchoolForm({
           <Field label="Address line 2" value={values.addressLine2} onChange={(value) => set("addressLine2", value)} />
         </div>
       </section>
-      <section className="flex flex-col gap-4">
+      <section className={sectionClass}>
         <h2 className="text-lg font-medium">Subscription</h2>
         <p className="text-muted-foreground text-sm">
           Enter the rate agreed for this school. The platform does not publish a fixed price.
@@ -245,7 +248,7 @@ export function SchoolForm({
           <Textarea id="notes" value={values.commercialNotes} onChange={(event) => set("commercialNotes", event.target.value)} />
         </div>
       </section>
-      <section className="flex flex-col gap-4">
+      <section className={sectionClass}>
         <h2 className="text-lg font-medium">Initial school admin</h2>
         <p className="text-muted-foreground text-sm">
           Set an initial password for the first sign-in. The password is stored as a hash and is not included in the welcome email. Leave it blank only when the administrator will set a password through recovery later.
@@ -269,7 +272,7 @@ export function SchoolForm({
         </div>
         <p className="text-muted-foreground text-sm">Use at least 8 characters with a letter and a number.</p>
       </section>
-      <section className="flex flex-col gap-4">
+      <section className={sectionClass}>
         <h2 className="text-lg font-medium">School branding</h2>
         <p className="text-muted-foreground text-sm">PNG, JPEG, or WebP. Logo up to 2 MB. Banner up to 8 MB. SVG files are not accepted.</p>
         <div className="grid gap-4 md:grid-cols-2">
@@ -289,7 +292,7 @@ export function SchoolForm({
           />
         </div>
       </section>
-      <section className="flex flex-col gap-4">
+      <section className={sectionClass}>
         <h2 className="text-lg font-medium">School description</h2>
         <Textarea value={values.description} onChange={(event) => set("description", event.target.value)} />
       </section>

@@ -12,15 +12,27 @@ export class ResendEmailProvider implements EmailProvider {
     this.client = new Resend(apiKey)
   }
 
+  private toRecipients(input: SendEmailInput): string[] {
+    const all = [input.to, ...(input.toList ?? [])].map((entry) => entry.trim()).filter(Boolean)
+    return [...new Set(all)]
+  }
+
   async sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+    const attachments = input.attachments?.map((file) => ({
+      filename: file.filename,
+      content: file.content,
+    }))
     const { data, error } = await this.client.emails.send(
       {
         from: input.from,
-        to: [input.to],
+        to: this.toRecipients(input),
+        cc: input.cc?.length ? input.cc : undefined,
+        bcc: input.bcc?.length ? input.bcc : undefined,
         subject: input.subject,
         html: input.html,
         text: input.text,
         replyTo: input.replyTo,
+        attachments: attachments?.length ? attachments : undefined,
       },
       input.idempotencyKey ? { idempotencyKey: input.idempotencyKey.slice(0, 256) } : undefined,
     )

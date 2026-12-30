@@ -29,10 +29,14 @@ export class EmailService {
       from: message.from ?? this.from,
       replyTo: message.replyTo ?? this.replyTo,
       to: message.to,
+      toList: message.toList,
+      cc: message.cc,
+      bcc: message.bcc,
       subject: message.subject,
       text: message.text,
       html: message.html,
       idempotencyKey: message.idempotencyKey,
+      attachments: message.attachments,
     })
   }
 }
