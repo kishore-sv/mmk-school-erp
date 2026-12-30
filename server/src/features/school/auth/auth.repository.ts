@@ -75,6 +75,21 @@ export async function markLogin(db: Database, id: string): Promise<void> {
     .where(eq(schoolAdminAccounts.id, id))
 }
 
+export async function markSuperAdminWelcomeSeen(db: Database, id: string, schoolId: string): Promise<boolean> {
+  const [row] = await db
+    .update(schoolAdminAccounts)
+    .set({ superAdminWelcomeSeenAt: new Date(), updatedAt: new Date() })
+    .where(
+      and(
+        eq(schoolAdminAccounts.id, id),
+        eq(schoolAdminAccounts.schoolId, schoolId),
+        eq(schoolAdminAccounts.isSuperAdmin, true),
+      ),
+    )
+    .returning({ id: schoolAdminAccounts.id })
+  return Boolean(row)
+}
+
 export async function insertSession(
   db: Database,
   values: {

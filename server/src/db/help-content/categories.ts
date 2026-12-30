@@ -66,6 +66,13 @@ export const HELP_CATEGORIES: CategorySeed[] = [
     audiences: ["school_admin"],
   },
   {
+    slug: "admin-academic-management",
+    title: "Academic Management",
+    description: "Classes, sections, subjects, and academic structure.",
+    sortOrder: 25,
+    audiences: ["school_admin"],
+  },
+  {
     slug: "admin-student-management",
     title: "Student Management",
     description: "Students, promotion, and enrollment.",

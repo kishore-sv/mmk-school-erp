@@ -12,5 +12,7 @@ export type ArticleSeed = {
   isFaq?: boolean
   keywords?: string[]
   prerequisites?: string
+  /** School Admin route to open the screen this article documents (e.g. /school-setup/profile). */
+  moduleKey?: string
   published: boolean
 }

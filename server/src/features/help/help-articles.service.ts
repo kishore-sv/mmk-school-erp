@@ -30,6 +30,7 @@ function summaryFromRow(row: {
   updatedAt: Date
   categorySlug: string
   categoryTitle: string
+  moduleKey: string | null
 }): PublicHelpArticleSummary {
   return {
     id: row.id,
@@ -41,6 +42,7 @@ function summaryFromRow(row: {
     categoryTitle: row.categoryTitle,
     isFaq: row.isFaq,
     updatedAt: row.updatedAt.toISOString(),
+    appHref: row.moduleKey,
   }
 }
 
@@ -54,6 +56,7 @@ const articleListSelect = {
   updatedAt: helpArticles.updatedAt,
   categorySlug: helpCategories.slug,
   categoryTitle: helpCategories.title,
+  moduleKey: helpArticles.moduleKey,
   audiences: helpArticles.audiences,
   platforms: helpArticles.platforms,
 }
@@ -179,6 +182,7 @@ export async function getPublishedArticleBySlug(params: {
       isFaq: helpArticles.isFaq,
       updatedAt: helpArticles.updatedAt,
       prerequisites: helpArticles.prerequisites,
+      moduleKey: helpArticles.moduleKey,
       audiences: helpArticles.audiences,
       platforms: helpArticles.platforms,
       categorySlug: helpCategories.slug,

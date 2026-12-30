@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { createMetadata } from "@/lib/seo/create-metadata"
 import { breadcrumbJsonLd, brochureDocumentJsonLd, JsonLd } from "@/lib/seo/schema"
 import { absoluteUrl } from "@/lib/seo/site-url"
+import { cn } from "@/lib/utils"
 import { DownloadIcon, FileTextIcon } from "lucide-react"
 import Link from "next/link"
 
@@ -46,12 +47,12 @@ export default function BrochurePage() {
         description="A printable overview of MMK School ERP for school leadership and office teams. Share it internally before you book a demo."
         actions={
           <>
-            <Link className={buttonVariants()} download={siteConfig.brochure.downloadFilename} href={pdfUrl}>
-              <DownloadIcon data-icon="inline-start" />
+            <Link className={cn(buttonVariants(), "group")} download={siteConfig.brochure.downloadFilename} href={pdfUrl}>
+              <DownloadIcon className="group-hover:scale-110 ease-in-out transition-all duration-300" data-icon="inline-start" />
               Download PDF
             </Link>
-            <Link className={buttonVariants({ variant: "outline" })} href={pdfUrl} rel="noopener" target="_blank">
-              <FileTextIcon data-icon="inline-start" />
+            <Link className={cn(buttonVariants({ variant: "outline" }),"group border-none")} href={pdfUrl} rel="noopener" target="_blank">
+              <FileTextIcon className="group-hover:scale-110 ease-in-out transition-transform duration-300" data-icon="inline-start" />
               Open in new tab
             </Link>
           </>

@@ -1,3 +1,5 @@
+import { formatDisplayDateTime } from "@/lib/format-display-date"
+
 /**
  * Visual tokens for in-app notifications. Icon keys must match `icon` on each entry in
  * server/src/features/realtime/notifications/notification-registry.ts.
@@ -127,5 +129,5 @@ export function formatNotificationTimestamp(iso: string): string {
   if (diffDay < 7) {
     return `${diffDay} day${diffDay === 1 ? "" : "s"} ago`
   }
-  return date.toLocaleString()
+  return formatDisplayDateTime(iso)
 }

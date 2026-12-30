@@ -445,6 +445,7 @@ export const schoolAdminAccounts = pgTable(
       .notNull()
       .default("not_configured"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    superAdminWelcomeSeenAt: timestamp("super_admin_welcome_seen_at", { withTimezone: true }),
     isSuperAdmin: boolean("is_super_admin").notNull().default(false),
     roleId: uuid("role_id"),
     permissionsRevision: integer("permissions_revision").notNull().default(1),

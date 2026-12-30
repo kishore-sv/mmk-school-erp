@@ -40,10 +40,20 @@ export type PublicSchoolAdmin = {
   name: string
   status: "pending_invitation" | "active" | "disabled" | "suspended"
   mustChangePassword: boolean
+  showSuperAdminWelcome: boolean
   schoolId: string
   schoolCode: string
   schoolName: string
   schoolLogoUrl: string | null
+}
+
+function showSuperAdminWelcomeFor(user: repo.SchoolAdmin): boolean {
+  return (
+    user.isSuperAdmin &&
+    user.superAdminWelcomeSeenAt == null &&
+    !user.mustChangePassword &&
+    user.status === "active"
+  )
 }
 
 export type IssuedSession = {
@@ -67,6 +77,7 @@ async function publicUser(user: repo.SchoolAdmin, school: ResolvedSchool): Promi
     name: user.fullName,
     status: user.status,
     mustChangePassword: user.mustChangePassword,
+    showSuperAdminWelcome: showSuperAdminWelcomeFor(user),
     schoolId: school.id,
     schoolCode: school.schoolCode,
     schoolName: school.name,
@@ -590,6 +601,21 @@ export async function revokeSessionById(
     correlationId: meta.correlationId,
   })
   return { currentSessionRevoked: currentSessionId === sessionId }
+}
+
+export async function ackSuperAdminWelcome(school: ResolvedSchool, adminId: string): Promise<PublicSchoolAdmin> {
+  const db = getDb()
+  const updated = await repo.markSuperAdminWelcomeSeen(db, adminId, school.id)
+  if (!updated) {
+    const user = await repo.findAdminById(db, adminId)
+    if (!user || user.schoolId !== school.id) {
+      throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
+    }
+    if (!user.isSuperAdmin) {
+      throw new ApiError(403, "FORBIDDEN", "Only the school super administrator can dismiss this welcome.")
+    }
+  }
+  return currentUser(school, adminId)
 }
 
 export { loginUrl }

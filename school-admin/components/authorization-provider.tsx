@@ -11,6 +11,7 @@ type SessionUser = {
   email: string
   schoolName: string
   schoolLogoUrl: string | null
+  showSuperAdminWelcome?: boolean
   authorization?: ClientAuthorization | null
 }
 

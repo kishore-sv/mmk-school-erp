@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 
 import { fetchHelpArticle, submitArticleFeedback, type HelpArticleDetail } from "./help-api"
+import { HelpArticleTutorialVideos } from "./help-article-tutorial-videos"
 import { HelpMarkdown } from "./help-markdown"
 
 export function HelpArticlePage({ slug }: { slug: string }) {
@@ -48,7 +49,9 @@ export function HelpArticlePage({ slug }: { slug: string }) {
           Help & Documentation
         </Link>
         <span className="mx-2">/</span>
-        <span>{article.categoryTitle}</span>
+        <Link href={`/help/browse/${article.categorySlug}`} className="hover:text-foreground">
+          {article.categoryTitle}
+        </Link>
       </div>
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{article.title}</h1>
@@ -56,7 +59,15 @@ export function HelpArticlePage({ slug }: { slug: string }) {
           {article.readingMinutes} min read · Updated {new Date(article.updatedAt).toLocaleDateString()}
         </p>
         <p className="mt-3 text-sm">{article.summary}</p>
+        {article.appHref ? (
+          <div className="mt-4">
+            <Button type="button" variant="outline" size="sm" nativeButton={false} render={<Link href={article.appHref} />}>
+              Open {article.title} in School Admin
+            </Button>
+          </div>
+        ) : null}
       </div>
+      <HelpArticleTutorialVideos articleSlug={article.slug} />
       {article.prerequisites ? (
         <div className="rounded-lg border bg-muted/30 p-4 text-sm">
           <p className="font-medium">Before you begin</p>

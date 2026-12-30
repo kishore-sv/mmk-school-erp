@@ -16,6 +16,7 @@ declare global {
         name: string
         status: "pending_invitation" | "active" | "disabled" | "suspended"
         mustChangePassword: boolean
+        showSuperAdminWelcome: boolean
         schoolId: string
         schoolCode: string
         schoolName: string

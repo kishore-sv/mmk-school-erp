@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { notifyApiFailure } from "@/lib/notify"
 
 import { fetchArticlesByCategory, fetchHelpCategories, type HelpArticleSummary } from "./help-api"
+import { sortSchoolSetupArticles } from "./help-article-order"
 
 export function HelpCategoryPage({ slug }: { slug: string }) {
   const [title, setTitle] = useState(slug)
@@ -19,7 +20,11 @@ export function HelpCategoryPage({ slug }: { slug: string }) {
       })
       .catch(() => undefined)
     void fetchArticlesByCategory(slug)
-      .then((res) => setArticles(res.articles))
+      .then((res) => {
+        const list =
+          slug === "admin-school-setup" ? sortSchoolSetupArticles(res.articles) : res.articles
+        setArticles(list)
+      })
       .catch((caught) => notifyApiFailure(caught, "Articles could not be loaded"))
   }, [slug])
 

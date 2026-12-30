@@ -20,7 +20,13 @@ function levelForMethod(method: string): ApiAccessLevel {
   return UNSAFE.has(method) ? "write" : "read"
 }
 
-const AUTH_ALLOWLIST = new Set(["/auth/me", "/auth/sessions", "/auth/logout", "/auth/change-password"])
+const AUTH_ALLOWLIST = new Set([
+  "/auth/me",
+  "/auth/sessions",
+  "/auth/logout",
+  "/auth/change-password",
+  "/auth/ack-super-admin-welcome",
+])
 
 type PrefixRule = {
   prefix: string

@@ -67,42 +67,102 @@ export const ADMIN_HELP_ARTICLES: ArticleSeed[] = [
     { readingMinutes: 4 },
   ),
 
-  // School setup
+  // School setup (matches School Setup sidebar: profile → years → working days → calendar → help)
   a(
     "admin-configure-school-profile",
     "admin-school-setup",
-    "Configure school information",
-    "Name, address, contact, logo, and seals.",
-    `Open **School Setup** → **School profile**. Edit contact details, address, description, and upload logo, banner, principal signature, and school seal. School code and board are usually fixed after provisioning.`,
+    "School profile",
+    "Name, contact details, address, description, logo, banner, principal signature, and school seal.",
+    `Use **School Setup** → **School profile** to manage your school's identity and branding.
+
+## What you can configure
+
+- School name, contact email and phone, and postal address
+- Short description shown on portals where configured
+- Logo and banner images for admissions and branding flows
+- Principal signature and school seal used on PDFs such as hall tickets and report cards
+
+School code and board are usually fixed after your school is provisioned on MMK.
+
+## Tips
+
+- Upload clear logo and seal images on a plain background for best PDF results.
+- Save after each section; image uploads may take a moment on slower connections.`,
+    {
+      moduleKey: "/school-setup/profile",
+      keywords: ["school profile", "logo", "banner", "branding", "seal", "signature"],
+      readingMinutes: 5,
+    },
   ),
   a(
     "admin-academic-years",
     "admin-school-setup",
-    "Configure academic years",
-    "Create years and activate the current one.",
-    `**School Setup** → **Academic years** - add date range, activate the year used for enrollment and timetables. Deactivate old years when closing.`,
+    "Academic years",
+    "Create academic years, set date ranges, and choose which year is active for daily work.",
+    `Open **School Setup** → **Academic years**.
+
+1. Add a year with its start and end dates.
+2. **Activate** the year your staff should use for enrollment, timetables, attendance, and fees.
+3. When a year closes, deactivate it so new work targets the correct year.
+
+Most modules scope data to the active academic year. Complete this step early in onboarding.`,
+    {
+      moduleKey: "/school-setup/academic-years",
+      keywords: ["academic year", "active year", "terms"],
+      readingMinutes: 4,
+    },
   ),
   a(
     "admin-shifts-working-days",
     "admin-school-setup",
-    "Working days and school calendar",
-    "Defaults for timetable and attendance.",
-    `Configure **Working days** for the weekly pattern and **School calendar** for holidays. Indian national holidays can be applied by default.`,
+    "Working days",
+    "Set the default weekly working pattern for the school.",
+    `Open **School Setup** → **Working days** to choose which weekdays count as instructional days.
+
+Working days feed timetable scheduling and attendance expectations. Align this with your bell schedule and local regulations before building timetables.`,
+    {
+      moduleKey: "/school-setup/working-days",
+      keywords: ["working days", "week", "shifts"],
+    },
   ),
   a(
-    "admin-classes-sections-subjects",
+    "admin-school-calendar",
     "admin-school-setup",
-    "Classes, sections, and subjects",
-    "Academic structure for enrollment and exams.",
-    `**Academic Management** → **Classes and sections** for grades and year-specific sections. **Subjects** maintains the catalogue. Copy sections from the prior year when rolling forward.`,
+    "School calendar",
+    "Manage holidays and events. Indian national holidays can be applied by default.",
+    `Open **School Setup** → **School calendar** to add holidays and school events.
+
+- Apply Indian national holidays in one action when appropriate for your institution.
+- Add local or school-specific closures so attendance and timetable views stay accurate.`,
+    {
+      moduleKey: "/school-setup/calendar",
+      keywords: ["calendar", "holidays", "events"],
+    },
   ),
   a(
     "admin-configure-help-support-contact",
     "admin-school-setup",
-    "Configure Help & Support contact information",
-    "Portal support email and phone for families and staff.",
-    `**School Setup** → **Help & Support**. Set email/phone, enable switches only when values are valid, optional hours and message. Preview shows what student, parent, and teacher portals display.`,
-    { keywords: ["help", "support"] },
+    "Help & Support",
+    "Portal support email and phone shown to families and staff on student, parent, and teacher portals.",
+    `Open **School Setup** → **Help & Support**.
+
+Set the email and phone families should use for **your school's** operational questions (separate from MMK product support at the bottom of this Help center).
+
+Enable each channel only after the value is valid. Optionally add office hours and a short message. Use preview to confirm what portals display.`,
+    {
+      moduleKey: "/school-setup/help-support",
+      keywords: ["help", "support", "contact"],
+    },
+  ),
+
+  // Academic management
+  a(
+    "admin-classes-sections-subjects",
+    "admin-academic-management",
+    "Classes, sections, and subjects",
+    "Academic structure for enrollment and exams.",
+    `**Academic Management** → **Classes and sections** for grades and year-specific sections. **Subjects** maintains the catalogue. Copy sections from the prior year when rolling forward.`,
+    { moduleKey: "/academic-management/classes" },
   ),
 
   // Students

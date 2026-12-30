@@ -10,6 +10,7 @@ export type HelpArticleSummary = {
   categoryTitle: string
   isFaq: boolean
   updatedAt: string
+  appHref: string | null
 }
 
 export type HelpArticleDetail = HelpArticleSummary & {

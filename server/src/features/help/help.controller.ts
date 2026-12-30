@@ -8,6 +8,7 @@ import { helpFeedbackSchema } from "./help-feedback.schemas"
 import { getPlatformSupportContact } from "./help-platform-support.service"
 import { supportSettingsUpdateSchema } from "./support-settings.schemas"
 import * as supportSettings from "./support-settings.service"
+import * as tutorialMedia from "./help-tutorial-media.service"
 
 function schoolOf(req: Parameters<RequestHandler>[0]) {
   if (!req.school) {
@@ -101,6 +102,17 @@ export const searchSchoolAdminArticles: RequestHandler = async (req, res, next) 
       query: q,
     })
     res.status(200).json({ articles: results })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const streamSchoolAdminTutorialVideo: RequestHandler = async (req, res, next) => {
+  try {
+    schoolOf(req)
+    adminOf(req)
+    const fileName = req.params.fileName!
+    await tutorialMedia.streamTutorialVideo(fileName, req, res)
   } catch (error) {
     next(error)
   }

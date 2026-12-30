@@ -1,3 +1,5 @@
+import { formatDisplayDateTime } from "./format-display-date"
+
 export const NOTIFICATION_ICON_DEFINITIONS = {
   bell: { iconKey: "bell" as const, bg: "#f1f5f9", fg: "#475569", ionName: "notifications-outline" as const },
   calendar: { iconKey: "calendar" as const, bg: "#e0f2fe", fg: "#0369a1", ionName: "calendar-outline" as const },
@@ -80,5 +82,5 @@ export function formatNotificationTimestamp(iso: string): string {
   if (diffHr < 24) return `${diffHr} hour${diffHr === 1 ? "" : "s"} ago`
   const diffDay = Math.round(diffHr / 24)
   if (diffDay < 7) return `${diffDay} day${diffDay === 1 ? "" : "s"} ago`
-  return date.toLocaleString()
+  return formatDisplayDateTime(iso)
 }

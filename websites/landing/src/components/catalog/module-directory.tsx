@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { Input } from "@/components/ui/input"
 import type { ModuleRecord } from "@/data/modules"
+import { SearchIcon } from "lucide-react"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 
 export function ModuleDirectory({ modules }: { modules: ModuleRecord[] }) {
   const [query, setQuery] = useState("")
@@ -16,10 +17,18 @@ export function ModuleDirectory({ modules }: { modules: ModuleRecord[] }) {
   }, [modules, query])
   return (
     <div>
-      <label className="flex max-w-md flex-col gap-2 text-sm" htmlFor="module-search">
-        Search modules
-        <Input id="module-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Attendance, fees, timetable…" />
-      </label>
+      <InputGroup>
+        <InputGroupAddon>
+          <SearchIcon />
+        </InputGroupAddon>
+        <InputGroupInput
+          id="module-search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Attendance, fees, timetable…"
+          aria-label="Search modules"
+        />
+      </InputGroup>
       <p className="mt-3 text-sm text-muted-foreground">{filtered.length} modules</p>
       <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {filtered.map((module, index) => (

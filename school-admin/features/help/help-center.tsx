@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { notifyApiFailure } from "@/lib/notify"
 
+import { sortHelpCategories } from "./help-category-order"
 import {
   fetchHelpCategories,
   fetchPlatformSupport,
@@ -57,7 +58,7 @@ export function HelpCenter() {
         fetchPlatformSupport(),
         fetchFaqArticles(),
       ])
-      setCategories(catRes.categories)
+      setCategories(sortHelpCategories(catRes.categories))
       setRecent(recentRes.articles)
       setSupport(supportRes.support)
       setFaqs(faqRes.articles.slice(0, 5))

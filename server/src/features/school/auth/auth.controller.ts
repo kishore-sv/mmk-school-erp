@@ -155,6 +155,18 @@ export const revokeSession: RequestHandler = async (req, res, next) => {
   }
 }
 
+export const ackSuperAdminWelcome: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.schoolAdmin || !req.school) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const user = await auth.ackSuperAdminWelcome(req.school, req.schoolAdmin.id)
+    res.status(200).json({ user })
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const changePassword: RequestHandler = async (req, res, next) => {
   try {
     if (!req.schoolAdmin) {

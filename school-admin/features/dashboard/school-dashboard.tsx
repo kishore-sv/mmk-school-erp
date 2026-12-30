@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,6 +25,14 @@ import {
 
 type AcademicYear = { id: string; name: string; code: string; status: string }
 type Profile = { name: string; schoolCode: string; logoUrl: string | null }
+
+function schoolInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "S"
+  const first = parts[0]?.[0] ?? ""
+  const second = parts.length > 1 ? (parts[1]?.[0] ?? "") : (parts[0]?.[1] ?? "")
+  return `${first}${second}`.toUpperCase()
+}
 
 type DashboardOperations = {
   date: string
@@ -182,18 +191,26 @@ export function SchoolDashboard() {
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-        <p className="font-medium">
-          {summary.profile ? summary.profile.name : "Your school"}
-          {summary.profile?.schoolCode ? (
-            <span className="text-muted-foreground ml-2 font-normal">({summary.profile.schoolCode})</span>
+      <div className="flex items-center shadow-sm gap-4 rounded-lg border bg-muted/30 p-4 text-sm">
+        <Avatar className="size-14">
+          {summary.profile?.logoUrl ? (
+            <AvatarImage src={summary.profile.logoUrl} alt="" />
           ) : null}
-        </p>
-        <p className="text-muted-foreground mt-1">
-          {setupComplete
-            ? "Core setup is complete. Use the operations overview below for today’s attendance, admissions, fees, and transport."
-            : "Finish the setup checklist below so timetables, enrollment, and reports can use consistent defaults."}
-        </p>
+          <AvatarFallback>{schoolInitials(summary.profile?.name ?? "School")}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <p className="font-medium">
+            {summary.profile ? summary.profile.name : "Your school"}
+            {summary.profile?.schoolCode ? (
+              <span className="text-muted-foreground ml-2 font-normal">({summary.profile.schoolCode})</span>
+            ) : null}
+          </p>
+          <p className="text-muted-foreground mt-1">
+            {setupComplete
+              ? "Core setup is complete. Use the operations overview below for today’s attendance, admissions, fees, and transport."
+              : "Finish the setup checklist below so timetables, enrollment, and reports can use consistent defaults."}
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

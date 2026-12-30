@@ -20,6 +20,8 @@ export type PublicHelpArticleSummary = {
   categoryTitle: string
   isFaq: boolean
   updatedAt: string
+  /** School Admin screen path when this article maps to a module page. */
+  appHref: string | null
 }
 
 export type PublicHelpArticleDetail = PublicHelpArticleSummary & {

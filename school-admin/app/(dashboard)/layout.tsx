@@ -8,6 +8,7 @@ import { AuthorizationProvider } from "@/components/authorization-provider"
 import { NotificationBell } from "@/components/realtime/notification-bell"
 import { RealtimeProvider } from "@/components/realtime/realtime-provider"
 import { RouteAccessGate } from "@/components/route-access-gate"
+import { SuperAdminWelcomeDialog } from "@/components/super-admin-welcome-dialog"
 import { BreadcrumbProvider, HeaderCrumbs } from "@/components/page-crumbs"
 import { NavSearchProvider } from "@/components/sidebar-search"
 import { Button } from "@/components/ui/button"
@@ -50,6 +51,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <NotificationBell />
               </div>
             </header>
+            <SuperAdminWelcomeDialog />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 md:p-6">
               <RouteAccessGate>{children}</RouteAccessGate>
             </div>

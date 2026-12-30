@@ -55,6 +55,7 @@ function articleValues(categoryId: string, article: ArticleSeed, now: Date) {
     readingMinutes: article.readingMinutes,
     keywords: article.keywords ?? [],
     prerequisites: article.prerequisites ?? null,
+    moduleKey: article.moduleKey ?? null,
     isFaq: article.isFaq ?? false,
     publishedAt: article.published ? now : null,
     updatedAt: now,
