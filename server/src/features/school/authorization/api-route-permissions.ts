@@ -56,6 +56,7 @@ const PREFIX_RULES: PrefixRule[] = [
   { prefix: "/portal-public/settings", resource: "school_setup.profile" },
   { prefix: "/help-support", resource: "school_setup.profile" },
   { prefix: "/help", resource: "dashboard" },
+  { prefix: "/support-tickets", resource: "dashboard" },
   { prefix: "/academic-years", resource: "school_setup.academic_years" },
   { prefix: "/working-days", resource: "school_setup.working_days" },
   { prefix: "/calendar", resource: "school_setup.calendar" },

@@ -342,11 +342,22 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    title: "Help & Documentation",
-    href: "/help",
+    title: "Support",
+    href: "/support/tickets",
     icon: IconHeadset,
-    description: "Find guides, instructions and answers to help you manage your school efficiently.",
-    items: [],
+    description: "MMK product help, documentation, and support tickets.",
+    items: [
+      {
+        title: "Help & Documentation",
+        href: "/help",
+        description: "Find guides, instructions and answers to help you manage your school efficiently.",
+      },
+      {
+        title: "Support Tickets",
+        href: "/support/tickets",
+        description: "Report an issue or contact the MMK support team. Track submitted tickets and their progress.",
+      },
+    ],
   },
 ]
 
@@ -379,7 +390,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
     sectionHrefs: ["/notifications-communication"],
   },
   { label: "Administration", sectionHrefs: ["/reports-analytics", "/settings-permissions", "/admins"] },
-  { sectionHrefs: ["/help"] },
+  { label: "Support", sectionHrefs: ["/support/tickets"] },
 ]
 
 const navigationByHref = new Map(navigation.map((section) => [section.href, section]))

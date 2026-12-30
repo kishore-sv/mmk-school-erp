@@ -15,6 +15,18 @@ function readCsrf(): string | undefined {
   return csrf ? decodeURIComponent(csrf) : undefined
 }
 
+function applyCsrf(headers: Headers, method: string) {
+  if (method === "GET" || method === "HEAD") {
+    return
+  }
+  const csrf = readCsrf()
+  if (csrf) {
+    headers.set("x-csrf-token", csrf)
+  } else {
+    headers.delete("x-csrf-token")
+  }
+}
+
 async function refreshSession(): Promise<boolean> {
   if (refreshInFlight) {
     return refreshInFlight
@@ -44,19 +56,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("content-type", "application/json")
   }
   const method = (init.method ?? "GET").toUpperCase()
-  if (method !== "GET" && method !== "HEAD") {
-    const csrf = readCsrf()
-    if (csrf) {
-      headers.set("x-csrf-token", csrf)
-    }
-  }
 
-  const execute = () =>
-    fetch(`/api/v1/school${path}`, {
+  const execute = () => {
+    applyCsrf(headers, method)
+    return fetch(`/api/v1/school${path}`, {
       ...init,
       headers,
       credentials: "include",
     })
+  }
 
   let response = await execute()
   if (
@@ -66,6 +74,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   ) {
     const refreshed = await refreshSession()
     if (refreshed) {
+      response = await execute()
+    }
+  }
+
+  if (response.status === 403 && method !== "GET" && method !== "HEAD") {
+    const peek = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null
+    if (peek?.error?.code === "CSRF_REJECTED" && readCsrf()) {
       response = await execute()
     }
   }

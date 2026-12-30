@@ -45,6 +45,7 @@ import * as admissionPortalBuilder from "./admissions/admission-portal-builder.c
 import * as admissionDashboard from "./admissions/admission-dashboard.controller"
 import * as portalPublic from "./portal-public/portal-public.controller"
 import * as help from "../help/help.controller"
+import * as supportTickets from "../support-tickets/support-tickets.controller"
 import { requireAdmissionApplicant } from "./admissions/admission-applicant.middleware"
 import * as audit from "./audit/audit.controller"
 import * as dashboard from "./dashboard/dashboard.controller"
@@ -205,6 +206,13 @@ protectedRouter.get("/help/search", help.searchSchoolAdminArticles)
 protectedRouter.get("/help/tutorial-videos/:fileName", help.streamSchoolAdminTutorialVideo)
 protectedRouter.get("/help/articles/:slug", help.getSchoolAdminArticle)
 protectedRouter.post("/help/articles/:id/feedback", ...adminWrite, help.submitSchoolAdminFeedback)
+protectedRouter.post("/support-tickets/uploads/intent", ...adminWrite, supportTickets.schoolUploadIntent)
+protectedRouter.post("/support-tickets/uploads/complete", ...adminWrite, supportTickets.schoolUploadComplete)
+protectedRouter.get("/support-tickets", supportTickets.schoolListTickets)
+protectedRouter.post("/support-tickets", ...adminWrite, supportTickets.schoolCreateTicket)
+protectedRouter.get("/support-tickets/:id", supportTickets.schoolGetTicket)
+protectedRouter.post("/support-tickets/:id/messages", ...adminWrite, supportTickets.schoolPostMessage)
+protectedRouter.get("/support-tickets/:id/attachment/download", supportTickets.schoolAttachmentDownload)
 protectedRouter.get("/academic-years", academicYears.listAcademicYears)
 protectedRouter.post("/academic-years", requireSchoolOrigin, requireSchoolCsrf, academicYears.createAcademicYear)
 protectedRouter.patch("/academic-years/:id", requireSchoolOrigin, requireSchoolCsrf, academicYears.updateAcademicYear)

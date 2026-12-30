@@ -379,6 +379,13 @@
       "when": 1800024000000,
       "tag": "0053_school_feature_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1800110400000,
+      "tag": "0054_support_tickets",
+      "breakpoints": true
     }
   ]
 }

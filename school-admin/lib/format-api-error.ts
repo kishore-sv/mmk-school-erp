@@ -143,7 +143,11 @@ function humanizeZodMessage(message: string, path: string): string {
   if (/^Invalid email/i.test(trimmed)) {
     return "Enter a valid email address."
   }
-  if (/^Too small:/i.test(trimmed)) {
+  if (/too small|at least \d+ character/i.test(trimmed)) {
+    const minMatch = trimmed.match(/at least (\d+)/i)
+    if (minMatch) {
+      return `Enter at least ${minMatch[1]} characters.`
+    }
     return "This field is required."
   }
   return trimmed.replace(/^Invalid (string|input):\s*/i, "")

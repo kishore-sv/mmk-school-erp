@@ -172,6 +172,12 @@ export function HelpCenter() {
           {!support?.email && !support?.phone ? (
             <p className="text-muted-foreground">Support contact is not configured.</p>
           ) : null}
+          <Link
+            href="/support/tickets"
+            className="border-input bg-background hover:bg-accent hover:text-accent-foreground mt-2 inline-flex h-8 w-fit items-center justify-center rounded-md border px-3 text-sm font-medium"
+          >
+            Open support tickets
+          </Link>
         </CardContent>
       </Card>
     </div>

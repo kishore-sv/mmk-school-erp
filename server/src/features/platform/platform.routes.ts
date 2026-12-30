@@ -11,6 +11,7 @@ import { paymentGatewaysRouter } from "./payment-gateways/payment-gateways.route
 import { settingsRouter } from "./settings/settings.routes"
 import { platformRealtimeRouter } from "../realtime/realtime.routes"
 import { platformHelpRouter } from "../help/help-platform.routes"
+import { platformSupportTicketsRouter } from "../support-tickets/support-tickets.routes"
 import { platformCatalogue } from "../entitlements/entitlements.controller"
 
 export const platformRouter = Router()
@@ -26,3 +27,4 @@ platformRouter.use("/settings", settingsRouter)
 platformRouter.use("/payment-gateways", paymentGatewaysRouter)
 platformRouter.use("/realtime", requirePlatformAdmin, requirePasswordChanged, platformRealtimeRouter)
 platformRouter.use("/help", platformHelpRouter)
+platformRouter.use("/support-tickets", platformSupportTicketsRouter)

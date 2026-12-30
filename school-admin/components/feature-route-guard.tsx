@@ -6,7 +6,14 @@ import { usePathname, useRouter } from "next/navigation"
 import { useFeatureEntitlements } from "@/components/feature-entitlements-provider"
 import { SessionLoadingShell } from "@/components/session-loading-shell"
 
-const ALLOWED_ALWAYS = new Set(["/dashboard", "/help", "/settings-permissions/security", "/forbidden", "/feature-unavailable"])
+const ALLOWED_ALWAYS = new Set([
+  "/dashboard",
+  "/help",
+  "/support/tickets",
+  "/settings-permissions/security",
+  "/forbidden",
+  "/feature-unavailable",
+])
 
 export function FeatureRouteGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
