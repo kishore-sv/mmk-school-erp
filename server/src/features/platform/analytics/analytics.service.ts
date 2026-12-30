@@ -2,7 +2,9 @@ import { asc, eq, sql } from "drizzle-orm"
 
 import { getDb } from "../../../db"
 import { schoolCommercialTerms, schools } from "../../../db/schema"
+import { students } from "../../../db/schema"
 import { getPeopleCountsBySchool, getPlatformPeopleTotals } from "../people-counts"
+import { buildPlatformRevenueSeries } from "./analytics.revenue"
 
 export async function getAnalytics() {
   const db = getDb()
@@ -36,6 +38,27 @@ export async function getAnalytics() {
     .innerJoin(schoolCommercialTerms, eq(schoolCommercialTerms.schoolId, schools.id))
     .orderBy(asc(schools.name))
 
+  const commercialRows = await db
+    .select({
+      schoolId: schoolCommercialTerms.schoolId,
+      perStudentRate: schoolCommercialTerms.perStudentRate,
+      billingFrequency: schoolCommercialTerms.billingFrequency,
+      subscriptionStart: schoolCommercialTerms.subscriptionStart,
+      subscriptionEnd: schoolCommercialTerms.subscriptionEnd,
+      status: schoolCommercialTerms.status,
+    })
+    .from(schoolCommercialTerms)
+
+  const studentRows = await db
+    .select({
+      schoolId: students.schoolId,
+      createdAt: students.createdAt,
+    })
+    .from(students)
+    .where(eq(students.status, "active"))
+
+  const revenueSeries = buildPlatformRevenueSeries(commercialRows, studentRows)
+
   return {
     totals: {
       schools: schoolCounts?.total ?? 0,
@@ -52,5 +75,6 @@ export async function getAnalytics() {
       students: studentsBySchool.get(row.id) ?? 0,
       teachers: teachersBySchool.get(row.id) ?? 0,
     })),
+    revenueSeries,
   }
 }

@@ -20,6 +20,8 @@ import { api } from "@/lib/api"
 import { formatDisplayDateTime } from "@/lib/format-display-date"
 import { notifyApiFailure } from "@/lib/notify"
 
+import { PlatformRevenueChart, type PlatformRevenuePoint } from "./platform-revenue-chart"
+
 type AnalyticsData = {
   totals: {
     schools: number
@@ -40,6 +42,7 @@ type AnalyticsData = {
     teachers: number
     createdAt: string
   }>
+  revenueSeries: PlatformRevenuePoint[]
 }
 
 function SummaryCards({ totals }: { totals: AnalyticsData["totals"] }) {
@@ -160,6 +163,19 @@ export function PlatformAnalyticsPage() {
               </TableBody>
             </Table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Revenue & per-student rate</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading && !data ? (
+            <p className="text-muted-foreground text-sm">Loading revenue trends…</p>
+          ) : data ? (
+            <PlatformRevenueChart series={data.revenueSeries ?? []} />
+          ) : null}
         </CardContent>
       </Card>
     </div>

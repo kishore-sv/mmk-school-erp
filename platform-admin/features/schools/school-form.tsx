@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react"
 
-import { DateField } from "@/components/date-field"
 import { PasswordInput } from "@/components/password-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -392,7 +391,13 @@ function SubscriptionDateField({
       <Label htmlFor={id}>
         {label} <span className="text-destructive">*</span>
       </Label>
-      <DateField id={id} value={value} onChange={onChange} placeholder="Select a date" />
+      <Input
+        id={id}
+        type="date"
+        required
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </div>
   )
 }

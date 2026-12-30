@@ -16,6 +16,7 @@ import { buildWelcomeEmail } from "../../school/auth/auth.service"
 import { hashPassword } from "../auth/password"
 import { insertAudit } from "../audit/audit.repository"
 import { applyInitialSchoolFeatures } from "../../entitlements/entitlements.service"
+import { getPeopleCountsBySchool } from "../people-counts"
 import { enqueueEmail } from "../../../queue/email-queue"
 import { revokeAllForAdmin } from "../../school/auth/auth.repository"
 import { ApiError } from "../errors"
@@ -97,6 +98,9 @@ async function loadSchool(id: string) {
     .where(eq(platformAdminAuditLogs.entityId, row.school.id))
     .orderBy(desc(platformAdminAuditLogs.createdAt))
     .limit(20)
+
+  const { studentsBySchool, teachersBySchool } = await getPeopleCountsBySchool(db)
+
   return {
     id: row.school.id,
     tenantId: row.school.tenantId,
@@ -147,9 +151,9 @@ async function loadSchool(id: string) {
       invitationDelivery: row.admin.invitationDelivery,
     },
     usage: {
-      students: null,
-      teachers: null,
-      available: false,
+      students: studentsBySchool.get(row.school.id) ?? 0,
+      teachers: teachersBySchool.get(row.school.id) ?? 0,
+      available: true,
     },
     activity,
   }
@@ -360,10 +364,12 @@ export async function listSchools(query: {
     .limit(query.pageSize)
     .offset((query.page - 1) * query.pageSize)
 
+  const { studentsBySchool } = await getPeopleCountsBySchool(db)
+
   return {
     data: rows.map((row) => ({
       ...row,
-      studentCount: null,
+      studentCount: studentsBySchool.get(row.id) ?? 0,
     })),
     page: {
       page: query.page,

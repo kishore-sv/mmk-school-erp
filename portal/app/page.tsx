@@ -66,7 +66,7 @@ export default async function HomePage() {
             <AuthBranding
               logoUrl={school?.logoUrl ?? null}
               welcome={name}
-              description="Choose your portal. Teachers, students, and parents sign in with separate entry points."
+              description="Choose your role. Teachers, students, and parents sign in with separate entry points."
             />
             <div className="flex flex-col gap-3">
               {experiences.map((experience) => (

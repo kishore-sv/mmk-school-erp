@@ -11,13 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination"
+import { DirectoryPagination } from "@/components/directory-pagination"
 import {
   Table,
   TableBody,
@@ -29,6 +23,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { academicYearSelectRecord } from "@/lib/academic-year-select-label"
 import { api } from "@/lib/api"
+import { DIRECTORY_LIST_PAGE_SIZE } from "@/lib/directory-list-page-size"
 import { formatDisplayDate } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { IconDownload, IconLayoutGrid, IconPlus, IconTable, IconUpload } from "@tabler/icons-react"
@@ -80,7 +75,7 @@ export function TeacherDirectory() {
   const [teachers, setTeachers] = useState<TeacherListItem[]>([])
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
-    pageSize: 20,
+    pageSize: DIRECTORY_LIST_PAGE_SIZE,
     total: 0,
     totalPages: 1,
   })
@@ -156,7 +151,7 @@ export function TeacherDirectory() {
     try {
       const params = new URLSearchParams()
       params.set("page", String(page))
-      params.set("pageSize", "20")
+      params.set("pageSize", String(DIRECTORY_LIST_PAGE_SIZE))
       if (debouncedSearch) {
         params.set("q", debouncedSearch)
       }
@@ -475,6 +470,15 @@ export function TeacherDirectory() {
               </TableBody>
             </Table>
           )}
+          {!loading && teachers.length > 0 ? (
+            <DirectoryPagination
+              page={page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              loading={loading}
+              onPageChange={setPage}
+            />
+          ) : null}
         </TabsContent>
 
         <TabsContent value="grid" className="mt-4">
@@ -536,30 +540,17 @@ export function TeacherDirectory() {
               ))}
             </div>
           )}
+          {!loading && teachers.length > 0 ? (
+            <DirectoryPagination
+              page={page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              loading={loading}
+              onPageChange={setPage}
+            />
+          ) : null}
         </TabsContent>
       </Tabs>
-
-      <Pagination>
-        <PaginationContent>
-          <PaginationItem>
-            <PaginationPrevious
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-            />
-          </PaginationItem>
-          <PaginationItem>
-            <span className="px-2 text-sm text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages} ({pagination.total} teachers)
-            </span>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext
-              disabled={page >= pagination.totalPages || loading}
-              onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
-            />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
 
       <AddTeacherSheet open={sheetOpen} onOpenChange={setSheetOpen} onCreated={() => void loadTeachers()} />
       <BulkImportSheet

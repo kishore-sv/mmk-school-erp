@@ -424,7 +424,7 @@ test("school provisioning, listing, update, and lifecycle", async () => {
     data: Array<{ studentCount: number | null }>
   }
   expect(listedBody.page.total).toBe(1)
-  expect(listedBody.data[0]?.studentCount).toBeNull()
+  expect(listedBody.data[0]?.studentCount).toBe(0)
 
   const detail = await authed(`/v1/platform/schools/${createdBody.school.id}`, {}, cookie)
   expect(detail.status).toBe(200)

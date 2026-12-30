@@ -34,7 +34,7 @@ School and dashboard routes also reject a session that still has `mustChangePass
 
 `GET /dashboard` returns school counts, recent schools, recent audit actions, and health for PostgreSQL, object storage, and Redis. Student counts, teacher counts, and outstanding payments are `null` with `available: false`.
 
-List responses include `studentCount: null` until a reliable aggregate exists.
+List responses include `studentCount` as the number of active students per school.
 
 ## Monitoring
 
