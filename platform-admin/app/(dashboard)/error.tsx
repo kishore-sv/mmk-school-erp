@@ -1,13 +1,31 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { useEffect } from "react"
 
-export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
+import { AppErrorPage } from "@/components/app-error-page"
+import { describeAppError } from "@/lib/describe-app-error"
+import { retryAfterAppError } from "@/lib/retry-after-app-error"
+
+export default function DashboardError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+}) {
+  const copy = describeAppError(error)
+
+  useEffect(() => {
+    console.error(error)
+  }, [error])
+
   return (
-    <div className="rounded-xl border p-8">
-      <p className="font-medium">This page could not be loaded.</p>
-      <p className="text-muted-foreground mt-1 text-sm">The platform API did not return the requested data.</p>
-      <Button className="mt-4" variant="outline" onClick={() => reset()}>Try again</Button>
-    </div>
+    <AppErrorPage
+      layout="content"
+      title={copy.title}
+      description={copy.description}
+      homeHref="/dashboard"
+      onRetry={() => retryAfterAppError(reset, copy.connectivity)}
+    />
   )
 }

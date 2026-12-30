@@ -14,6 +14,7 @@ import {
   markNotificationRead,
 } from "@/lib/realtime/notifications-api"
 import type { NotificationDto } from "@/lib/realtime/protocol"
+import { describePortalError } from "@/lib/describe-portal-error"
 import { resolvePortalNotificationHref } from "@/lib/resolve-notification-href"
 
 export function PortalNotificationsInbox() {
@@ -22,7 +23,7 @@ export function PortalNotificationsInbox() {
   const [items, setItems] = useState<NotificationDto[]>([])
   const [count, setCount] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const load = useCallback(async (options?: { background?: boolean }) => {
     if (!options?.background) {
@@ -38,7 +39,7 @@ export function PortalNotificationsInbox() {
       setError(null)
     } catch (e) {
       if (!options?.background) {
-        setError(e instanceof Error ? e.message : "Could not load notifications.")
+        setError(e)
       }
     } finally {
       setLoading(false)
@@ -99,13 +100,20 @@ export function PortalNotificationsInbox() {
   )
 
   if (error && items.length === 0) {
+    const copy = describePortalError(error)
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-muted-foreground text-sm">{count} unread</p>
           {inboxActions}
         </div>
-        <p className="text-destructive text-sm">{error}</p>
+        <PortalEmptyState
+          title={copy.title}
+          description={copy.description}
+          illustrationSrc="/illustrations/error.svg"
+          actionLabel="Try again"
+          onAction={() => void load()}
+        />
       </div>
     )
   }

@@ -1,22 +1,30 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { useEffect } from "react"
+
+import { AppErrorPage } from "@/components/app-error-page"
+import { describeAppError } from "@/lib/describe-app-error"
+import { retryAfterAppError } from "@/lib/retry-after-app-error"
 
 export default function Error({
+  error,
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const copy = describeAppError(error)
+
+  useEffect(() => {
+    console.error(error)
+  }, [error])
+
   return (
-    <main className="flex text-center min-h-svh flex-col items-start justify-center gap-4 p-6">
-      <h1 className="text-lg font-medium">Something went wrong</h1>
-      <p className="text-sm text-muted-foreground">
-        This page could not be displayed.
-      </p>
-      <Button type="button" onClick={() => reset()}>
-        Try again
-      </Button>
-    </main>
+    <AppErrorPage
+      title={copy.title}
+      description={copy.description}
+      homeHref="/dashboard"
+      onRetry={() => retryAfterAppError(reset, copy.connectivity)}
+    />
   )
 }
