@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { IconChevronLeft, IconChevronRight, IconPaperclip, IconPlus } from "@tabler/icons-react"
 
 import { ListEmptyState } from "@/components/list-empty-state"
 import { Button } from "@/components/ui/button"
@@ -39,6 +39,11 @@ import {
   updateHomework,
 } from "@/lib/homework/api"
 import type { HomeworkItem, HomeworkSubjectOption } from "@/lib/homework/types"
+import {
+  HOMEWORK_ATTACHMENT_ACCEPT,
+  HOMEWORK_ATTACHMENT_MAX_FILES,
+  uploadHomeworkAttachments,
+} from "@/lib/homework/upload-attachment"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { sectionSelectLabel } from "@/lib/section-select-label"
 import type { AcademicYear, Grade, Section } from "@/features/attendance/attendance-types"
@@ -72,6 +77,7 @@ export function HomeworkManager() {
     status: "published",
   })
   const [saving, setSaving] = useState(false)
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([])
 
   const filteredSections = useMemo(
     () => sections.filter((section) => section.academicYearId === academicYearId && section.gradeId === gradeId),
@@ -159,6 +165,7 @@ export function HomeworkManager() {
   function openCreate() {
     setEditing(null)
     setForm({ subjectId: subjects[0]?.id ?? "", title: "", description: "", status: "published" })
+    setAttachmentFiles([])
     setDialogOpen(true)
   }
 
@@ -170,7 +177,18 @@ export function HomeworkManager() {
       description: item.description,
       status: item.status === "archived" ? "draft" : item.status,
     })
+    setAttachmentFiles([])
     setDialogOpen(true)
+  }
+
+  function addAttachmentFiles(fileList: FileList | null) {
+    if (!fileList?.length) {
+      return
+    }
+    setAttachmentFiles((current) => {
+      const next = [...current, ...Array.from(fileList)]
+      return next.slice(0, HOMEWORK_ATTACHMENT_MAX_FILES)
+    })
   }
 
   async function handleSave() {
@@ -180,6 +198,7 @@ export function HomeworkManager() {
     }
     setSaving(true)
     try {
+      let homeworkId = editing?.id
       if (editing) {
         await updateHomework(editing.id, {
           subjectId: form.subjectId,
@@ -188,9 +207,8 @@ export function HomeworkManager() {
           status: form.status,
           homeworkDate: date,
         })
-        notifySuccess("Homework updated.")
       } else {
-        await createHomework({
+        const created = await createHomework({
           academicYearId,
           gradeId,
           sectionId,
@@ -200,9 +218,14 @@ export function HomeworkManager() {
           homeworkDate: date,
           status: form.status,
         })
-        notifySuccess("Homework added.")
+        homeworkId = created.homework.id
       }
+      if (attachmentFiles.length > 0 && homeworkId) {
+        await uploadHomeworkAttachments(homeworkId, attachmentFiles)
+      }
+      notifySuccess(editing ? "Homework updated." : "Homework added.")
       setDialogOpen(false)
+      setAttachmentFiles([])
       await loadHomework()
     } catch (error) {
       notifyApiFailure(error, "Could not save homework.")
@@ -322,8 +345,18 @@ export function HomeworkManager() {
                       <span className="mt-0.5 block text-xs text-muted-foreground">{item.subjectCode}</span>
                     </TableCell>
                     <TableCell className="max-w-md whitespace-normal">
-                      <p className="font-medium">{item.title}</p>
+                      <p className="font-medium">
+                        {item.title}
+                        {item.attachments.length > 0 ? (
+                          <IconPaperclip className="text-muted-foreground ml-1.5 inline size-4 align-text-bottom" aria-hidden />
+                        ) : null}
+                      </p>
                       <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+                      {item.attachments.length > 0 ? (
+                        <p className="text-muted-foreground mt-1 text-xs">
+                          {item.attachments.map((file) => file.displayName).join(", ")}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell>{item.teacherName ?? "-"}</TableCell>
                     <TableCell>
@@ -405,6 +438,52 @@ export function HomeworkManager() {
                 <option value="published">Published (visible to students and parents)</option>
                 <option value="draft">Draft</option>
               </select>
+            </FilterField>
+            <FilterField label="Attachments (optional)">
+              <Input
+                type="file"
+                multiple
+                accept={HOMEWORK_ATTACHMENT_ACCEPT}
+                onChange={(event) => {
+                  addAttachmentFiles(event.target.files)
+                  event.target.value = ""
+                }}
+              />
+              <p className="text-muted-foreground text-xs">
+                PDF or images, up to 8 MB each, {HOMEWORK_ATTACHMENT_MAX_FILES} files max per save. Students and parents
+                can download after publish.
+              </p>
+              {editing && editing.attachments.length > 0 ? (
+                <div className="mt-2 space-y-1">
+                  <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Already attached</p>
+                  <ul className="text-muted-foreground space-y-1 text-sm">
+                    {editing.attachments.map((file) => (
+                      <li key={file.id} className="flex items-center gap-1.5">
+                        <IconPaperclip className="size-4 shrink-0" aria-hidden />
+                        {file.displayName}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {attachmentFiles.length > 0 ? (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {attachmentFiles.map((file, index) => (
+                    <li key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{file.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 shrink-0 px-2"
+                        onClick={() => setAttachmentFiles((current) => current.filter((_, i) => i !== index))}
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </FilterField>
           </div>
           <DialogFooter>

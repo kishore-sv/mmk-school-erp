@@ -101,6 +101,7 @@ export const storageUploadPurpose = pgEnum("storage_upload_purpose", [
   "admission_enquiry_attachment",
   "support_ticket_attachment",
   "admin_email_attachment",
+  "transport_driver_photo",
 ])
 
 export const adminEmailSenderVerificationStatus = pgEnum("admin_email_sender_verification_status", [

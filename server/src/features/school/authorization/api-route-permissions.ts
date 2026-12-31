@@ -139,6 +139,7 @@ const PREFIX_RULES: PrefixRule[] = [
       method === "GET" || method === "HEAD" ? undefined : "fee.collections.manage_payment_providers",
   },
   { prefix: "/fees", resource: "fee.structures" },
+  { prefix: "/transport/driver-photo-uploads", resource: "transport.routes" },
   { prefix: "/transport/routes", resource: "transport.routes" },
   { prefix: "/transport/student-assignments", resource: "transport.routes" },
   { prefix: "/transport/vehicles", resource: "transport.vehicles" },

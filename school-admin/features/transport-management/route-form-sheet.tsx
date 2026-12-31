@@ -1,8 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -15,11 +15,19 @@ import {
 } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api } from "@/lib/api"
-import { notifyApiFailure } from "@/lib/notify"
+import { cn } from "@/lib/utils"
+import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 import { IconPlus } from "@tabler/icons-react"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { AddStopForm, StopTimeline } from "./stop-timeline"
 import { formatTransportApiError } from "./transport-api-error"
+import {
+  arrivalErrorsFromIssue,
+  stopTimeErrorFromApiFailure,
+  validateRouteScheduleStopTimes,
+  type RouteStopArrivalErrors,
+} from "./route-stop-time-validation"
 import type { RouteDetail, RouteSchedule, RouteStop, TransportScheduleType, VehicleListItem } from "./transport-types"
 
 const scheduleLabels: Record<TransportScheduleType, string> = {
@@ -35,8 +43,13 @@ export type RouteFormState = {
   vehicleId: string
   driverName: string
   driverMobile: string
+  driverPhotoUploadId: string | null
+  driverPhotoPreviewUrl: string | null
+  driverPhotoTouched: boolean
   schedules: RouteSchedule[]
   allowEqualStopTimes: boolean
+  /** Set when afternoon was filled from morning pickup (reverse); stops remain freely editable after. */
+  afternoonSameAsMorningReversed: boolean
 }
 
 export function emptyRouteForm(): RouteFormState {
@@ -48,8 +61,55 @@ export function emptyRouteForm(): RouteFormState {
     vehicleId: "",
     driverName: "",
     driverMobile: "",
+    driverPhotoUploadId: null,
+    driverPhotoPreviewUrl: null,
+    driverPhotoTouched: false,
     schedules: [],
     allowEqualStopTimes: false,
+    afternoonSameAsMorningReversed: false,
+  }
+}
+
+function reversedMorningStops(stops: RouteStop[]): RouteStop[] {
+  return [...stops]
+    .reverse()
+    .map((stop, index) => ({
+      ...stop,
+      sequence: index + 1,
+    }))
+}
+
+function afternoonMirrorsMorningReversed(morningStops: RouteStop[], afternoonStops: RouteStop[]) {
+  if (morningStops.length === 0 || morningStops.length !== afternoonStops.length) {
+    return false
+  }
+  const expected = reversedMorningStops(morningStops)
+  return expected.every(
+    (stop, index) =>
+      stop.stopName === afternoonStops[index]?.stopName &&
+      stop.arrivalTime === afternoonStops[index]?.arrivalTime &&
+      (stop.landmark ?? "") === (afternoonStops[index]?.landmark ?? ""),
+  )
+}
+
+function withAfternoonFromMorning(form: RouteFormState): RouteFormState {
+  if (!form.afternoonSameAsMorningReversed) {
+    return form
+  }
+  const morning = form.schedules.find((s) => s.scheduleType === "morning_pickup")
+  if (!morning) {
+    return form
+  }
+  let schedules = form.schedules
+  if (!schedules.some((s) => s.scheduleType === "afternoon_drop")) {
+    schedules = [...schedules, { scheduleType: "afternoon_drop", stops: [] }]
+  }
+  const mirrored = reversedMorningStops(morning.stops)
+  return {
+    ...form,
+    schedules: schedules.map((s) =>
+      s.scheduleType === "afternoon_drop" ? { ...s, stops: mirrored } : s,
+    ),
   }
 }
 
@@ -62,6 +122,9 @@ export function routeDetailToForm(route: RouteDetail): RouteFormState {
     vehicleId: route.vehicle?.id ?? "",
     driverName: route.driverName ?? "",
     driverMobile: route.driverMobile ?? "",
+    driverPhotoUploadId: null,
+    driverPhotoPreviewUrl: route.driverPhotoUrl ?? null,
+    driverPhotoTouched: false,
     schedules: route.schedules.map((s) => ({
       scheduleType: s.scheduleType,
       stops: s.stops.map((stop) => ({
@@ -72,6 +135,10 @@ export function routeDetailToForm(route: RouteDetail): RouteFormState {
       })),
     })),
     allowEqualStopTimes: false,
+    afternoonSameAsMorningReversed: afternoonMirrorsMorningReversed(
+      route.schedules.find((s) => s.scheduleType === "morning_pickup")?.stops ?? [],
+      route.schedules.find((s) => s.scheduleType === "afternoon_drop")?.stops ?? [],
+    ),
   }
 }
 
@@ -93,15 +160,30 @@ export function RouteFormSheet({
   const [form, setForm] = useState<RouteFormState>(initial)
   const [vehicles, setVehicles] = useState<VehicleListItem[]>([])
   const [pending, setPending] = useState(false)
-  const [formError, setFormError] = useState<string | null>(null)
+  const [generalFormError, setGeneralFormError] = useState<string | null>(null)
+  const [stopArrivalErrors, setStopArrivalErrors] = useState<RouteStopArrivalErrors>({})
   const [activeSchedule, setActiveSchedule] = useState<TransportScheduleType>("morning_pickup")
+  const [photoUploading, setPhotoUploading] = useState(false)
+  const photoUploadPending = useRef(false)
 
   useEffect(() => {
     if (open) {
       setForm(initial)
-      setFormError(null)
+      setGeneralFormError(null)
+      setStopArrivalErrors({})
     }
   }, [open, initial])
+
+  function clearScheduleStopErrors(scheduleType: TransportScheduleType) {
+    setStopArrivalErrors((current) => {
+      if (!current[scheduleType]) {
+        return current
+      }
+      const next = { ...current }
+      delete next[scheduleType]
+      return next
+    })
+  }
 
   const loadVehicles = useCallback(async () => {
     try {
@@ -139,16 +221,20 @@ export function RouteFormSheet({
   }
 
   function updateScheduleStops(type: TransportScheduleType, stops: RouteStop[]) {
-    setForm((c) => ({
-      ...c,
-      schedules: c.schedules.map((s) => (s.scheduleType === type ? { ...s, stops } : s)),
+    clearScheduleStopErrors(type)
+    setGeneralFormError(null)
+    setForm((current) => ({
+      ...current,
+      schedules: current.schedules.map((s) => (s.scheduleType === type ? { ...s, stops } : s)),
     }))
   }
 
   function addStop(type: TransportScheduleType, stop: RouteStop) {
-    setForm((c) => ({
-      ...c,
-      schedules: c.schedules.map((s) => {
+    clearScheduleStopErrors(type)
+    setGeneralFormError(null)
+    setForm((current) => ({
+      ...current,
+      schedules: current.schedules.map((s) => {
         if (s.scheduleType !== type) return s
         const nextSequence = s.stops.length + 1
         return { ...s, stops: [...s.stops, { ...stop, sequence: nextSequence }] }
@@ -156,10 +242,103 @@ export function RouteFormSheet({
     }))
   }
 
+  function setAfternoonSameAsMorningReversed(enabled: boolean) {
+    setForm((current) => {
+      const next: RouteFormState = { ...current, afternoonSameAsMorningReversed: enabled }
+      if (!enabled) {
+        return next
+      }
+      let schedules = next.schedules
+      if (!schedules.some((s) => s.scheduleType === "afternoon_drop")) {
+        schedules = [...schedules, { scheduleType: "afternoon_drop", stops: [] }]
+      }
+      return withAfternoonFromMorning({ ...next, schedules })
+    })
+  }
+
+  async function uploadDriverPhoto(file: File | undefined) {
+    if (!file || readOnly || photoUploadPending.current) {
+      return
+    }
+    const allowed = ["image/png", "image/jpeg", "image/webp"]
+    if (!allowed.includes(file.type)) {
+      notifyError("Photo not uploaded", "Use PNG, JPEG, or WebP.")
+      return
+    }
+    if (file.size > 2_000_000) {
+      notifyError("Photo not uploaded", "Choose an image under 2 MB.")
+      return
+    }
+    photoUploadPending.current = true
+    setPhotoUploading(true)
+    try {
+      const started = await api<{
+        uploadId: string
+        presigned: { url: string; headers?: Record<string, string> } | null
+        multipart: boolean
+      }>("/transport/driver-photo-uploads", {
+        method: "POST",
+        body: JSON.stringify({ contentType: file.type, contentLength: file.size }),
+      })
+      if (!started.presigned || started.multipart) {
+        notifyError("Photo not uploaded", "Choose a smaller image.")
+        return
+      }
+      const uploaded = await fetch(started.presigned.url, {
+        method: "PUT",
+        headers: started.presigned.headers,
+        body: file,
+      })
+      if (!uploaded.ok) {
+        notifyError("Photo not uploaded", "The file could not be saved.")
+        return
+      }
+      await api(`/transport/driver-photo-uploads/${started.uploadId}/complete`, { method: "POST", body: "{}" })
+      const preview = URL.createObjectURL(file)
+      setForm((current) => ({
+        ...current,
+        driverPhotoUploadId: started.uploadId,
+        driverPhotoPreviewUrl: preview,
+        driverPhotoTouched: true,
+      }))
+      notifySuccess("Driver photo uploaded")
+    } catch (caught) {
+      notifyApiFailure(caught, "Driver photo was not uploaded")
+    } finally {
+      photoUploadPending.current = false
+      setPhotoUploading(false)
+    }
+  }
+
+  function removeDriverPhoto() {
+    setForm((current) => ({
+      ...current,
+      driverPhotoUploadId: null,
+      driverPhotoPreviewUrl: null,
+      driverPhotoTouched: true,
+    }))
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault()
     setPending(true)
-    setFormError(null)
+    setGeneralFormError(null)
+    setStopArrivalErrors({})
+
+    const stopTimeIssue = validateRouteScheduleStopTimes(form.schedules, form.allowEqualStopTimes)
+    if (stopTimeIssue) {
+      setStopArrivalErrors(arrivalErrorsFromIssue(stopTimeIssue.scheduleType, stopTimeIssue.issue))
+      setActiveSchedule(stopTimeIssue.scheduleType)
+      setPending(false)
+      return
+    }
+
+    const driverPhotoPayload =
+      form.driverPhotoUploadId !== null
+        ? { driverPhotoUploadId: form.driverPhotoUploadId }
+        : editingId && form.driverPhotoTouched
+          ? { driverPhotoUploadId: null }
+          : {}
     const payload = {
       routeName: form.routeName.trim(),
       routeCode: form.routeCode.trim(),
@@ -168,6 +347,7 @@ export function RouteFormSheet({
       vehicleId: form.vehicleId || null,
       driverName: form.driverName.trim() || undefined,
       driverMobile: form.driverMobile.trim() || undefined,
+      ...driverPhotoPayload,
       schedules: form.schedules.map((s) => ({
         scheduleType: s.scheduleType,
         stops: s.stops.map((stop) => ({
@@ -188,7 +368,16 @@ export function RouteFormSheet({
       onOpenChange(false)
       onSaved()
     } catch (caught) {
-      setFormError(formatTransportApiError(caught))
+      const inlineStopError = stopTimeErrorFromApiFailure(caught, form.schedules)
+      if (inlineStopError) {
+        setStopArrivalErrors({
+          [inlineStopError.scheduleType]: { [inlineStopError.sequence]: inlineStopError.message },
+        })
+        setActiveSchedule(inlineStopError.scheduleType)
+        setGeneralFormError(null)
+      } else {
+        setGeneralFormError(formatTransportApiError(caught))
+      }
     } finally {
       setPending(false)
     }
@@ -204,7 +393,6 @@ export function RouteFormSheet({
           <SheetTitle>{readOnly ? "Route details" : editingId ? "Edit route" : "Create route"}</SheetTitle>
           <SheetDescription>Configure vehicle, driver, and independent morning and afternoon stop lists.</SheetDescription>
         </SheetHeader>
-        {formError ? <p className="text-destructive px-4 text-sm">{formError}</p> : null}
         <form className="flex flex-col gap-6 px-4 py-4" onSubmit={(e) => void save(e)}>
           <section className="flex flex-col gap-3">
             <h3 className="text-sm font-semibold">Basic details</h3>
@@ -261,6 +449,14 @@ export function RouteFormSheet({
             <h3 className="text-sm font-semibold">Driver</h3>
             <Field label="Driver name" value={form.driverName} disabled={readOnly} onChange={(v) => setForm((c) => ({ ...c, driverName: v }))} />
             <Field label="Mobile number" value={form.driverMobile} disabled={readOnly} onChange={(v) => setForm((c) => ({ ...c, driverMobile: v }))} placeholder="10-digit mobile" />
+            <DriverPhotoField
+              previewUrl={form.driverPhotoPreviewUrl}
+              disabled={readOnly}
+              uploading={photoUploading}
+              saving={pending}
+              onFile={(file) => void uploadDriverPhoto(file)}
+              onRemove={removeDriverPhoto}
+            />
           </section>
 
           <section className="flex flex-col gap-3">
@@ -292,22 +488,71 @@ export function RouteFormSheet({
                     </TabsTrigger>
                   ))}
                 </TabsList>
-                {form.schedules.map((schedule) => (
-                  <TabsContent key={schedule.scheduleType} value={schedule.scheduleType} className="flex flex-col gap-4">
-                    <StopTimeline
-                      stops={schedule.stops}
-                      disabled={readOnly}
-                      onChange={(stops) => updateScheduleStops(schedule.scheduleType, stops)}
-                    />
-                    {!readOnly ? (
-                      <AddStopForm
-                        disabled={pending}
-                        nextSequence={schedule.stops.length + 1}
-                        onAdd={(stop) => addStop(schedule.scheduleType, stop)}
+                {form.schedules.map((schedule) => {
+                  const morningStops = morning?.stops ?? []
+
+                  return (
+                    <TabsContent
+                      key={schedule.scheduleType}
+                      value={schedule.scheduleType}
+                      className="flex flex-col gap-4"
+                    >
+                      {schedule.scheduleType === "afternoon_drop" && !readOnly && morning ? (
+                        <div className="border-border bg-muted/30 flex flex-col gap-2 rounded-lg border p-3">
+                          <div className="flex items-start gap-2">
+                            <Checkbox
+                              id="afternoon-same-as-morning"
+                              checked={form.afternoonSameAsMorningReversed}
+                              className={morningStops.length === 0 ? "pointer-events-none opacity-50" : undefined}
+                              onCheckedChange={(checked) => {
+                                if (morningStops.length === 0) return
+                                setAfternoonSameAsMorningReversed(checked)
+                              }}
+                              aria-label="Same stops as morning pickup in reverse order"
+                            />
+                            <div className="flex flex-col gap-0.5">
+                              <Label htmlFor="afternoon-same-as-morning" className="cursor-pointer font-medium">
+                                Same stops as morning pickup (reverse order)
+                              </Label>
+                              <p className="text-muted-foreground text-xs leading-snug">
+                                Turn on to fill afternoon drop from morning pickup in reverse order. After that you can
+                                change stop names, times, and landmarks below, or add more stops manually.
+                              </p>
+                              {morningStops.length === 0 ? (
+                                <p className="text-muted-foreground text-xs">Add morning pickup stops first.</p>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                      {schedule.scheduleType === "afternoon_drop" && !readOnly && morning ? (
+                        <div className="flex items-center gap-3">
+                          <div className="border-border flex-1 border-t" />
+                          <span className="text-muted-foreground text-xs font-medium uppercase tracking-wide">or</span>
+                          <div className="border-border flex-1 border-t" />
+                        </div>
+                      ) : null}
+                      {schedule.scheduleType === "afternoon_drop" && readOnly && form.afternoonSameAsMorningReversed ? (
+                        <p className="text-muted-foreground text-xs">
+                          Same stops as morning pickup, in reverse order.
+                        </p>
+                      ) : null}
+                      <StopTimeline
+                        stops={schedule.stops}
+                        disabled={readOnly}
+                        arrivalTimeErrors={stopArrivalErrors[schedule.scheduleType]}
+                        onChange={(stops) => updateScheduleStops(schedule.scheduleType, stops)}
                       />
-                    ) : null}
-                  </TabsContent>
-                ))}
+                      {!readOnly ? (
+                        <AddStopForm
+                          disabled={pending}
+                          nextSequence={schedule.stops.length + 1}
+                          onAdd={(stop) => addStop(schedule.scheduleType, stop)}
+                        />
+                      ) : null}
+                    </TabsContent>
+                  )
+                })}
               </Tabs>
             )}
             {!readOnly ? (
@@ -322,6 +567,7 @@ export function RouteFormSheet({
             ) : null}
           </section>
 
+          {generalFormError ? <p className="text-destructive text-sm">{generalFormError}</p> : null}
           <SheetFooter className="px-0">
             {readOnly ? (
               <Button type="button" onClick={() => onOpenChange(false)}>
@@ -410,6 +656,65 @@ function TextArea({
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
       />
+    </div>
+  )
+}
+
+function DriverPhotoField({
+  previewUrl,
+  disabled,
+  uploading,
+  saving,
+  onFile,
+  onRemove,
+}: {
+  previewUrl: string | null
+  disabled?: boolean
+  uploading: boolean
+  saving: boolean
+  onFile: (file: File | undefined) => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label>Driver photo (optional)</Label>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="bg-muted size-24 shrink-0 overflow-hidden rounded-md border">
+          {previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previewUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <div className="text-muted-foreground flex size-full items-center justify-center text-xs">No photo</div>
+          )}
+        </div>
+        {disabled ? null : (
+          <div className="flex flex-wrap gap-2">
+            <label
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                (uploading || saving) && "pointer-events-none opacity-50",
+              )}
+            >
+              {uploading ? "Uploading…" : "Upload"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={uploading || saving}
+                onChange={(e) => {
+                  onFile(e.target.files?.[0])
+                  e.target.value = ""
+                }}
+              />
+            </label>
+            {previewUrl ? (
+              <Button type="button" variant="ghost" size="sm" disabled={uploading || saving} onClick={onRemove}>
+                Remove photo
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

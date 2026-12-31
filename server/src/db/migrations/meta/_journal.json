@@ -393,6 +393,13 @@
       "when": 1800196800000,
       "tag": "0055_admin_email_centre",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1800283200000,
+      "tag": "0056_transport_driver_photo",
+      "breakpoints": true
     }
   ]
 }

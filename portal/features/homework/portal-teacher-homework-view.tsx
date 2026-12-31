@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from "@tabler/icons-react"
+import { IconChevronLeft, IconChevronRight, IconPaperclip, IconPlus, IconX } from "@tabler/icons-react"
 
 import { PortalEmptyState } from "@/components/portal-empty-state"
 import { StatusBadge } from "@/components/status-badge"
@@ -17,6 +17,11 @@ import {
   fetchTeacherScopes,
   publishTeacherHomework,
 } from "@/lib/homework/api"
+import {
+  HOMEWORK_ATTACHMENT_ACCEPT,
+  HOMEWORK_ATTACHMENT_MAX_FILES,
+  uploadTeacherHomeworkAttachments,
+} from "@/lib/homework/upload-attachment"
 import { formatDisplayDate, formatDisplayDateLong } from "@/lib/format-display-date"
 import { notifyApiFailure, notifyError, notifySuccess } from "@/lib/notify"
 
@@ -43,6 +48,7 @@ export function PortalTeacherHomeworkView() {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [saving, setSaving] = useState(false)
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([])
 
   const sectionOptions = scopes?.sections ?? []
   const subjectOptions = useMemo(() => scopes?.subjectsBySection[sectionId] ?? [], [scopes, sectionId])
@@ -124,7 +130,7 @@ export function PortalTeacherHomeworkView() {
     }
     setSaving(true)
     try {
-      await createTeacherHomework({
+      const created = await createTeacherHomework({
         academicYearId,
         gradeId,
         sectionId,
@@ -134,10 +140,14 @@ export function PortalTeacherHomeworkView() {
         homeworkDate: date,
         status: "draft",
       })
+      if (attachmentFiles.length > 0) {
+        await uploadTeacherHomeworkAttachments(created.homework.id, attachmentFiles)
+      }
       notifySuccess("Homework saved as draft.")
       setComposing(false)
       setTitle("")
       setDescription("")
+      setAttachmentFiles([])
       await loadDaily()
     } catch (error) {
       notifyApiFailure(error, "Homework could not be saved.")
@@ -206,7 +216,16 @@ export function PortalTeacherHomeworkView() {
 
       <Button
         type="button"
-        onClick={() => setComposing((value) => !value)}
+        onClick={() => {
+          setComposing((value) => {
+            if (value) {
+              setAttachmentFiles([])
+              setTitle("")
+              setDescription("")
+            }
+            return !value
+          })
+        }}
         disabled={!subjectId || subjectOptions.length === 0}
         className="w-fit"
       >
@@ -230,6 +249,44 @@ export function PortalTeacherHomeworkView() {
             </FieldBlock>
             <FieldBlock label="Instructions">
               <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} />
+            </FieldBlock>
+            <FieldBlock label="Attachments (optional)">
+              <Input
+                type="file"
+                multiple
+                accept={HOMEWORK_ATTACHMENT_ACCEPT}
+                onChange={(event) => {
+                  const list = event.target.files
+                  if (list?.length) {
+                    setAttachmentFiles((current) =>
+                      [...current, ...Array.from(list)].slice(0, HOMEWORK_ATTACHMENT_MAX_FILES),
+                    )
+                  }
+                  event.target.value = ""
+                }}
+              />
+              <p className="text-muted-foreground text-xs">
+                PDF or images, up to 8 MB each, {HOMEWORK_ATTACHMENT_MAX_FILES} files max. Students can download after
+                you publish.
+              </p>
+              {attachmentFiles.length > 0 ? (
+                <ul className="space-y-1 text-sm">
+                  {attachmentFiles.map((file, index) => (
+                    <li key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{file.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 shrink-0 px-2"
+                        onClick={() => setAttachmentFiles((current) => current.filter((_, i) => i !== index))}
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </FieldBlock>
             <Button type="button" onClick={() => void saveHomework()} disabled={saving}>
               {saving ? "Saving…" : "Save draft"}
@@ -255,6 +312,16 @@ export function PortalTeacherHomeworkView() {
               <CardContent className="grid gap-2">
                 <p className="font-medium">{item.title}</p>
                 <p className="text-sm whitespace-pre-wrap text-muted-foreground">{item.description}</p>
+                {item.attachments.length > 0 ? (
+                  <ul className="text-muted-foreground flex flex-wrap gap-2 pt-1 text-sm">
+                    {item.attachments.map((attachment) => (
+                      <li key={attachment.id} className="inline-flex items-center gap-1 rounded-md border px-2 py-1">
+                        <IconPaperclip className="size-4 shrink-0" aria-hidden />
+                        {attachment.displayName}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {"status" in item && (item as { status: string }).status === "draft" ? (
                   <Button
                     type="button"

@@ -10,6 +10,11 @@ import {
   teacherRegisterQuerySchema,
 } from "./attendance.schemas"
 import * as attendance from "./attendance.service"
+import {
+  studentAttendanceExportRequestSchema,
+  teacherAttendanceExportRequestSchema,
+} from "./attendance-export.schemas"
+import * as attendanceExport from "./attendance-export.service"
 
 function meta(req: Parameters<RequestHandler>[0]) {
   return {
@@ -100,6 +105,54 @@ export const submitTeacherRegister: RequestHandler = async (req, res, next) => {
     const { school, actorId } = requireActor(req)
     const body = submitRegisterSchema.parse(req.body)
     res.status(200).json(await attendance.submitTeacherRegister(school, actorId, body.academicYearId, body.date, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+function sendExportFile(res: Parameters<RequestHandler>[1], buffer: Buffer, filename: string, contentType: string) {
+  res.setHeader("Content-Type", contentType)
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`)
+  res.status(200).send(buffer)
+}
+
+export const previewStudentAttendanceExport: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const body = studentAttendanceExportRequestSchema.parse(req.body)
+    res.status(200).json(await attendanceExport.previewStudentAttendanceExport(school, body))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const previewTeacherAttendanceExport: RequestHandler = async (req, res, next) => {
+  try {
+    const { school } = requireActor(req)
+    const body = teacherAttendanceExportRequestSchema.parse(req.body)
+    res.status(200).json(await attendanceExport.previewTeacherAttendanceExport(school, body))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const downloadStudentAttendanceExport: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const body = studentAttendanceExportRequestSchema.parse(req.body)
+    const file = await attendanceExport.exportStudentAttendance(school, actorId, body, meta(req))
+    sendExportFile(res, file.buffer, file.filename, file.contentType)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const downloadTeacherAttendanceExport: RequestHandler = async (req, res, next) => {
+  try {
+    const { school, actorId } = requireActor(req)
+    const body = teacherAttendanceExportRequestSchema.parse(req.body)
+    const file = await attendanceExport.exportTeacherAttendance(school, actorId, body, meta(req))
+    sendExportFile(res, file.buffer, file.filename, file.contentType)
   } catch (error) {
     next(error)
   }

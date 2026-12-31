@@ -51,6 +51,7 @@ export const transportRoutes = pgTable(
     vehicleId: uuid("vehicle_id").references(() => transportVehicles.id, { onDelete: "set null" }),
     driverName: text("driver_name"),
     driverMobile: text("driver_mobile"),
+    driverPhotoObjectKey: text("driver_photo_object_key"),
     status: transportEntityStatus("status").notNull().default("active"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

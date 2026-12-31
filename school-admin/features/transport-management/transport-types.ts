@@ -54,6 +54,7 @@ export type RouteDetail = {
   status: TransportStatus
   driverName: string | null
   driverMobile: string | null
+  driverPhotoUrl: string | null
   vehicle: {
     id: string
     registrationNumber: string

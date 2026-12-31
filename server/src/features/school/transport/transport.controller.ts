@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express"
+import { z } from "zod"
 
 import { ApiError } from "../../platform/errors"
 import {
@@ -20,6 +21,7 @@ import {
   studentTransportSummaryQuerySchema,
   studentTransportUpdateSchema,
 } from "./student-transport-assignments.schemas"
+import * as driverPhotos from "./transport-driver-photos.service"
 import * as routes from "./transport-routes.service"
 import * as vehicles from "./transport-vehicles.service"
 
@@ -33,6 +35,10 @@ function meta(req: Parameters<RequestHandler>[0]) {
 
 function idParam(req: Parameters<RequestHandler>[0]) {
   return [req.params.id].flat()[0]
+}
+
+function uploadIdParam(req: Parameters<RequestHandler>[0]) {
+  return [req.params.uploadId].flat()[0]
 }
 
 export const listVehicles: RequestHandler = async (req, res, next) => {
@@ -280,6 +286,82 @@ export const bulkRemoveStudentTransportAssignments: RequestHandler = async (req,
     res
       .status(200)
       .json(await assignments.bulkRemoveAssignments(req.school, req.schoolAdmin.id, body.assignmentIds, meta(req)))
+  } catch (error) {
+    next(error)
+  }
+}
+
+const driverPhotoPartsSchema = z.object({
+  parts: z.array(z.object({ partNumber: z.number().int().positive(), eTag: z.string().min(1) })).optional(),
+})
+
+const driverPhotoPartSchema = z.object({ partNumber: z.number().int().positive() })
+
+export const initiateDriverPhoto: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const body = driverPhotos.transportDriverPhotoIntentSchema.parse(req.body)
+    res.status(201).json(
+      await driverPhotos.initiateTransportDriverPhotoUpload(req.school.id, req.schoolAdmin.id, body),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const driverPhotoPart: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const uploadId = uploadIdParam(req)
+    if (!uploadId) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The upload id is required.")
+    }
+    const body = driverPhotoPartSchema.parse(req.body)
+    res.status(200).json(await driverPhotos.transportDriverPhotoPartUrl(req.school.id, uploadId, body.partNumber))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const completeDriverPhoto: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const uploadId = uploadIdParam(req)
+    if (!uploadId) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The upload id is required.")
+    }
+    const body = driverPhotoPartsSchema.parse(req.body ?? {})
+    res.status(200).json(
+      await driverPhotos.completeTransportDriverPhotoUpload(
+        req.school.id,
+        uploadId,
+        req.schoolAdmin.id,
+        body.parts,
+        meta(req),
+      ),
+    )
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const abortDriverPhoto: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const uploadId = uploadIdParam(req)
+    if (!uploadId) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The upload id is required.")
+    }
+    await driverPhotos.abortTransportDriverPhotoUpload(req.school.id, uploadId)
+    res.status(204).end()
   } catch (error) {
     next(error)
   }

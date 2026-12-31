@@ -618,6 +618,20 @@ protectedRouter.post(
   requireSchoolCsrf,
   attendance.submitTeacherRegister,
 )
+protectedRouter.post("/attendance/students/export/preview", attendance.previewStudentAttendanceExport)
+protectedRouter.post(
+  "/attendance/students/export",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  attendance.downloadStudentAttendanceExport,
+)
+protectedRouter.post("/attendance/teachers/export/preview", attendance.previewTeacherAttendanceExport)
+protectedRouter.post(
+  "/attendance/teachers/export",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  attendance.downloadTeacherAttendanceExport,
+)
 
 const examinationWrite = [requireSchoolOrigin, requireSchoolCsrf] as const
 protectedRouter.get("/examination/structure-entries", examination.listStructureEntries)
@@ -732,6 +746,24 @@ protectedRouter.post("/transport/student-assignments/bulk-remove", ...transportW
 protectedRouter.patch("/transport/student-assignments/:id", ...transportWrite, transport.updateStudentTransportAssignment)
 protectedRouter.post("/transport/student-assignments/:id/remove", ...transportWrite, transport.removeStudentTransportAssignment)
 protectedRouter.get("/transport/routes/suggest-code", transport.suggestRouteCode)
+protectedRouter.post("/transport/driver-photo-uploads", ...transportWrite, transport.initiateDriverPhoto)
+protectedRouter.post(
+  "/transport/driver-photo-uploads/:uploadId/parts",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  transport.driverPhotoPart,
+)
+protectedRouter.post(
+  "/transport/driver-photo-uploads/:uploadId/complete",
+  ...transportWrite,
+  transport.completeDriverPhoto,
+)
+protectedRouter.post(
+  "/transport/driver-photo-uploads/:uploadId/abort",
+  requireSchoolOrigin,
+  requireSchoolCsrf,
+  transport.abortDriverPhoto,
+)
 protectedRouter.get("/transport/routes", transport.listRoutes)
 protectedRouter.get("/transport/routes/:id", transport.getRoute)
 protectedRouter.post("/transport/routes", ...transportWrite, transport.createRoute)

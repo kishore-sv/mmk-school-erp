@@ -37,6 +37,7 @@ import { IconPlus } from "@tabler/icons-react"
 
 import { formatTransportApiError } from "./transport-api-error"
 import type { PaginationMeta, TransportVehicleType, VehicleListItem } from "./transport-types"
+import { VehicleTypeSelect } from "./vehicle-type-select"
 
 const vehicleTypeLabel: Record<TransportVehicleType, string> = {
   bus: "Bus",
@@ -387,19 +388,13 @@ export function VehiclesDirectory() {
               placeholder="School Bus 01"
             />
             <div className="flex flex-col gap-2">
-              <Label>Type</Label>
-              <select
-                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+              <Label htmlFor="vehicle-type">Type</Label>
+              <VehicleTypeSelect
+                id="vehicle-type"
                 value={form.vehicleType}
                 disabled={readOnly}
-                onChange={(e) => setForm((c) => ({ ...c, vehicleType: e.target.value as TransportVehicleType }))}
-              >
-                {Object.entries(vehicleTypeLabel).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                onChange={(vehicleType) => setForm((c) => ({ ...c, vehicleType }))}
+              />
             </div>
             <Field
               label="Seating capacity"

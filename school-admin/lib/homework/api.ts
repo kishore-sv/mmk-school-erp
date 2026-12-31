@@ -62,3 +62,27 @@ export async function archiveHomework(id: string) {
 export async function publishHomework(id: string) {
   return api<{ homework: HomeworkItem }>(`/homework/${id}/publish`, { method: "POST", body: "{}" })
 }
+
+export async function homeworkAttachmentIntent(
+  homeworkId: string,
+  input: { contentType: string; contentLength: number; displayName: string },
+) {
+  return api<{
+    uploadId: string
+    presigned: { url: string; headers?: Record<string, string> }
+    displayName: string
+  }>(`/homework/${homeworkId}/attachments/intent`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  })
+}
+
+export async function completeHomeworkAttachment(homeworkId: string, uploadId: string, displayName: string) {
+  return api<{ attachmentId: string; displayName: string }>(
+    `/homework/${homeworkId}/attachments/uploads/${uploadId}/complete`,
+    {
+      method: "POST",
+      body: JSON.stringify({ displayName }),
+    },
+  )
+}

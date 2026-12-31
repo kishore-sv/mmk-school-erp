@@ -92,3 +92,31 @@ export async function publishTeacherHomework(id: string) {
     body: "{}",
   })
 }
+
+export async function teacherHomeworkAttachmentIntent(
+  homeworkId: string,
+  input: { contentType: string; contentLength: number; displayName: string },
+) {
+  return portalApi<{
+    uploadId: string
+    presigned: { url: string; headers?: Record<string, string> }
+    displayName: string
+  }>(`/homework/teacher/${homeworkId}/attachments/intent`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  })
+}
+
+export async function completeTeacherHomeworkAttachment(
+  homeworkId: string,
+  uploadId: string,
+  displayName: string,
+) {
+  return portalApi<{ attachmentId: string; displayName: string }>(
+    `/homework/teacher/${homeworkId}/attachments/uploads/${uploadId}/complete`,
+    {
+      method: "POST",
+      body: JSON.stringify({ displayName }),
+    },
+  )
+}

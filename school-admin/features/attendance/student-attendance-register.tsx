@@ -13,7 +13,9 @@ import { formatDisplayDateLong } from "@/lib/format-display-date"
 import { notifyApiFailure, notifySuccess } from "@/lib/notify"
 import { schoolToday } from "@/features/timetable/dates"
 import { sectionSelectLabel } from "@/features/student-management/student-types"
+import { IconDownload } from "@tabler/icons-react"
 
+import { AttendanceExportDialog } from "./attendance-export-dialog"
 import { AttendanceRegisterTable } from "./attendance-register-table"
 import {
   type AcademicYear,
@@ -46,6 +48,7 @@ export function StudentAttendanceRegister() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [sectionLabel, setSectionLabel] = useState("")
+  const [exportOpen, setExportOpen] = useState(false)
 
   const filteredSections = useMemo(
     () => sections.filter((section) => section.academicYearId === academicYearId && section.gradeId === gradeId),
@@ -176,6 +179,13 @@ export function StudentAttendanceRegister() {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <Button className="cursor-pointer" type="button" variant="secondary" onClick={() => setExportOpen(true)}>
+          <IconDownload data-icon="inline-start" />
+          Export report
+        </Button>
+      </div>
+      <AttendanceExportDialog kind="student" open={exportOpen} onOpenChange={setExportOpen} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Daily student attendance</CardTitle>

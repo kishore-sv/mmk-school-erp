@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native"
+import { ActivityIndicator, ScrollView, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
 
@@ -9,7 +9,8 @@ import {
   fetchTransportAssignment,
   type TransportAssignmentResponse,
 } from "../../services/portal/transport-api"
-import { TransportRouteDetailContent } from "./transport-route-detail-content"
+import { TransportRouteTimeline } from "./transport-route-timeline"
+import { TransportVehicleHeader } from "./transport-vehicle-header"
 
 export function TransportAssignmentScreen({
   title,
@@ -50,7 +51,7 @@ export function TransportAssignmentScreen({
   }, [load])
 
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-background">
       <ScreenHeader title={title} showBack={showBack} />
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -74,37 +75,18 @@ export function TransportAssignmentScreen({
           <Text className="text-muted-foreground mb-4 text-sm">
             {data.academicYear.name} · {data.assignment.route.routeName}
           </Text>
-          {(data.assignment.pickupStop || data.assignment.dropStop) && (
-            <View className="mb-4 gap-2">
-              {data.assignment.pickupStop ? (
-                <View className="rounded-lg border border-border p-3">
-                  <Text className="text-xs font-medium uppercase text-muted-foreground">Pickup</Text>
-                  <Text className="mt-1 font-medium">{data.assignment.pickupStop.stopName}</Text>
-                  <Text className="text-muted-foreground text-sm">
-                    {data.assignment.pickupStop.arrivalTimeDisplay || data.assignment.pickupStop.arrivalTime}
-                  </Text>
-                </View>
-              ) : null}
-              {data.assignment.dropStop ? (
-                <View className="rounded-lg border border-border p-3">
-                  <Text className="text-xs font-medium uppercase text-muted-foreground">Drop</Text>
-                  <Text className="mt-1 font-medium">{data.assignment.dropStop.stopName}</Text>
-                  <Text className="text-muted-foreground text-sm">
-                    {data.assignment.dropStop.arrivalTimeDisplay || data.assignment.dropStop.arrivalTime}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          )}
-          <TransportRouteDetailContent route={data.assignment.route} />
-          {data.assignment.route.driverMobile ? (
-            <Pressable
-              className="bg-primary mt-4 flex-row items-center justify-center gap-2 rounded-lg py-3"
-              onPress={() => void Linking.openURL(`tel:${data.assignment!.route.driverMobile!.replace(/[^\d+]/g, "")}`)}
-            >
-              <Ionicons name="call-outline" size={18} color="#fff" />
-              <Text className="font-medium text-white">Call driver</Text>
-            </Pressable>
+          <TransportVehicleHeader route={data.assignment.route} />
+          <View className="mt-5">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Route stops</Text>
+            <TransportRouteTimeline
+              schedules={data.assignment.route.schedules}
+              pickupStop={data.assignment.pickupStop ?? null}
+              dropStop={data.assignment.dropStop ?? null}
+              vehicleType={data.assignment.route.vehicle?.vehicleType}
+            />
+          </View>
+          {data.assignment.remarks ? (
+            <Text className="text-muted-foreground mt-4 text-xs">{data.assignment.remarks}</Text>
           ) : null}
         </ScrollView>
       )}

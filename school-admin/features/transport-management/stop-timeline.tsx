@@ -37,10 +37,12 @@ function StopFields({
   stop,
   onUpdate,
   disabled,
+  arrivalTimeError,
 }: {
   stop: RouteStop
   onUpdate: (patch: Partial<RouteStop>) => void
   disabled?: boolean
+  arrivalTimeError?: string | null
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -56,6 +58,8 @@ function StopFields({
         id={`stop-time-${stop.sequence}`}
         label="Arrival time"
         value={stop.arrivalTime}
+        error={arrivalTimeError}
+        disabled={disabled}
         onChange={(value) => onUpdate({ arrivalTime: value })}
       />
       <Field label="Landmark (optional)" className="sm:col-span-2">
@@ -74,10 +78,12 @@ export function StopTimeline({
   stops,
   onChange,
   disabled,
+  arrivalTimeErrors,
 }: {
   stops: RouteStop[]
   onChange: (stops: RouteStop[]) => void
   disabled?: boolean
+  arrivalTimeErrors?: Partial<Record<number, string>>
 }) {
   const ordered = [...stops].sort((a, b) => a.sequence - b.sequence)
 
@@ -119,6 +125,7 @@ export function StopTimeline({
           <div className="border-border mb-3 flex flex-1 flex-col gap-2 rounded-lg border p-3">
             <StopFields
               stop={stop}
+              arrivalTimeError={arrivalTimeErrors?.[stop.sequence]}
               onUpdate={(next) => {
                 resequence(ordered.map((s) => (s.sequence === stop.sequence ? { ...s, ...next } : s)))
               }}

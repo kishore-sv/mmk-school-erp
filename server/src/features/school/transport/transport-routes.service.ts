@@ -1,6 +1,6 @@
 import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm"
 
-import { getDb, type Database } from "../../../db"
+import { getDb, type DbExecutor } from "../../../db"
 import {
   transportRouteSchedules,
   transportRouteStops,
@@ -14,6 +14,7 @@ import { insertSchoolAudit } from "../audit"
 import { normalizeRouteCode, suggestRouteCode } from "./transport-normalize"
 import type { RouteCreate, RouteListQuery, RouteScheduleInput, RouteUpdate } from "./transport.schemas"
 import { assertActiveVehicleAssignable } from "./transport-vehicles.service"
+import { assetUrl } from "../../../storage/asset-url"
 import {
   formatArrivalTime12,
   normalizeArrivalTimeForStorage,
@@ -21,10 +22,11 @@ import {
   scheduleWindowsOverlap,
   validateStopTimesInSequence,
 } from "./transport-time"
+import { verifyTransportDriverPhotoUpload } from "./transport-driver-photos.service"
 
 type Meta = { ipAddress: string | null; userAgent: string | null; correlationId: string | null }
 
-type TransportDbExecutor = Pick<Database, "insert" | "select" | "delete">
+const STOP_SEQUENCE_STAGING_OFFSET = 10_000
 
 type StopPublic = {
   id: string
@@ -238,6 +240,7 @@ async function toRouteDetail(schoolId: string, row: typeof transportRoutes.$infe
     status: row.status,
     driverName: row.driverName,
     driverMobile: row.driverMobile,
+    driverPhotoUrl: await assetUrl(row.driverPhotoObjectKey),
     vehicle: await vehicleSummary(schoolId, row.vehicleId),
     schedules,
     stopCount,
@@ -247,51 +250,145 @@ async function toRouteDetail(schoolId: string, row: typeof transportRoutes.$infe
   }
 }
 
+type NormalizedRouteStop = {
+  stopName: string
+  landmark: string | null
+  arrivalTime: string
+  sequence: number
+}
+
+function normalizeRouteStop(stop: RouteScheduleInput["stops"][number]): NormalizedRouteStop {
+  return {
+    stopName: stop.stopName.trim(),
+    landmark: stop.landmark?.trim() || null,
+    arrivalTime: normalizeArrivalTimeForStorage(stop.arrivalTime),
+    sequence: stop.sequence,
+  }
+}
+
+function routeStopsMatchIdentity(
+  existing: Pick<typeof transportRouteStops.$inferSelect, "stopName" | "arrivalTime" | "landmark">,
+  incoming: NormalizedRouteStop,
+) {
+  return (
+    existing.stopName === incoming.stopName &&
+    existing.arrivalTime === incoming.arrivalTime &&
+    (existing.landmark ?? null) === incoming.landmark
+  )
+}
+
+/** Updates stops in place when possible so student pickup/drop stop IDs stay valid. */
+async function syncStopsForSchedule(
+  db: DbExecutor,
+  schoolId: string,
+  scheduleId: string,
+  incomingStops: RouteScheduleInput["stops"],
+) {
+  const existingStops = await db
+    .select()
+    .from(transportRouteStops)
+    .where(and(eq(transportRouteStops.schoolId, schoolId), eq(transportRouteStops.scheduleId, scheduleId)))
+    .orderBy(asc(transportRouteStops.sequence))
+
+  const incoming = incomingStops.map(normalizeRouteStop)
+  const usedIds = new Set<string>()
+  const matched: { id: string; fields: NormalizedRouteStop }[] = []
+  const toInsert: NormalizedRouteStop[] = []
+
+  for (const stop of incoming) {
+    let match = existingStops.find((row) => !usedIds.has(row.id) && routeStopsMatchIdentity(row, stop))
+    if (!match) {
+      match = existingStops.find((row) => !usedIds.has(row.id) && row.sequence === stop.sequence)
+    }
+    if (match) {
+      usedIds.add(match.id)
+      matched.push({ id: match.id, fields: stop })
+    } else {
+      toInsert.push(stop)
+    }
+  }
+
+  const toDelete = existingStops.filter((row) => !usedIds.has(row.id))
+
+  for (let index = 0; index < matched.length; index += 1) {
+    const row = matched[index]!
+    await db
+      .update(transportRouteStops)
+      .set({ sequence: STOP_SEQUENCE_STAGING_OFFSET + index, updatedAt: new Date() })
+      .where(eq(transportRouteStops.id, row.id))
+  }
+
+  for (const row of matched) {
+    await db
+      .update(transportRouteStops)
+      .set({
+        stopName: row.fields.stopName,
+        landmark: row.fields.landmark,
+        arrivalTime: row.fields.arrivalTime,
+        sequence: row.fields.sequence,
+        updatedAt: new Date(),
+      })
+      .where(eq(transportRouteStops.id, row.id))
+  }
+
+  if (toInsert.length > 0) {
+    await db.insert(transportRouteStops).values(
+      toInsert.map((stop) => ({
+        schoolId,
+        scheduleId,
+        stopName: stop.stopName,
+        landmark: stop.landmark,
+        arrivalTime: stop.arrivalTime,
+        sequence: stop.sequence,
+      })),
+    )
+  }
+
+  for (const row of toDelete) {
+    await db.delete(transportRouteStops).where(eq(transportRouteStops.id, row.id))
+  }
+}
+
 async function persistSchedules(
-  db: TransportDbExecutor,
+  db: DbExecutor,
   schoolId: string,
   routeId: string,
   schedules: RouteScheduleInput[],
 ) {
-  const existing = await db
-    .select({ id: transportRouteSchedules.id })
+  const existingSchedules = await db
+    .select()
     .from(transportRouteSchedules)
     .where(and(eq(transportRouteSchedules.schoolId, schoolId), eq(transportRouteSchedules.routeId, routeId)))
 
-  if (existing.length > 0) {
-    await db.delete(transportRouteStops).where(
-      inArray(
-        transportRouteStops.scheduleId,
-        existing.map((s) => s.id),
-      ),
-    )
-    await db
-      .delete(transportRouteSchedules)
-      .where(and(eq(transportRouteSchedules.schoolId, schoolId), eq(transportRouteSchedules.routeId, routeId)))
+  const existingByType = new Map(existingSchedules.map((schedule) => [schedule.scheduleType, schedule]))
+  const incomingTypes = new Set(schedules.map((schedule) => schedule.scheduleType))
+
+  for (const existing of existingSchedules) {
+    if (!incomingTypes.has(existing.scheduleType)) {
+      await db.delete(transportRouteStops).where(eq(transportRouteStops.scheduleId, existing.id))
+      await db.delete(transportRouteSchedules).where(eq(transportRouteSchedules.id, existing.id))
+    }
   }
 
   for (const schedule of schedules) {
-    const [scheduleRow] = await db
-      .insert(transportRouteSchedules)
-      .values({
-        schoolId,
-        routeId,
-        scheduleType: schedule.scheduleType,
-        status: "active",
-      })
-      .returning()
+    let scheduleRow = existingByType.get(schedule.scheduleType)
     if (!scheduleRow) {
-      throw new ApiError(500, "INTERNAL_ERROR", "The route schedule could not be saved.")
+      const [inserted] = await db
+        .insert(transportRouteSchedules)
+        .values({
+          schoolId,
+          routeId,
+          scheduleType: schedule.scheduleType,
+          status: "active",
+        })
+        .returning()
+      if (!inserted) {
+        throw new ApiError(500, "INTERNAL_ERROR", "The route schedule could not be saved.")
+      }
+      scheduleRow = inserted
     }
-    const stopValues = schedule.stops.map((stop) => ({
-      schoolId,
-      scheduleId: scheduleRow.id,
-      stopName: stop.stopName.trim(),
-      landmark: stop.landmark?.trim() || null,
-      arrivalTime: normalizeArrivalTimeForStorage(stop.arrivalTime),
-      sequence: stop.sequence,
-    }))
-    await db.insert(transportRouteStops).values(stopValues)
+
+    await syncStopsForSchedule(db, schoolId, scheduleRow.id, schedule.stops)
   }
 }
 
@@ -421,6 +518,10 @@ export async function createRoute(
   validateSchedulesPayload(body.schedules, body.allowEqualStopTimes ?? false)
   const routeCode = normalizeRouteCode(body.routeCode)
   const vehicleId = body.vehicleId ?? null
+  let driverPhotoObjectKey: string | null = null
+  if (body.driverPhotoUploadId) {
+    driverPhotoObjectKey = await verifyTransportDriverPhotoUpload(school.id, body.driverPhotoUploadId)
+  }
   if (vehicleId) {
     await assertActiveVehicleAssignable(school.id, vehicleId)
     if (body.status === "active") {
@@ -441,6 +542,7 @@ export async function createRoute(
           vehicleId,
           driverName: body.driverName?.trim() || null,
           driverMobile: body.driverMobile?.trim() || null,
+          driverPhotoObjectKey,
           status: body.status,
         })
         .returning()
@@ -511,6 +613,13 @@ export async function updateRoute(
     await assertNoVehicleScheduleOverlap(school.id, nextVehicleId, overlapSchedules, id)
   }
 
+  let driverPhotoObjectKey = current.driverPhotoObjectKey
+  if (body.driverPhotoUploadId !== undefined) {
+    driverPhotoObjectKey = body.driverPhotoUploadId
+      ? await verifyTransportDriverPhotoUpload(school.id, body.driverPhotoUploadId)
+      : null
+  }
+
   const db = getDb()
   try {
     const row = await db.transaction(async (tx) => {
@@ -527,6 +636,7 @@ export async function updateRoute(
             body.driverName !== undefined ? body.driverName?.trim() || null : current.driverName,
           driverMobile:
             body.driverMobile !== undefined ? body.driverMobile?.trim() || null : current.driverMobile,
+          driverPhotoObjectKey,
           updatedAt: new Date(),
         })
         .where(and(eq(transportRoutes.schoolId, school.id), eq(transportRoutes.id, id)))

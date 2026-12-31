@@ -50,6 +50,7 @@ export const routeCreateSchema = z.object({
   vehicleId: z.string().uuid().nullable().optional(),
   driverName: z.string().trim().max(120).optional(),
   driverMobile: optionalPhone,
+  driverPhotoUploadId: z.string().uuid().optional(),
   schedules: z.array(routeScheduleInputSchema).min(1, "Add at least one trip schedule."),
   allowEqualStopTimes: z.boolean().optional(),
 })
@@ -62,6 +63,7 @@ export const routeUpdateSchema = z.object({
   vehicleId: z.string().uuid().nullable().optional(),
   driverName: z.string().trim().max(120).nullable().optional(),
   driverMobile: optionalPhone,
+  driverPhotoUploadId: z.string().uuid().nullable().optional(),
   schedules: z.array(routeScheduleInputSchema).min(1).optional(),
   allowEqualStopTimes: z.boolean().optional(),
 })
