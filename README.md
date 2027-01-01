@@ -37,6 +37,18 @@ The API health check is `GET http://127.0.0.1:4000/health`. Storage reports up o
 
 See `docs/PROJECT_SETUP_REVIEW.md` for setup decisions and `docs/PRODUCTION_ARCHITECTURE.md` for planned production boundaries.
 
+## API on EC2 (after `git pull`)
+
+The API uses local packages in `packages/` (`@mmk/entitlements`, `@mmk/email`, `@mmk/payment`). Root-level `node_modules` does not wire them into `server/`; install inside `server` after every pull that changes dependencies:
+
+```sh
+./scripts/install-server.sh
+cd server && bun run db:migrate
+# restart the API process (systemd, pm2, etc.)
+```
+
+Or from the repo root: `bun run server:db:migrate`.
+
 
 ```
 bun run infra:up
