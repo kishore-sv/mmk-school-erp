@@ -7,7 +7,7 @@ export function getApiBaseUrl(): string {
   if (__DEV__) {
     return "http://localhost:4000"
   }
-  return "http://localhost:4000"
+  return "https://api.mmkerp.com"
 }
 
 export const DRIVER_MOBILE_CLIENT = "mobile" as const

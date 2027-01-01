@@ -321,14 +321,41 @@ export const features: FeatureRecord[] = [
   },
   {
     slug: 'transport-management',
-    title: 'Student transport allocation',
+    title: 'Transport, routes, and live bus tracking',
     moduleSlug: 'transport-management',
-    definition: 'Student transport allocation records the route, stop, and vehicle for a learner who uses school transport.',
-    problem: 'The office cannot answer a stop change if the only list is with the driver.',
-    howItWorks: ['Maintain routes, stops, vehicles, and drivers', 'Allocate the student', 'Record the transport fee link if the school charges one'],
-    capabilities: ['Routes', 'Stops', 'Vehicles', 'Drivers', 'Transport reports'],
-    audiences: ['Transport coordinator'],
-    faqs: [{ question: 'Does MMK track the bus live on a map?', answer: 'No. This module records routes and allocations. It does not claim GPS or live tracking.' }],
+    definition:
+      'Transport covers routes, stops, vehicles, drivers, and student allocations, with optional live bus tracking when drivers run trips in the MMK Driver app.',
+    problem:
+      'The office cannot answer a stop change if the only list is with the driver, and families keep calling to ask whether the bus has reached their stop.',
+    howItWorks: [
+      'Maintain routes, stops, vehicles, and drivers',
+      'Allocate each student to a route and stop',
+      'Record the transport fee link if the school charges one',
+      'Driver starts the morning pickup or afternoon drop-off trip in the driver app',
+      'GPS updates while the journey is active; parents and students see stop progress in the portal and mobile app',
+    ],
+    capabilities: [
+      'Routes and stops',
+      'Vehicles and drivers',
+      'Student allocation',
+      'MMK Driver app',
+      'Live bus tracking for families',
+      'School office trip monitoring',
+      'Transport reports',
+    ],
+    audiences: ['Transport coordinator', 'Bus drivers', 'Parents', 'Students on school transport'],
+    faqs: [
+      {
+        question: 'Does MMK track the bus live on a map?',
+        answer:
+          'When the school enables vehicle tracking, yes. The driver runs the trip in the MMK Driver app and location updates while the journey is active. Parents and students assigned to that route see the latest position and stop-by-stop progress in the parent or student portal and on the mobile app. The school office can review active trips from transport bus tracking.',
+      },
+      {
+        question: 'Do parents need a separate app only for the bus?',
+        answer:
+          'No. Live tracking sits inside the same parent or student portal and unified mobile app the school already uses for attendance, fees, and communication.',
+      },
+    ],
   },
   {
     slug: 'school-calendar',

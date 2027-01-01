@@ -296,21 +296,31 @@ export const modules: ModuleRecord[] = [
     slug: "transport-management",
     title: "Transport Management",
     definition:
-      "Transport management records vehicles, drivers, routes, stops, and which students use school transport, including transport fee details.",
+      "Transport management records vehicles, drivers, routes, stops, and which students use school transport, including transport fees. When the school enables vehicle tracking, drivers run journeys in the MMK Driver app and families see live bus progress in the parent and student experience.",
     problem:
-      "The office cannot answer a route or stop question quickly when the list lives with the driver.",
-    whoUses: ["Transport coordinator", "School administrators"],
+      "The office cannot answer a route or stop question quickly when the list lives with the driver, and parents call every morning asking where the bus is.",
+    whoUses: [
+      "Transport coordinator",
+      "School administrators",
+      "Bus drivers using the driver app",
+      "Parents and students on school transport",
+    ],
     benefits: [
-      "See which students are allocated to a route.",
+      "See which students are allocated to a route and stop.",
       "Keep vehicle records with the transport fee assignment.",
+      "Share live stop-by-stop progress with parents and students while a trip is on the road.",
+      "Monitor active trips from the school office when tracking is enabled.",
     ],
     capabilities: [
       "Vehicles and drivers",
       "Routes and stops",
       "Student transport allocation",
+      "MMK Driver app for trip start and GPS sharing",
+      "Live bus tracking for parents and students",
+      "School office trip monitoring",
       "Transport fees and reports",
     ],
-    related: ["student-management", "fee-management"],
+    related: ["student-management", "fee-management", "parent-management"],
     featureSlugs: ["transport-management"],
   },
   {
