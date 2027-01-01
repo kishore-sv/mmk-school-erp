@@ -138,7 +138,7 @@ export function BusTrackingDirectory() {
                 <TableCell>{trip.routeName ?? "—"}</TableCell>
                 <TableCell>{trip.scheduleType === "morning_pickup" ? "Morning" : "Afternoon"}</TableCell>
                 <TableCell>
-                  <StatusBadge status={trip.status} />
+                  <StatusBadge value={trip.status} />
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs">
                   {trip.lastGpsAt ? formatDisplayDateTime(trip.lastGpsAt) : "—"}
