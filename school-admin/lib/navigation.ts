@@ -268,6 +268,11 @@ export const navigation: NavSection[] = [
         href: "/transport-management/grade-wise-bus-students",
         description: "Assign school transport routes and vehicles to students by academic year, grade and section.",
       },
+      {
+        title: "Bus tracking",
+        href: "/transport-management/bus-tracking",
+        description: "Monitor live trips and stop-wise progress for school vehicles.",
+      },
     ],
   },
   {

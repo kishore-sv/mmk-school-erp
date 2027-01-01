@@ -22,3 +22,5 @@ export const requireMobileSchoolFromHeader: RequestHandler = async (req, _res, n
 export const requireMobilePortalUser = requirePortalUser()
 
 export const requireMobileParentPortalUser = requirePortalUser("parent")
+
+export const requireMobileDriverUser = requirePortalUser("driver")

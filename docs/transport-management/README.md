@@ -11,7 +11,8 @@ School Admin module for registering vehicles and configuring bus routes with ind
 - Active / inactive / archived (archive) lifecycle
 - Permissions: `transport.routes`, `transport.vehicles`
 - Grade-wise student transport assignments (per academic year)
-- GPS, driver apps, and transport fees remain **out of scope**
+- **Bus / vehicle tracking** (driver app, GPS trips, parent/student/admin tracking UIs) when `transport_vehicle_tracking` is enabled
+- Transport fees remain **out of scope**
 
 ## Data model
 
@@ -75,6 +76,14 @@ One **active** assignment per student per academic year. Removal sets `status = 
 
 - `0023_transport_management.sql`
 - `0051_student_transport_assignments.sql`
+- `0057_transport_tracking.sql` (drivers, trips, GPS, stop coordinates)
+
+## Tracking (when enabled)
+
+- Driver mobile API: `/v1/mobile/driver/*`
+- School admin: `/transport/tracking/trips`
+- Portal / mobile portal: `/transport/tracking`
+- Stop coordinates required on routes before drivers can start trips
 
 ## Portal and mobile (read-only)
 

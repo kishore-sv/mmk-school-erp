@@ -19,6 +19,7 @@ import {
   portalTimetableWeekSchema,
 } from "./schemas"
 import * as portalTransport from "../transport/portal-transport.service"
+import * as portalTransportTracking from "../transport/portal-transport-tracking.service"
 import * as portalFees from "../fees/portal-fees.service"
 import { onlinePaymentCreateSchema, razorpayPaymentConfirmSchema } from "../fees/fee.schemas"
 import { resolveFeePaymentCallbackBase } from "../fees/payment-callback-base"
@@ -295,6 +296,29 @@ export const transportRoute: RequestHandler = async (req, res, next) => {
       throw new ApiError(400, "VALIDATION_ERROR", "The route id is required.")
     }
     res.status(200).json(await portalTransport.getPortalTransportRoute(req.school, routeId))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const transportTracking: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.portalUser) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    if (!["student", "parent"].includes(req.portalUser.role)) {
+      throw new ApiError(403, "FORBIDDEN", "This view is not available for your role.")
+    }
+    const scheduleType =
+      req.query.scheduleType === "afternoon_drop" ? ("afternoon_drop" as const) : ("morning_pickup" as const)
+    res.status(200).json(
+      await portalTransportTracking.getPortalTransportTracking(
+        req.school,
+        portalActor(req),
+        sessionSlice(req),
+        { scheduleType },
+      ),
+    )
   } catch (error) {
     next(error)
   }

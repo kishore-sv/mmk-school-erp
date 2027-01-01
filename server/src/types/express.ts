@@ -51,7 +51,7 @@ declare global {
         }>
       }
       portalSessionId?: string
-      portalRole?: "teacher" | "student" | "parent"
+      portalRole?: "teacher" | "student" | "parent" | "driver"
       portalClaims?: import("../features/school/portal-auth/token").PortalAccessClaims
       portalAccount?: import("../features/school/portal-auth/account-lookup").ResolvedPortalAccount
       portalSession?: import("../features/school/portal-auth/repository").PortalSession

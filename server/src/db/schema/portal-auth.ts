@@ -2,8 +2,9 @@ import { index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } f
 
 import { parentAccounts, staffAccounts } from "./people-management"
 import { schools, studentAccounts, students } from "./platform"
+import { driverAccounts } from "./transport"
 
-export const portalRole = pgEnum("portal_role", ["teacher", "student", "parent"])
+export const portalRole = pgEnum("portal_role", ["teacher", "student", "parent", "driver"])
 
 export const portalSessions = pgTable(
   "portal_sessions",
@@ -16,6 +17,7 @@ export const portalSessions = pgTable(
     staffAccountId: uuid("staff_account_id").references(() => staffAccounts.id, { onDelete: "cascade" }),
     studentAccountId: uuid("student_account_id").references(() => studentAccounts.id, { onDelete: "cascade" }),
     parentAccountId: uuid("parent_account_id").references(() => parentAccounts.id, { onDelete: "cascade" }),
+    driverAccountId: uuid("driver_account_id").references(() => driverAccounts.id, { onDelete: "cascade" }),
     selectedStudentId: uuid("selected_student_id").references(() => students.id, { onDelete: "set null" }),
     refreshTokenHash: text("refresh_token_hash").notNull(),
     tokenFamilyId: uuid("token_family_id").notNull(),

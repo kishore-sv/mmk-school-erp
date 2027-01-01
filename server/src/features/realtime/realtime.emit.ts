@@ -10,6 +10,7 @@ import {
   schoolAnnouncementsRoom,
   schoolChatConversationRoom,
   schoolNotificationsRoom,
+  schoolTransportRoom,
   schoolUserRoom,
 } from "../../realtime/rooms/room-manager"
 import type { RecipientKind } from "./recipient"
@@ -137,4 +138,16 @@ export function emitUnreadCount(
   } else if (schoolId) {
     emitSchoolNotificationFeed(schoolId, RealtimeEvents.notificationUnreadCount, { count }, tenantId ?? undefined)
   }
+}
+
+export function emitSchoolTransport(
+  schoolId: string,
+  event: string,
+  payload: unknown,
+  tenantId?: string,
+): void {
+  if (!ioRef) {
+    return
+  }
+  ioRef.to(schoolTransportRoom(schoolId)).emit(event, envelope(event, payload, { schoolId, tenantId }))
 }

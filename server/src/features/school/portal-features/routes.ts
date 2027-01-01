@@ -35,6 +35,7 @@ portalFeaturesRouter.post("/attendance/class-teacher/register/submit", controlle
 portalFeaturesRouter.get("/transport/routes", controller.transportRoutes)
 portalFeaturesRouter.get("/transport/routes/:routeId", controller.transportRoute)
 portalFeaturesRouter.get("/transport/assignment", controller.transportAssignment)
+portalFeaturesRouter.get("/transport/tracking", controller.transportTracking)
 portalFeaturesRouter.get("/fees/obligations", controller.feesObligations)
 portalFeaturesRouter.get("/fees/payments", controller.feesPayments)
 portalFeaturesRouter.get("/fees/receipts/:receiptId", controller.feesReceipt)

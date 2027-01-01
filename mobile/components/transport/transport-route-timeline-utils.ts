@@ -1,4 +1,5 @@
 export type RouteTimelineStop = {
+  id?: string
   sequence: number
   stopName: string
   arrivalTime: string

@@ -98,3 +98,46 @@ export async function fetchTransportAssignment(schoolCode: string, accessToken: 
     accessToken,
   })
 }
+
+export type TransportTrackingScheduleType = "morning_pickup" | "afternoon_drop"
+
+export type TransportTrackingStop = {
+  id: string
+  stopName: string
+  sequence: number
+  arrivalTime: string
+  arrivalTimeDisplay?: string
+  latitude?: number | null
+  longitude?: number | null
+}
+
+export type TransportTrackingTrip = {
+  id: string
+  status: string
+  scheduleType: TransportTrackingScheduleType
+  lastGpsAt: string | null
+  latestLocation: { latitude: number; longitude: number; recordedAt?: string } | null
+  stopEvents: { stopId: string; eventType: string; recordedAt?: string }[]
+  vehicleType?: string | null
+  vehicleRegistration?: string | null
+}
+
+export type TransportTrackingResponse = {
+  tracking: {
+    timeZone?: string
+    assignment: TransportAssignmentResponse
+    trip: TransportTrackingTrip | null
+    stops: TransportTrackingStop[]
+  } | null
+}
+
+export async function fetchTransportTracking(
+  schoolCode: string,
+  accessToken: string,
+  scheduleType: TransportTrackingScheduleType,
+) {
+  return mobileApi<TransportTrackingResponse>(
+    `/v1/mobile/portal/transport/tracking?scheduleType=${scheduleType}`,
+    { schoolCode, accessToken },
+  )
+}

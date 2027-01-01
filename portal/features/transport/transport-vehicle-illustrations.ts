@@ -21,3 +21,5 @@ export function transportVehicleIllustrationSrc(vehicleType: string | null | und
 }
 
 export const transportRoadIllustrationSrc = "/illustrations/road.svg"
+
+export const transportBusNotStartedIllustrationSrc = "/illustrations/bus-not-started.svg"

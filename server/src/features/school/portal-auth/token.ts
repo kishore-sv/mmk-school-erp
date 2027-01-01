@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
 import { accessTokenTtlSeconds } from "../../../auth/session-policy"
 
-export type PortalRole = "teacher" | "student" | "parent"
+export type PortalRole = "teacher" | "student" | "parent" | "driver"
 
 export type PortalAccessClaims = {
   sub: string

@@ -50,6 +50,44 @@ export type RouteFormState = {
   allowEqualStopTimes: boolean
   /** Set when afternoon was filled from morning pickup (reverse); stops remain freely editable after. */
   afternoonSameAsMorningReversed: boolean
+  enableDriverPortalAccount: boolean
+  driverInitialPassword: string
+  resetDriverPortalPassword: boolean
+  driverPortal: import("./transport-types").DriverPortalSummary
+}
+
+function buildDriverPortalSavePayload(form: RouteFormState, editing: boolean): Record<string, unknown> {
+  if (!editing) {
+    if (!form.enableDriverPortalAccount) {
+      return { enableDriverPortalAccount: false }
+    }
+    return {
+      enableDriverPortalAccount: true,
+      driverInitialPassword: form.driverInitialPassword || undefined,
+    }
+  }
+
+  if (form.driverPortal) {
+    const payload: Record<string, unknown> = {}
+    if (!form.enableDriverPortalAccount) {
+      payload.enableDriverPortalAccount = false
+    }
+    if (form.resetDriverPortalPassword) {
+      payload.resetDriverPortalPassword = true
+      payload.driverInitialPassword = form.driverInitialPassword || undefined
+    } else if (form.driverInitialPassword) {
+      payload.driverInitialPassword = form.driverInitialPassword
+    }
+    return payload
+  }
+
+  if (!form.enableDriverPortalAccount) {
+    return {}
+  }
+  return {
+    enableDriverPortalAccount: true,
+    driverInitialPassword: form.driverInitialPassword || undefined,
+  }
 }
 
 export function emptyRouteForm(): RouteFormState {
@@ -67,6 +105,10 @@ export function emptyRouteForm(): RouteFormState {
     schedules: [],
     allowEqualStopTimes: false,
     afternoonSameAsMorningReversed: false,
+    enableDriverPortalAccount: false,
+    driverInitialPassword: "",
+    resetDriverPortalPassword: false,
+    driverPortal: null,
   }
 }
 
@@ -125,6 +167,10 @@ export function routeDetailToForm(route: RouteDetail): RouteFormState {
     driverPhotoUploadId: null,
     driverPhotoPreviewUrl: route.driverPhotoUrl ?? null,
     driverPhotoTouched: false,
+    enableDriverPortalAccount: Boolean(route.driverPortal?.status === "active"),
+    driverInitialPassword: "",
+    resetDriverPortalPassword: false,
+    driverPortal: route.driverPortal ?? null,
     schedules: route.schedules.map((s) => ({
       scheduleType: s.scheduleType,
       stops: s.stops.map((stop) => ({
@@ -132,6 +178,8 @@ export function routeDetailToForm(route: RouteDetail): RouteFormState {
         arrivalTime: stop.arrivalTimeDisplay ?? stop.arrivalTime,
         sequence: stop.sequence,
         landmark: stop.landmark,
+        latitude: stop.latitude ?? null,
+        longitude: stop.longitude ?? null,
       })),
     })),
     allowEqualStopTimes: false,
@@ -339,6 +387,23 @@ export function RouteFormSheet({
         : editingId && form.driverPhotoTouched
           ? { driverPhotoUploadId: null }
           : {}
+    const driverPortalPayload = buildDriverPortalSavePayload(form, Boolean(editingId))
+
+    if (
+      form.enableDriverPortalAccount &&
+      !form.driverPortal &&
+      (!form.driverInitialPassword || form.driverInitialPassword.length < 8)
+    ) {
+      setGeneralFormError("Initial password must be at least 8 characters.")
+      setPending(false)
+      return
+    }
+    if (form.resetDriverPortalPassword && form.driverInitialPassword.length < 8) {
+      setGeneralFormError("Enter a new password of at least 8 characters to reset the driver app password.")
+      setPending(false)
+      return
+    }
+
     const payload = {
       routeName: form.routeName.trim(),
       routeCode: form.routeCode.trim(),
@@ -355,9 +420,12 @@ export function RouteFormSheet({
           arrivalTime: stop.arrivalTime,
           sequence: stop.sequence,
           landmark: stop.landmark?.trim() || undefined,
+          latitude: stop.latitude ?? undefined,
+          longitude: stop.longitude ?? undefined,
         })),
       })),
       allowEqualStopTimes: form.allowEqualStopTimes,
+      ...driverPortalPayload,
     }
     try {
       if (editingId) {
@@ -457,6 +525,94 @@ export function RouteFormSheet({
               onFile={(file) => void uploadDriverPhoto(file)}
               onRemove={removeDriverPhoto}
             />
+            {readOnly && form.driverPortal ? (
+              <div className="bg-muted/40 rounded-md border p-3 text-sm">
+                <p className="font-medium">Driver app login</p>
+                <p className="text-muted-foreground mt-1">
+                  Mobile: {form.driverPortal.loginUsername} · Status: {form.driverPortal.status}
+                </p>
+                {form.driverPortal.lastLoginAt ? (
+                  <p className="text-muted-foreground text-xs">
+                    Last login {new Date(form.driverPortal.lastLoginAt).toLocaleString()}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {!readOnly ? (
+              <>
+                {editingId && form.driverPortal ? (
+                  <div className="bg-muted/40 rounded-md border p-3 text-sm">
+                    <p className="font-medium">Driver app login</p>
+                    <p className="text-muted-foreground mt-1">
+                      Mobile: {form.driverPortal.loginUsername} · Status: {form.driverPortal.status}
+                    </p>
+                    {form.driverPortal.lastLoginAt ? (
+                      <p className="text-muted-foreground text-xs">
+                        Last login {new Date(form.driverPortal.lastLoginAt).toLocaleString()}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    checked={form.enableDriverPortalAccount}
+                    onCheckedChange={(v) =>
+                      setForm((c) => ({
+                        ...c,
+                        enableDriverPortalAccount: v === true,
+                        driverInitialPassword: v === true ? c.driverInitialPassword : "",
+                        resetDriverPortalPassword: v === true ? c.resetDriverPortalPassword : false,
+                      }))
+                    }
+                  />
+                  <span>
+                    <span className="font-medium">
+                      {form.driverPortal ? "Driver portal login enabled" : "Create driver portal login"}
+                    </span>
+                    <span className="text-muted-foreground block text-xs">
+                      {form.driverPortal
+                        ? "Uncheck to disable this driver’s app access. Password is not required when you only change route or stop details."
+                        : "Allow this driver to access the MMK Driver App using their school credentials."}
+                    </span>
+                  </span>
+                </label>
+                {form.enableDriverPortalAccount && !form.driverPortal ? (
+                  <Field
+                    label="Initial password"
+                    type="password"
+                    value={form.driverInitialPassword}
+                    onChange={(v) => setForm((c) => ({ ...c, driverInitialPassword: v }))}
+                    placeholder="At least 8 characters"
+                  />
+                ) : null}
+                {editingId && form.driverPortal && form.enableDriverPortalAccount ? (
+                  <>
+                    <label className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={form.resetDriverPortalPassword}
+                        onCheckedChange={(v) =>
+                          setForm((c) => ({
+                            ...c,
+                            resetDriverPortalPassword: v === true,
+                            driverInitialPassword: v === true ? c.driverInitialPassword : "",
+                          }))
+                        }
+                      />
+                      Reset driver app password
+                    </label>
+                    {form.resetDriverPortalPassword ? (
+                      <Field
+                        label="New password"
+                        type="password"
+                        value={form.driverInitialPassword}
+                        onChange={(v) => setForm((c) => ({ ...c, driverInitialPassword: v }))}
+                        placeholder="At least 8 characters"
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+              </>
+            ) : null}
           </section>
 
           <section className="flex flex-col gap-3">
@@ -598,6 +754,7 @@ function Field({
   required,
   disabled,
   placeholder,
+  type,
 }: {
   label: string
   value: string
@@ -606,6 +763,7 @@ function Field({
   required?: boolean
   disabled?: boolean
   placeholder?: string
+  type?: string
 }) {
   const id = `route-${label.replace(/\s+/g, "-").toLowerCase()}`
   return (
@@ -613,6 +771,7 @@ function Field({
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
+        type={type}
         value={value}
         required={required}
         disabled={disabled}

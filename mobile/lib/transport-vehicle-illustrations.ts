@@ -6,6 +6,7 @@ export const TRANSPORT_VEHICLE_ILLUSTRATIONS = {
   van: require("../assets/illustrations/van.svg"),
   other: require("../assets/illustrations/bus.svg"),
   road: require("../assets/illustrations/road.svg"),
+  busNotStarted: require("../assets/illustrations/bus-not-started.svg"),
 } as const satisfies Record<string, ImageSource>
 
 export function transportVehicleIllustrationSource(vehicleType: string | null | undefined): ImageSource {

@@ -12,6 +12,10 @@ export function schoolAnnouncementsRoom(schoolId: string): string {
   return `school:${schoolId}:announcements`
 }
 
+export function schoolTransportRoom(schoolId: string): string {
+  return `school:${schoolId}:transport`
+}
+
 export function schoolChatConversationRoom(schoolId: string, conversationId: string): string {
   return `school:${schoolId}:chat:conversation:${conversationId}`
 }
@@ -52,6 +56,7 @@ export function roomsForPrincipal(input: {
     schoolUserRoom(input.schoolId, input.userId),
     schoolNotificationsRoom(input.schoolId),
     schoolAnnouncementsRoom(input.schoolId),
+    schoolTransportRoom(input.schoolId),
   )
   for (const conversationId of input.conversationIds ?? []) {
     rooms.push(schoolChatConversationRoom(input.schoolId, conversationId))

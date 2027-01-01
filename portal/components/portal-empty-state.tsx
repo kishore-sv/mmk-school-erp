@@ -9,6 +9,8 @@ export function PortalEmptyState({
   title,
   description,
   illustrationSrc = DEFAULT_ILLUSTRATION,
+  illustrationWidth = 200,
+  illustrationHeight = 140,
   className,
   actionLabel,
   onAction,
@@ -16,6 +18,8 @@ export function PortalEmptyState({
   title: string
   description: string
   illustrationSrc?: string
+  illustrationWidth?: number
+  illustrationHeight?: number
   className?: string
   actionLabel?: string
   onAction?: () => void
@@ -27,7 +31,18 @@ export function PortalEmptyState({
         className,
       )}
     >
-      <Image alt="" height={140} src={illustrationSrc} width={200} className="max-w-[200px] opacity-80" />
+      <div
+        className="flex shrink-0 items-center justify-center opacity-80"
+        style={{ width: illustrationWidth, height: illustrationHeight }}
+      >
+        <Image
+          alt=""
+          src={illustrationSrc}
+          width={illustrationWidth}
+          height={illustrationHeight}
+          className="max-h-full max-w-full object-contain"
+        />
+      </div>
       <p className="text-base font-medium">{title}</p>
       <p className="text-muted-foreground max-w-md text-sm">{description}</p>
       {actionLabel && onAction ? (

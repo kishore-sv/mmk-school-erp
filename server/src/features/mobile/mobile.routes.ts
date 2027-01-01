@@ -13,6 +13,10 @@ import * as portalFeaturesController from "../school/portal-features/controller"
 import * as helpPortal from "../help/help-portal.controller"
 import * as homework from "../homework/portal-homework.controller"
 import { mobileRealtimeRouter } from "../realtime/realtime.routes"
+import * as driver from "./driver-mobile.controller"
+import {
+  requireMobileDriverUser,
+} from "./middleware"
 import { schoolFeatures } from "../entitlements/entitlements.controller"
 import { enforceFeatureEntitlement } from "../entitlements/entitlements.middleware"
 
@@ -63,6 +67,37 @@ portalAuth.post(
 )
 mobileRouter.use("/portal/auth", portalAuth)
 
+const driverAuth = Router()
+driverAuth.use(requireMobileSchoolFromHeader, requireSchoolAvailable())
+driverAuth.post("/login", driver.driverLogin)
+driverAuth.post("/refresh", driver.driverRefresh)
+driverAuth.post("/logout", requireMobileDriverUser, driver.driverLogout)
+driverAuth.get("/me", requireMobileDriverUser, driver.driverMe)
+driverAuth.post("/change-password", requireMobileDriverUser, driver.driverChangePassword)
+
+const driverApp = Router()
+driverApp.use(
+  requireMobileSchoolFromHeader,
+  requireSchoolAvailable(),
+  requireMobileDriverUser,
+  requirePortalPasswordChanged,
+  enforceFeatureEntitlement("portal"),
+)
+driverApp.get("/assignment", driver.driverAssignment)
+driverApp.get("/students", driver.driverStudents)
+driverApp.get("/trips", driver.driverListTrips)
+driverApp.get("/trips/active", driver.driverActiveTrip)
+driverApp.get("/trips/:tripId/tracking", driver.driverTripTracking)
+driverApp.post("/trips/prepare", driver.driverPrepareTrip)
+driverApp.post("/trips/:tripId/start", driver.driverStartTrip)
+driverApp.post("/trips/:tripId/pause", driver.driverPauseTrip)
+driverApp.post("/trips/:tripId/resume", driver.driverResumeTrip)
+driverApp.post("/trips/:tripId/end", driver.driverEndTrip)
+driverApp.post("/trips/:tripId/locations", driver.driverPostLocations)
+
+mobileRouter.use("/driver/auth", driverAuth)
+mobileRouter.use("/driver", driverApp)
+
 const portalFeatures = Router()
 portalFeatures.use(
   requireMobileSchoolFromHeader,
@@ -90,6 +125,7 @@ portalFeatures.post("/fees/payments/online/confirm", portalFeaturesController.fe
 portalFeatures.get("/transport/routes", portalFeaturesController.transportRoutes)
 portalFeatures.get("/transport/routes/:routeId", portalFeaturesController.transportRoute)
 portalFeatures.get("/transport/assignment", portalFeaturesController.transportAssignment)
+portalFeatures.get("/transport/tracking", portalFeaturesController.transportTracking)
 portalFeatures.get("/exams/results", portalFeaturesController.examResults)
 portalFeatures.get("/exams/report-card", portalFeaturesController.examReportCard)
 portalFeatures.get("/exams/timetables", portalFeaturesController.examTimetableList)

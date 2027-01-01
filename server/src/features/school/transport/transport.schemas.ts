@@ -10,11 +10,19 @@ const optionalPhone = z
 
 const arrivalTime = z.string().trim().min(1, "Arrival time is required.")
 
+const optionalCoord = z
+  .number()
+  .finite()
+  .optional()
+  .nullable()
+
 export const routeStopInputSchema = z.object({
   stopName: z.string().trim().min(1).max(200),
   arrivalTime,
   sequence: z.number().int().min(1).max(200),
   landmark: z.string().trim().max(300).optional(),
+  latitude: optionalCoord,
+  longitude: optionalCoord,
 })
 
 export const routeScheduleInputSchema = z.object({
@@ -53,6 +61,9 @@ export const routeCreateSchema = z.object({
   driverPhotoUploadId: z.string().uuid().optional(),
   schedules: z.array(routeScheduleInputSchema).min(1, "Add at least one trip schedule."),
   allowEqualStopTimes: z.boolean().optional(),
+  enableDriverPortalAccount: z.boolean().optional(),
+  driverInitialPassword: z.string().min(8).max(128).optional(),
+  resetDriverPortalPassword: z.boolean().optional(),
 })
 
 export const routeUpdateSchema = z.object({
@@ -66,6 +77,45 @@ export const routeUpdateSchema = z.object({
   driverPhotoUploadId: z.string().uuid().nullable().optional(),
   schedules: z.array(routeScheduleInputSchema).min(1).optional(),
   allowEqualStopTimes: z.boolean().optional(),
+  enableDriverPortalAccount: z.boolean().optional(),
+  driverInitialPassword: z.string().min(8).max(128).optional(),
+  resetDriverPortalPassword: z.boolean().optional(),
+})
+
+export const trackingTripListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  status: z.enum(["scheduled", "ready", "active", "paused", "completed", "interrupted", "cancelled"]).optional(),
+  tripDate: z.string().optional(),
+  vehicleId: z.string().uuid().optional(),
+  driverId: z.string().uuid().optional(),
+  routeId: z.string().uuid().optional(),
+  scheduleType: z.enum(["morning_pickup", "afternoon_drop"]).optional(),
+})
+
+export const tripResolveSchema = z.object({
+  resolution: z.enum(["completed", "cancelled"]),
+  note: z.string().trim().min(3).max(500),
+})
+
+export const driverTripPrepareSchema = z.object({
+  scheduleType: z.enum(["morning_pickup", "afternoon_drop"]),
+})
+
+export const driverLocationsSchema = z.object({
+  locations: z
+    .array(
+      z.object({
+        latitude: z.number(),
+        longitude: z.number(),
+        accuracyMeters: z.number().nullable().optional(),
+        speedMps: z.number().nullable().optional(),
+        headingDegrees: z.number().nullable().optional(),
+        recordedAt: z.string(),
+      }),
+    )
+    .min(1)
+    .max(20),
 })
 
 export const routeListQuerySchema = z.object({

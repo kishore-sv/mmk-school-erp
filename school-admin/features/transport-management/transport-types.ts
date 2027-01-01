@@ -38,7 +38,16 @@ export type RouteStop = {
   arrivalTimeDisplay?: string
   sequence: number
   landmark?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
+
+export type DriverPortalSummary = {
+  loginUsername: string
+  status: string
+  mustChangePassword: boolean
+  lastLoginAt: string | null
+} | null
 
 export type RouteSchedule = {
   id?: string
@@ -55,6 +64,8 @@ export type RouteDetail = {
   driverName: string | null
   driverMobile: string | null
   driverPhotoUrl: string | null
+  driverId: string | null
+  driverPortal: DriverPortalSummary
   vehicle: {
     id: string
     registrationNumber: string

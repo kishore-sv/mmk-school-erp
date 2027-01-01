@@ -1,7 +1,17 @@
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "../../../db"
-import { parentAccounts, parentProfiles, staffAccounts, staffProfiles, studentAccounts, students } from "../../../db/schema"
+import {
+  driverAccounts,
+  parentAccounts,
+  parentProfiles,
+  staffAccounts,
+  staffProfiles,
+  studentAccounts,
+  students,
+  transportDrivers,
+} from "../../../db/schema"
+import { normalizeDriverLoginUsername } from "../transport/transport-drivers.service"
 import { normalizeTeacherLoginUsername } from "../teachers/teacher-credentials"
 import type { PortalRole } from "./token"
 
@@ -39,11 +49,25 @@ export type ResolvedPortalAccount =
       displayName: string
       subtitle: string
     }
+  | {
+      role: "driver"
+      accountId: string
+      entityId: string
+      loginUsername: string
+      passwordHash: string
+      mustChangePassword: boolean
+      status: "active" | "disabled" | "locked"
+      displayName: string
+      subtitle: string
+    }
 
 function normalizeUsername(role: PortalRole, username: string): string {
   const trimmed = username.trim()
   if (role === "teacher") {
     return normalizeTeacherLoginUsername(trimmed)
+  }
+  if (role === "driver") {
+    return normalizeDriverLoginUsername(trimmed)
   }
   return trimmed
 }
@@ -78,6 +102,32 @@ export async function resolvePortalAccount(
       mustChangePassword: row.account.mustChangePassword,
       status: row.account.status as "active" | "disabled",
       displayName: row.staff.displayName,
+      subtitle: row.account.loginUsername,
+    }
+  }
+
+  if (role === "driver") {
+    const [row] = await db
+      .select({
+        account: driverAccounts,
+        driver: transportDrivers,
+      })
+      .from(driverAccounts)
+      .innerJoin(transportDrivers, eq(transportDrivers.id, driverAccounts.driverId))
+      .where(and(eq(driverAccounts.schoolId, schoolId), eq(driverAccounts.loginUsername, loginUsername)))
+      .limit(1)
+    if (!row) {
+      return null
+    }
+    return {
+      role: "driver",
+      accountId: row.account.id,
+      entityId: row.driver.id,
+      loginUsername: row.account.loginUsername,
+      passwordHash: row.account.passwordHash,
+      mustChangePassword: row.account.mustChangePassword,
+      status: row.account.status as "active" | "disabled" | "locked",
+      displayName: row.driver.name,
       subtitle: row.account.loginUsername,
     }
   }
@@ -140,6 +190,7 @@ export async function loadPortalAccountBySession(
     staffAccountId: string | null
     studentAccountId: string | null
     parentAccountId: string | null
+    driverAccountId: string | null
   },
 ): Promise<ResolvedPortalAccount | null> {
   if (session.role === "teacher" && session.staffAccountId) {
@@ -183,6 +234,28 @@ export async function loadPortalAccountBySession(
       mustChangePassword: row.account.mustChangePassword,
       status: row.account.status as "active" | "disabled",
       displayName: row.student.displayName,
+      subtitle: row.account.loginUsername,
+    }
+  }
+  if (session.role === "driver" && session.driverAccountId) {
+    const [row] = await db
+      .select({ account: driverAccounts, driver: transportDrivers })
+      .from(driverAccounts)
+      .innerJoin(transportDrivers, eq(transportDrivers.id, driverAccounts.driverId))
+      .where(eq(driverAccounts.id, session.driverAccountId))
+      .limit(1)
+    if (!row) {
+      return null
+    }
+    return {
+      role: "driver",
+      accountId: row.account.id,
+      entityId: row.driver.id,
+      loginUsername: row.account.loginUsername,
+      passwordHash: row.account.passwordHash,
+      mustChangePassword: row.account.mustChangePassword,
+      status: row.account.status as "active" | "disabled" | "locked",
+      displayName: row.driver.name,
       subtitle: row.account.loginUsername,
     }
   }

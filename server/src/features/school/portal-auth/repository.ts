@@ -2,6 +2,7 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm"
 
 import type { Database } from "../../../db"
 import {
+  driverAccounts,
   parentAccounts,
   portalLoginAttempts,
   portalSessions,
@@ -68,6 +69,7 @@ export async function insertSession(
     staffAccountId?: string | null
     studentAccountId?: string | null
     parentAccountId?: string | null
+    driverAccountId?: string | null
     selectedStudentId?: string | null
     refreshTokenHash: string
     tokenFamilyId: string
@@ -85,6 +87,7 @@ export async function insertSession(
       staffAccountId: values.staffAccountId ?? null,
       studentAccountId: values.studentAccountId ?? null,
       parentAccountId: values.parentAccountId ?? null,
+      driverAccountId: values.driverAccountId ?? null,
       selectedStudentId: values.selectedStudentId ?? null,
       refreshTokenHash: values.refreshTokenHash,
       tokenFamilyId: values.tokenFamilyId,
@@ -169,6 +172,20 @@ export async function markParentLogin(db: Database, id: string): Promise<void> {
     .update(parentAccounts)
     .set({ lastLoginAt: new Date(), updatedAt: new Date() })
     .where(eq(parentAccounts.id, id))
+}
+
+export async function markDriverLogin(db: Database, id: string): Promise<void> {
+  await db
+    .update(driverAccounts)
+    .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+    .where(eq(driverAccounts.id, id))
+}
+
+export async function updateDriverPassword(db: Database, id: string, hash: string, mustChangePassword: boolean): Promise<void> {
+  await db
+    .update(driverAccounts)
+    .set({ passwordHash: hash, mustChangePassword, updatedAt: new Date() })
+    .where(eq(driverAccounts.id, id))
 }
 
 export async function updateStaffPassword(db: Database, id: string, hash: string, mustChangePassword: boolean): Promise<void> {

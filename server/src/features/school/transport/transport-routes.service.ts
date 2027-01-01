@@ -23,6 +23,12 @@ import {
   validateStopTimesInSequence,
 } from "./transport-time"
 import { verifyTransportDriverPhotoUpload } from "./transport-driver-photos.service"
+import {
+  assertNoActiveTripForDriverOrVehicle,
+  getDriverPortalSummary,
+  provisionDriverPortalAccount,
+  upsertDriverForRoute,
+} from "./transport-drivers.service"
 
 type Meta = { ipAddress: string | null; userAgent: string | null; correlationId: string | null }
 
@@ -35,6 +41,8 @@ type StopPublic = {
   arrivalTimeDisplay: string
   sequence: number
   landmark: string | null
+  latitude: number | null
+  longitude: number | null
 }
 
 type SchedulePublic = {
@@ -186,6 +194,8 @@ async function loadSchedulesForRoute(schoolId: string, routeId: string): Promise
         arrivalTimeDisplay: formatArrivalTime12(stop.arrivalTime),
         sequence: stop.sequence,
         landmark: stop.landmark,
+        latitude: stop.latitude,
+        longitude: stop.longitude,
       })),
     })
   }
@@ -241,6 +251,8 @@ async function toRouteDetail(schoolId: string, row: typeof transportRoutes.$infe
     driverName: row.driverName,
     driverMobile: row.driverMobile,
     driverPhotoUrl: await assetUrl(row.driverPhotoObjectKey),
+    driverId: row.driverId,
+    driverPortal: await getDriverPortalSummary(schoolId, row.driverId),
     vehicle: await vehicleSummary(schoolId, row.vehicleId),
     schedules,
     stopCount,
@@ -255,6 +267,8 @@ type NormalizedRouteStop = {
   landmark: string | null
   arrivalTime: string
   sequence: number
+  latitude: number | null
+  longitude: number | null
 }
 
 function normalizeRouteStop(stop: RouteScheduleInput["stops"][number]): NormalizedRouteStop {
@@ -263,6 +277,8 @@ function normalizeRouteStop(stop: RouteScheduleInput["stops"][number]): Normaliz
     landmark: stop.landmark?.trim() || null,
     arrivalTime: normalizeArrivalTimeForStorage(stop.arrivalTime),
     sequence: stop.sequence,
+    latitude: stop.latitude ?? null,
+    longitude: stop.longitude ?? null,
   }
 }
 
@@ -326,6 +342,8 @@ async function syncStopsForSchedule(
         landmark: row.fields.landmark,
         arrivalTime: row.fields.arrivalTime,
         sequence: row.fields.sequence,
+        latitude: row.fields.latitude,
+        longitude: row.fields.longitude,
         updatedAt: new Date(),
       })
       .where(eq(transportRouteStops.id, row.id))
@@ -340,6 +358,8 @@ async function syncStopsForSchedule(
         landmark: stop.landmark,
         arrivalTime: stop.arrivalTime,
         sequence: stop.sequence,
+        latitude: stop.latitude,
+        longitude: stop.longitude,
       })),
     )
   }
@@ -532,6 +552,12 @@ export async function createRoute(
   const db = getDb()
   try {
     const route = await db.transaction(async (tx) => {
+      const driverId = await upsertDriverForRoute(tx, school.id, {
+        name: body.driverName,
+        mobile: body.driverMobile,
+        photoObjectKey: driverPhotoObjectKey,
+      })
+      const driverMobile = body.driverMobile?.trim() || null
       const [row] = await tx
         .insert(transportRoutes)
         .values({
@@ -540,8 +566,9 @@ export async function createRoute(
           routeName: body.routeName.trim(),
           description: body.description?.trim() || null,
           vehicleId,
+          driverId,
           driverName: body.driverName?.trim() || null,
-          driverMobile: body.driverMobile?.trim() || null,
+          driverMobile,
           driverPhotoObjectKey,
           status: body.status,
         })
@@ -550,6 +577,12 @@ export async function createRoute(
         throw new ApiError(500, "INTERNAL_ERROR", "The route could not be created.")
       }
       await persistSchedules(tx, school.id, row.id, body.schedules)
+      if (driverId && driverMobile) {
+        await provisionDriverPortalAccount(tx, school.id, driverId, driverMobile, {
+          enablePortalAccount: body.enableDriverPortalAccount ?? false,
+          initialPassword: body.driverInitialPassword,
+        })
+      }
       return row
     })
 
@@ -599,6 +632,18 @@ export async function updateRoute(
   if (nextVehicleId) {
     await assertActiveVehicleAssignable(school.id, nextVehicleId)
   }
+  const nextDriverMobile =
+    body.driverMobile !== undefined ? body.driverMobile?.trim() || null : current.driverMobile
+  const nextDriverName =
+    body.driverName !== undefined ? body.driverName?.trim() || null : current.driverName
+
+  await assertNoActiveTripForDriverOrVehicle(
+    school.id,
+    current.driverId,
+    current.vehicleId ?? null,
+    id,
+  )
+
   if (nextVehicleId && nextStatus === "active") {
     const overlapSchedules =
       schedules ?? (await loadSchedulesForRoute(school.id, id)).map((s) => ({
@@ -623,6 +668,11 @@ export async function updateRoute(
   const db = getDb()
   try {
     const row = await db.transaction(async (tx) => {
+      const driverId = await upsertDriverForRoute(tx, school.id, {
+        name: nextDriverName,
+        mobile: nextDriverMobile,
+        photoObjectKey: driverPhotoObjectKey,
+      })
       const [updated] = await tx
         .update(transportRoutes)
         .set({
@@ -632,10 +682,9 @@ export async function updateRoute(
             body.description !== undefined ? body.description?.trim() || null : current.description,
           status: nextStatus,
           vehicleId: nextVehicleId,
-          driverName:
-            body.driverName !== undefined ? body.driverName?.trim() || null : current.driverName,
-          driverMobile:
-            body.driverMobile !== undefined ? body.driverMobile?.trim() || null : current.driverMobile,
+          driverId,
+          driverName: nextDriverName,
+          driverMobile: nextDriverMobile,
           driverPhotoObjectKey,
           updatedAt: new Date(),
         })
@@ -646,6 +695,19 @@ export async function updateRoute(
       }
       if (schedules) {
         await persistSchedules(tx, school.id, id, schedules)
+      }
+      if (
+        driverId &&
+        nextDriverMobile &&
+        (body.enableDriverPortalAccount !== undefined ||
+          body.driverInitialPassword ||
+          body.resetDriverPortalPassword)
+      ) {
+        await provisionDriverPortalAccount(tx, school.id, driverId, nextDriverMobile, {
+          enablePortalAccount: body.enableDriverPortalAccount ?? true,
+          initialPassword: body.driverInitialPassword,
+          resetPassword: body.resetDriverPortalPassword,
+        })
       }
       return updated
     })

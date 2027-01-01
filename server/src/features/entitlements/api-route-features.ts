@@ -33,6 +33,7 @@ const PORTAL_RULES: ApiFeatureRule[] = [
   { prefix: "/marks", featureKey: "examinations" },
   { prefix: "/exams", featureKey: "exam_timetable_hall_tickets" },
   { prefix: "/fees", featureKey: "fee_collections" },
+  { prefix: "/transport/tracking", featureKey: "transport_vehicle_tracking" },
   { prefix: "/transport", featureKey: "transport_routes" },
   { prefix: "/attendance", featureKey: "attendance_management" },
   { prefix: "/timetable", featureKey: "timetable_schedule" },

@@ -23,6 +23,7 @@ export default function ParentLayout() {
           <Stack.Screen name="help/index" options={stackFade} />
         <Stack.Screen name="help/[slug]" options={stackFade} />
           <Stack.Screen name="transport-routes/index" options={stackFade} />
+          <Stack.Screen name="transport-tracking/index" options={stackFade} />
         </Stack>
       </ChildSwitcherProvider>
     </RoleGuard>

@@ -10,7 +10,10 @@ import {
   vehicleCreateSchema,
   vehicleListQuerySchema,
   vehicleUpdateSchema,
+  trackingTripListQuerySchema,
+  tripResolveSchema,
 } from "./transport.schemas"
+import * as trips from "./transport-trips.service"
 import * as assignments from "./student-transport-assignments.service"
 import {
   studentTransportAssignSchema,
@@ -362,6 +365,49 @@ export const abortDriverPhoto: RequestHandler = async (req, res, next) => {
     }
     await driverPhotos.abortTransportDriverPhotoUpload(req.school.id, uploadId)
     res.status(204).end()
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const listTrackingTrips: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const query = trackingTripListQuerySchema.parse(req.query)
+    res.status(200).json(await trips.listTrackingTrips(req.school, query))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getTrackingTrip: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school) {
+      throw new ApiError(404, "NOT_FOUND", "Not found.")
+    }
+    const id = idParam(req)
+    if (!id) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The trip id is required.")
+    }
+    res.status(200).json(await trips.getTrackingTripDetail(req.school, id))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const resolveTrackingTrip: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.school || !req.schoolAdmin) {
+      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+    const id = idParam(req)
+    if (!id) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The trip id is required.")
+    }
+    const body = tripResolveSchema.parse(req.body)
+    res.status(200).json(await trips.resolveInterruptedTrip(req.school, req.schoolAdmin.id, id, body))
   } catch (error) {
     next(error)
   }

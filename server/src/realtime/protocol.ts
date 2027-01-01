@@ -24,6 +24,10 @@ export const RealtimeEvents = {
   announcementNew: "announcement:new",
   announcementUpdated: "announcement:updated",
   announcementArchived: "announcement:archived",
+
+  transportLocationUpdated: "transport:location:updated",
+  transportStopEvent: "transport:stop:event",
+  transportTripUpdated: "transport:trip:updated",
 } as const
 
 export type RealtimeEventName = (typeof RealtimeEvents)[keyof typeof RealtimeEvents]

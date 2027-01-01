@@ -16,6 +16,7 @@ const PARENT_SETTINGS_LINKS = [
   { title: "Notifications", href: "/(parent)/notifications", icon: "notifications-outline" as const },
   { title: "Exams & results", href: "/(parent)/exams", icon: "ribbon-outline" as const },
   { title: "Transport routes", href: "/(parent)/transport-routes", icon: "bus-outline" as const },
+  { title: "Bus tracking", href: "/(parent)/transport-tracking", icon: "navigate-outline" as const },
   { title: "Password", href: "/(parent)/change-password", icon: "lock-closed-outline" as const },
   { title: "Help", href: "/(parent)/help", icon: "headset-outline" as const },
 ]

@@ -118,12 +118,12 @@ const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
       ...TILE_PALETTE.diary,
     },
     {
-      title:"Transport routes",
-      href: "/(student)/transport-routes",
+      title: "Bus tracking",
+      href: "/(student)/transport-tracking",
       iconSet: "ionicons",
-      icon: "bus-outline",
+      icon: "navigate-outline",
       ...TILE_PALETTE.transport,
-    }
+    },
   ],
   parent: [
     {
@@ -176,12 +176,12 @@ const QUICK_ACCESS: Record<PortalRole, QuickAccessItem[]> = {
       ...TILE_PALETTE.exams,
     },
     {
-      title:"Transport routes",
-      href: "/(parent)/transport-routes",
+      title: "Bus tracking",
+      href: "/(parent)/transport-tracking",
       iconSet: "ionicons",
-      icon: "bus-outline",
+      icon: "navigate-outline",
       ...TILE_PALETTE.transport,
-    }
+    },
   ],
 }
 

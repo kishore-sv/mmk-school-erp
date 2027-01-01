@@ -70,6 +70,30 @@ function StopFields({
           placeholder="Near temple, opposite park"
         />
       </Field>
+      <Field label="Latitude (optional)">
+        <Input
+          type="number"
+          step="any"
+          value={stop.latitude ?? ""}
+          disabled={disabled}
+          onChange={(event) =>
+            onUpdate({ latitude: event.target.value === "" ? null : Number(event.target.value) })
+          }
+          placeholder="12.971600"
+        />
+      </Field>
+      <Field label="Longitude (optional)">
+        <Input
+          type="number"
+          step="any"
+          value={stop.longitude ?? ""}
+          disabled={disabled}
+          onChange={(event) =>
+            onUpdate({ longitude: event.target.value === "" ? null : Number(event.target.value) })
+          }
+          placeholder="77.594600"
+        />
+      </Field>
     </div>
   )
 }

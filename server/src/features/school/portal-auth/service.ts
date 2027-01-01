@@ -105,6 +105,15 @@ async function sidebarProfilePhotoUrl(
       .limit(1)
     return assetUrl(row?.photoObjectKey ?? null)
   }
+  if (account.role === "driver") {
+    const { transportDrivers } = await import("../../../db/schema")
+    const [row] = await getDb()
+      .select({ photoObjectKey: transportDrivers.photoObjectKey })
+      .from(transportDrivers)
+      .where(eq(transportDrivers.id, account.entityId))
+      .limit(1)
+    return assetUrl(row?.photoObjectKey ?? null)
+  }
   if (account.role === "student") {
     return studentProfilePhoto(account.entityId)
   }
@@ -168,7 +177,12 @@ function accountRefs(account: lookup.ResolvedPortalAccount) {
     staffAccountId: account.role === "teacher" ? account.accountId : null,
     studentAccountId: account.role === "student" ? account.accountId : null,
     parentAccountId: account.role === "parent" ? account.accountId : null,
+    driverAccountId: account.role === "driver" ? account.accountId : null,
   }
+}
+
+function accountIsActive(account: lookup.ResolvedPortalAccount): boolean {
+  return account.status === "active"
 }
 
 async function issueSession(
@@ -248,7 +262,7 @@ export async function login(
     ? await verifyPassword(input.password, account.passwordHash)
     : await verifyPassword(input.password, await dummyHash())
 
-  if (!account || account.status !== "active" || !passwordMatches) {
+  if (!account || !accountIsActive(account) || !passwordMatches) {
     await repo.recordAttempt(db, school.id, usernameKey, meta.ipAddress)
     throw new ApiError(401, "INVALID_CREDENTIALS", GENERIC_LOGIN)
   }
@@ -258,6 +272,8 @@ export async function login(
     await repo.markStaffLogin(db, account.accountId)
   } else if (account.role === "student") {
     await repo.markStudentLogin(db, account.accountId)
+  } else if (account.role === "driver") {
+    await repo.markDriverLogin(db, account.accountId)
   } else {
     await repo.markParentLogin(db, account.accountId)
   }
@@ -277,7 +293,7 @@ export async function reissueSessionFromId(
     return null
   }
   const account = await lookup.loadPortalAccountBySession(db, session)
-  if (!account || account.status !== "active") {
+  if (!account || !accountIsActive(account)) {
     return null
   }
 
@@ -291,6 +307,7 @@ export async function reissueSessionFromId(
     staffAccountId: session.staffAccountId,
     studentAccountId: session.studentAccountId,
     parentAccountId: session.parentAccountId,
+    driverAccountId: session.driverAccountId,
     selectedStudentId: session.selectedStudentId,
     refreshTokenHash: hashPortalRefreshToken(nextRefresh, env.SCHOOL_ACCESS_TOKEN_SECRET),
     tokenFamilyId: session.tokenFamilyId,
@@ -329,7 +346,7 @@ async function rotatePortalSession(
 ): Promise<IssuedPortalSession> {
   const db = getDb()
   const account = await lookup.loadPortalAccountBySession(db, session)
-  if (!account || account.status !== "active") {
+  if (!account || !accountIsActive(account)) {
     await repo.revokeFamily(db, session.tokenFamilyId)
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
@@ -344,6 +361,7 @@ async function rotatePortalSession(
     staffAccountId: session.staffAccountId,
     studentAccountId: session.studentAccountId,
     parentAccountId: session.parentAccountId,
+    driverAccountId: session.driverAccountId,
     selectedStudentId: session.selectedStudentId,
     refreshTokenHash: hashPortalRefreshToken(nextRefresh, env.SCHOOL_ACCESS_TOKEN_SECRET),
     tokenFamilyId: session.tokenFamilyId,
@@ -433,7 +451,10 @@ export async function requireActivePortalSession(school: ResolvedSchool, session
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
   const accountIdForSession =
-    session.staffAccountId ?? session.studentAccountId ?? session.parentAccountId
+    session.staffAccountId ??
+    session.studentAccountId ??
+    session.parentAccountId ??
+    session.driverAccountId
   if (accountIdForSession !== accountId) {
     throw new ApiError(401, "INVALID_SESSION", "The session is no longer valid.")
   }
@@ -470,6 +491,8 @@ async function applyPassword(
     await repo.updateStaffPassword(db, account.accountId, hash, false)
   } else if (account.role === "student") {
     await repo.updateStudentPassword(db, account.accountId, hash, false)
+  } else if (account.role === "driver") {
+    await repo.updateDriverPassword(db, account.accountId, hash, false)
   } else {
     await repo.updateParentPassword(db, account.accountId, hash, false)
   }
